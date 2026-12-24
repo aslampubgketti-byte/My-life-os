@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="uz.mylifeos.app">
+
+    <!-- Local notifications on Android 13+ (including Android 16 / HyperOS 3) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Screen time / app usage monitoring (requires user grant in Settings -> Usage Access) -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Re-schedule alarms and reminders after device reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Haptic feedback for timers and reminders -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Optional exact alarms for prayer/qaza reminders (user can disable in Settings) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <application
+        android:allowBackup="false"
+        android:label="MY LIFE OS"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+
+        <!-- Local-only Safe Mode Accessibility Service -->
+        <service
+            android:name=".SafeModeAccessibilityService"
+            android:exported="true"
+            android:label="MY LIFE OS Safe Mode"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Boot receiver to restore scheduled notifications after restart -->
+        <receiver
+            android:name=".ReminderBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

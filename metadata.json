@@ -1,0 +1,6 @@
+{
+  "name": "MY LIFE OS",
+  "description": "Shaxsiy rivojlanish tizimi: vazifalar, odatlar, sport, ovqatlanish, ingliz va arab tillari, islomiy kundalik, moliya, maqsadlar va AI murabbiy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
