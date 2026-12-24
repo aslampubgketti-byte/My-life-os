@@ -35,6 +35,15 @@ jobs:
 
       - name: Validate Capacitor configuration
         run: |
+          if [ -f "kondensator.config.json" ]; then
+            if [ ! -f "capacitor.config.json" ]; then
+              echo "Renaming kondensator.config.json to capacitor.config.json"
+              mv kondensator.config.json capacitor.config.json
+            else
+              echo "Removing duplicate kondensator.config.json"
+              rm -f kondensator.config.json
+            fi
+          fi
           if [ -f "capacitor.config.ts" ]; then
             echo "Removing conflicting capacitor.config.ts in favor of capacitor.config.json"
             rm -f capacitor.config.ts
