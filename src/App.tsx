@@ -16,6 +16,7 @@ import {
   Dumbbell,
   FolderKanban,
   GitBranch,
+  GraduationCap,
   Grid2x2,
   History,
   Home,
@@ -67,6 +68,7 @@ import {FinanceView} from './components/FinanceView';
 import {GoalsView} from './components/GoalsView';
 import {StatsView} from './components/StatsView';
 import {CoachView} from './components/CoachView';
+import {EnglishAcademyView} from './components/english/EnglishAcademyView';
 import {SafeModeView} from './components/SafeModeView';
 import {DigitalWellbeingView} from './components/DigitalWellbeingView';
 import {QazaTrackerView} from './components/QazaTrackerView';
@@ -365,6 +367,7 @@ export default function App() {
     {id: 'tasks', label: labels.tasks, icon: CheckSquare},
     {id: 'habits', label: labels.habits, icon: CalendarCheck},
     {id: 'learning', label: labels.learning, icon: BookOpen},
+    {id: 'englishAcademy', label: labels.englishAcademy, icon: GraduationCap},
     {id: 'brain', label: labels.brain, icon: Brain},
     {id: 'reading', label: labels.reading, icon: BookMarked},
     {id: 'skills', label: labels.skills, icon: GitBranch},
@@ -420,6 +423,7 @@ export default function App() {
     'goals',
     'stats',
     'coach',
+    'englishAcademy',
     'safeMode',
     'wellbeing',
     'qaza',
@@ -593,6 +597,19 @@ export default function App() {
           {section === 'goals' && <GoalsView state={state} onUpdate={updateState} />}
           {section === 'stats' && <StatsView state={state} />}
           {section === 'coach' && <CoachView state={state} onUpdate={updateState} />}
+          {section === 'englishAcademy' && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {lang === 'uz' ? 'CEFR A1–C1 · 6 koʻnikma · Multilevel tayyorgarlik' : 'CEFR A1–C1 · 6 Skills · Multilevel Prep'}
+                </p>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+                  {labels.englishAcademy}
+                </h1>
+              </div>
+              <EnglishAcademyView state={state} onUpdate={updateState} />
+            </div>
+          )}
           {section === 'safeMode' && <SafeModeView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'wellbeing' && <DigitalWellbeingView state={state} onUpdate={updateState} />}
           {section === 'qaza' && <QazaTrackerView state={state} onUpdate={updateState} />}
@@ -611,6 +628,7 @@ export default function App() {
               <Card className="divide-y divide-slate-100 dark:divide-[#262C36]">
                 {[
                   {id: 'coach' as NavSection, label: labels.coach, icon: Bot},
+                  {id: 'englishAcademy' as NavSection, label: labels.englishAcademy, icon: GraduationCap},
                   {id: 'brain' as NavSection, label: labels.brain, icon: Brain},
                   {id: 'reading' as NavSection, label: labels.reading, icon: BookMarked},
                   {id: 'skills' as NavSection, label: labels.skills, icon: GitBranch},

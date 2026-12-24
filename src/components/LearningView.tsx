@@ -18,6 +18,7 @@ import {ARABIC_ALPHABET} from '../data/defaults';
 import {dateOffsetISO, genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
 import {IslamicSection} from './IslamicSection';
+import {EnglishAcademyView} from './english/EnglishAcademyView';
 import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
 
 interface Props {
@@ -37,7 +38,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
   const [tab, setTab] = useState<LearningTab>(initialTab);
 
   // ENGLISH state
-  const [engSub, setEngSub] = useState<'vocab' | 'grammar' | 'practice'>('vocab');
+  const [engSub, setEngSub] = useState<'academy' | 'vocab' | 'grammar' | 'practice'>('academy');
   const [levelFilter, setLevelFilter] = useState<'all' | CEFRLevel>('all');
   const [listFilter, setListFilter] = useState<string>('all');
   const [dueOnly, setDueOnly] = useState(false);
@@ -346,6 +347,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
           <div className="flex items-center gap-1 overflow-x-auto">
             {(
               [
+                {id: 'academy', uz: 'Akademiya (6 koʻnikma)', en: 'Academy (6 Skills)'},
                 {id: 'vocab', uz: 'Lugʻat', en: 'Vocabulary'},
                 {id: 'grammar', uz: 'Grammatika', en: 'Grammar'},
                 {id: 'practice', uz: 'Amaliyot (4 koʻnikma)', en: 'Practice Log'},
@@ -365,6 +367,8 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               </button>
             ))}
           </div>
+
+          {engSub === 'academy' && <EnglishAcademyView state={state} onUpdate={onUpdate} />}
 
           {engSub === 'vocab' && (
             <div className="space-y-3">

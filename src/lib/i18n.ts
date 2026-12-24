@@ -27,6 +27,7 @@ export const navLabels: Record<
     goals: string;
     stats: string;
     coach: string;
+    englishAcademy: string;
     safeMode: string;
     wellbeing: string;
     qaza: string;
@@ -58,7 +59,8 @@ export const navLabels: Record<
     finance: 'Moliya va aktivlar',
     goals: 'Maqsadlar',
     stats: 'Statistika',
-    coach: 'AI Murabbiy',
+    coach: 'Gemini AI',
+    englishAcademy: 'Ingliz akademiyasi',
     safeMode: 'Xavfsiz rejim',
     wellbeing: 'Raqamli farovonlik',
     qaza: 'Qazo namozlar',
@@ -89,7 +91,8 @@ export const navLabels: Record<
     finance: 'Finance & Assets',
     goals: 'Goals',
     stats: 'Analytics',
-    coach: 'AI Coach',
+    coach: 'Gemini AI',
+    englishAcademy: 'English Academy',
     safeMode: 'Safe Mode',
     wellbeing: 'Digital Wellbeing',
     qaza: 'Qaza Tracker',

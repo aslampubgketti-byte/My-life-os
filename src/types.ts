@@ -25,6 +25,7 @@ export type NavSection =
   | 'goals'
   | 'stats'
   | 'coach'
+  | 'englishAcademy'
   | 'safeMode'
   | 'wellbeing'
   | 'qaza'
@@ -947,6 +948,168 @@ export interface NotificationCenterState {
   logs: NotificationLogItem[];
 }
 
+export type AITaskType =
+  | 'coach'
+  | 'speaking'
+  | 'writing'
+  | 'grammar'
+  | 'vocabulary'
+  | 'listening'
+  | 'reading'
+  | 'shadowing'
+  | 'study_plan'
+  | 'progress_analysis';
+
+export type ContextAreaKey =
+  | 'goals'
+  | 'tasks'
+  | 'learning'
+  | 'vocabulary'
+  | 'schedule'
+  | 'fitness'
+  | 'notes';
+
+export interface GeminiMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  taskType: AITaskType;
+  text: string;
+  model?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  latencyMs?: number;
+  source: 'gemini' | 'local' | 'error';
+  createdAt: string;
+}
+
+export interface GeminiUsageLogEntry {
+  id: string;
+  date: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  taskType: AITaskType;
+}
+
+export interface GeminiAIState {
+  enabled: boolean;
+  contextSharing: boolean;
+  dailyLimit: number;
+  approvedContextAreas: Record<ContextAreaKey, boolean>;
+  messages: GeminiMessage[];
+  usageLog: GeminiUsageLogEntry[];
+}
+
+// =========================================================================
+// MODULE 17: MULTILEVEL ENGLISH ACADEMY
+// =========================================================================
+export type AcademyLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+export type AcademySkill = 'speaking' | 'listening' | 'writing' | 'reading' | 'vocabulary' | 'shadowing';
+
+export interface SpeakingSessionRecord {
+  id: string;
+  date: string;
+  level: AcademyLevel;
+  mode: 'conversation' | 'picture' | 'opinion' | 'daily';
+  topic: string;
+  transcript: string;
+  hasAudio: boolean;
+  audioDurationSec: number;
+  aiFeedback?: string;
+  createdAt: string;
+}
+
+export interface WritingDraftVersion {
+  id: string;
+  savedAt: string;
+  text: string;
+  wordCount: number;
+  aiFeedback?: string;
+}
+
+export interface WritingDraftRecord {
+  id: string;
+  taskId: string;
+  title: string;
+  kind: 'essay' | 'letter' | 'report' | 'opinion';
+  level: AcademyLevel;
+  currentText: string;
+  versions: WritingDraftVersion[];
+  updatedAt: string;
+}
+
+export interface ListeningAttemptRecord {
+  id: string;
+  missionId: string;
+  level: AcademyLevel;
+  score: number;
+  total: number;
+  date: string;
+}
+
+export interface ReadingAttemptRecord {
+  id: string;
+  passageId: string;
+  level: AcademyLevel;
+  score: number;
+  total: number;
+  timedSec?: number;
+  date: string;
+}
+
+export interface ShadowingSessionRecord {
+  id: string;
+  scriptId: string;
+  level: AcademyLevel;
+  accent: string;
+  repetitions: number;
+  hasAudio: boolean;
+  date: string;
+  createdAt: string;
+}
+
+export interface VocabCardMeta {
+  box: number;
+  intervalDays: number;
+  ease: number;
+  lapses: number;
+  nextReviewDate: string;
+  definitionEn?: string;
+  antonyms?: string;
+  collocations?: string;
+  wordFamily?: string;
+  topic?: string;
+}
+
+export interface AcademySkillStats {
+  sessions: number;
+  minutes: number;
+  xp: number;
+}
+
+export interface EnglishAcademyState {
+  currentLevel: AcademyLevel;
+  targetLevel: AcademyLevel;
+  targetExamDate: string;
+  dailyStudyMin: number;
+  preferredActivities: AcademySkill[];
+  placementCompleted: boolean;
+  placementScore?: number;
+  xp: number;
+  streakDays: number;
+  lastStudyDate?: string;
+  completedMissionIds: string[];
+  completedLessonIds: string[];
+  unlockedBadges: string[];
+  skillStats: Record<AcademySkill, AcademySkillStats>;
+  speakingSessions: SpeakingSessionRecord[];
+  writingDrafts: WritingDraftRecord[];
+  listeningAttempts: ListeningAttemptRecord[];
+  readingAttempts: ReadingAttemptRecord[];
+  shadowingSessions: ShadowingSessionRecord[];
+  vocabMeta: Record<string, VocabCardMeta>;
+}
+
 export interface AppSettings {
   language: Language;
   theme: ThemeMode;
@@ -1025,4 +1188,7 @@ export interface AppDataState {
   digitalWellbeing: DigitalWellbeingState;
   qaza: QazaState;
   notificationCenter: NotificationCenterState;
+  // Gemini AI Hub & Multilevel English Academy
+  geminiAI: GeminiAIState;
+  englishAcademy: EnglishAcademyState;
 }

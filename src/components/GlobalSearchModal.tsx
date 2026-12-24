@@ -86,6 +86,12 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
     for (const g of state.generalTopics) {
       out.push({id: g.id, cat: 'learning', title: g.title, subtitle: `${g.category} ${g.notes}`, target: 'learning'});
     }
+    for (const wd of state.englishAcademy.writingDrafts) {
+      out.push({id: wd.id, cat: 'learning', title: wd.title, subtitle: `${wd.level} ${wd.kind} ${wd.currentText.slice(0, 100)}`, date: wd.updatedAt.slice(0, 10), target: 'englishAcademy'});
+    }
+    for (const sp of state.englishAcademy.speakingSessions) {
+      out.push({id: sp.id, cat: 'learning', title: sp.topic, subtitle: `${sp.level} ${sp.mode} ${sp.transcript.slice(0, 100)}`, date: sp.date, target: 'englishAcademy'});
+    }
     for (const ex of state.exercises) {
       out.push({id: ex.id, cat: 'exercises', title: ex.name, subtitle: ex.category, target: 'fitness'});
     }

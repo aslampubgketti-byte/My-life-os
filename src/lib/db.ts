@@ -3,6 +3,9 @@ import {
   DashboardPreferences,
   DashboardWidgetId,
   DigitalWellbeingState,
+  EnglishAcademyState,
+  GeminiAIState,
+  GeminiMessage,
   NotificationCategoryKey,
   NotificationCenterState,
   QazaState,
@@ -11,7 +14,7 @@ import {
 import {DEFAULT_EXERCISES, DEFAULT_WORSHIP_ITEMS} from '../data/defaults';
 
 const DB_NAME = 'my_life_os_db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const STORE_NAME = 'state';
 const STATE_KEY = 'primary_state';
 const LS_FALLBACK_KEY = 'my_life_os_state_v1';
@@ -126,6 +129,56 @@ export function createDefaultNotificationCenter(): NotificationCenterState {
   };
 }
 
+export function createDefaultGeminiAI(): GeminiAIState {
+  return {
+    enabled: true,
+    contextSharing: true,
+    dailyLimit: 40,
+    approvedContextAreas: {
+      goals: true,
+      tasks: true,
+      learning: true,
+      vocabulary: true,
+      schedule: true,
+      fitness: false,
+      notes: false,
+    },
+    messages: [],
+    usageLog: [],
+  };
+}
+
+export function createDefaultEnglishAcademy(): EnglishAcademyState {
+  const emptySkill = () => ({sessions: 0, minutes: 0, xp: 0});
+  return {
+    currentLevel: 'B1',
+    targetLevel: 'B2',
+    targetExamDate: '',
+    dailyStudyMin: 45,
+    preferredActivities: ['speaking', 'listening', 'writing', 'reading', 'vocabulary', 'shadowing'],
+    placementCompleted: false,
+    xp: 0,
+    streakDays: 0,
+    completedMissionIds: [],
+    completedLessonIds: [],
+    unlockedBadges: [],
+    skillStats: {
+      speaking: emptySkill(),
+      listening: emptySkill(),
+      writing: emptySkill(),
+      reading: emptySkill(),
+      vocabulary: emptySkill(),
+      shadowing: emptySkill(),
+    },
+    speakingSessions: [],
+    writingDrafts: [],
+    listeningAttempts: [],
+    readingAttempts: [],
+    shadowingSessions: [],
+    vocabMeta: {},
+  };
+}
+
 export const DEFAULT_LIFE_AREAS = [
   'annualGoals',
   'quarterlyGoals',
@@ -163,7 +216,7 @@ export function createDefaultDashboardPrefs(): DashboardPreferences {
 
 export function createInitialState(): AppDataState {
   return {
-    version: 4,
+    version: 5,
     settings: {
       language: 'uz',
       theme: 'light',
@@ -236,6 +289,8 @@ export function createInitialState(): AppDataState {
     digitalWellbeing: createDefaultDigitalWellbeing(),
     qaza: createDefaultQaza(),
     notificationCenter: createDefaultNotificationCenter(),
+    geminiAI: createDefaultGeminiAI(),
+    englishAcademy: createDefaultEnglishAcademy(),
   };
 }
 
@@ -265,10 +320,12 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
       ? Array.from(new Set([...rawPrefs.widgetOrder, ...DEFAULT_DASHBOARD_WIDGETS]))
       : [...DEFAULT_DASHBOARD_WIDGETS];
 
+  const {multiAI: legacyMultiAI, ...cleanRaw} = raw as Partial<AppDataState> & {multiAI?: unknown};
+
   return {
     ...base,
-    ...raw,
-    version: 4,
+    ...cleanRaw,
+    version: 5,
     settings: {
       ...base.settings,
       ...(raw.settings ?? {}),
@@ -410,6 +467,113 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
         logs: Array.isArray(nc.logs) ? nc.logs : [],
       };
     })(),
+    geminiAI: (() => {
+      const def = createDefaultGeminiAI();
+      const ga = (raw.geminiAI ?? legacyMultiAI) as Record<string, unknown> | undefined;
+      if (!ga || typeof ga !== 'object') return def;
+
+      const rawMsgs = Array.isArray(ga.messages) ? ga.messages : [];
+      const messages: GeminiMessage[] = [];
+      for (const m of rawMsgs) {
+        if (!m || typeof m !== 'object') continue;
+        const msg = m as Record<string, unknown>;
+        if (msg.role !== 'user' && typeof msg.provider === 'string' && msg.provider !== 'gemini') continue;
+        const textVal =
+          typeof msg.text === 'string'
+            ? msg.text
+            : Array.isArray(msg.results)
+            ? (msg.results as {provider?: string; ok?: boolean; reply?: string}[])
+                .find((r) => r.provider === 'gemini' && r.ok && r.reply)?.reply || ''
+            : '';
+        if (!textVal) continue;
+        messages.push({
+          id: typeof msg.id === 'string' ? msg.id : `gm_${messages.length}`,
+          role: msg.role === 'user' ? 'user' : 'assistant',
+          taskType: typeof msg.taskType === 'string' ? (msg.taskType as GeminiMessage['taskType']) : 'coach',
+          text: textVal,
+          model: typeof msg.model === 'string' ? msg.model : undefined,
+          source: msg.source === 'local' ? 'local' : msg.source === 'error' ? 'error' : 'gemini',
+          createdAt: typeof msg.createdAt === 'string' ? msg.createdAt : new Date().toISOString(),
+        });
+      }
+
+      const rawUsage = Array.isArray(ga.usageLog) ? ga.usageLog : [];
+      const usageLog = rawUsage
+        .filter((u): u is Record<string, unknown> => Boolean(u) && typeof u === 'object' && (!('provider' in u) || (u as {provider?: string}).provider === 'gemini'))
+        .map((u, idx) => ({
+          id: typeof u.id === 'string' ? u.id : `gu_${idx}`,
+          date: typeof u.date === 'string' ? u.date : new Date().toISOString().slice(0, 10),
+          model: typeof u.model === 'string' ? u.model : 'gemini-helium',
+          inputTokens: Number(u.inputTokens) || 0,
+          outputTokens: Number(u.outputTokens) || 0,
+          taskType: (typeof u.taskType === 'string' ? u.taskType : 'coach') as GeminiMessage['taskType'],
+        }));
+
+      const cs = ga.contextSharing;
+      const contextSharing =
+        typeof cs === 'boolean'
+          ? cs
+          : cs && typeof cs === 'object' && typeof (cs as {gemini?: unknown}).gemini === 'boolean'
+          ? Boolean((cs as {gemini: boolean}).gemini)
+          : def.contextSharing;
+
+      const dailyLimit =
+        typeof ga.dailyLimit === 'number' && ga.dailyLimit >= 5 && ga.dailyLimit <= 200
+          ? Math.round(ga.dailyLimit)
+          : def.dailyLimit;
+
+      return {
+        enabled: typeof ga.enabled === 'boolean' ? ga.enabled : def.enabled,
+        contextSharing,
+        dailyLimit,
+        approvedContextAreas: {
+          ...def.approvedContextAreas,
+          ...((ga.approvedContextAreas && typeof ga.approvedContextAreas === 'object'
+            ? ga.approvedContextAreas
+            : {}) as Partial<GeminiAIState['approvedContextAreas']>),
+        },
+        messages: messages.slice(-80),
+        usageLog: usageLog.slice(0, 200),
+      };
+    })(),
+    englishAcademy: (() => {
+      const def = createDefaultEnglishAcademy();
+      const ea = raw.englishAcademy;
+      if (!ea || typeof ea !== 'object') return def;
+      return {
+        ...def,
+        currentLevel: ea.currentLevel ?? def.currentLevel,
+        targetLevel: ea.targetLevel ?? def.targetLevel,
+        targetExamDate: typeof ea.targetExamDate === 'string' ? ea.targetExamDate : def.targetExamDate,
+        dailyStudyMin: typeof ea.dailyStudyMin === 'number' ? ea.dailyStudyMin : def.dailyStudyMin,
+        placementCompleted: Boolean(ea.placementCompleted),
+        placementScore: typeof ea.placementScore === 'number' ? ea.placementScore : undefined,
+        xp: typeof ea.xp === 'number' ? ea.xp : 0,
+        streakDays: typeof ea.streakDays === 'number' ? ea.streakDays : 0,
+        lastStudyDate: typeof ea.lastStudyDate === 'string' ? ea.lastStudyDate : undefined,
+        preferredActivities:
+          Array.isArray(ea.preferredActivities) && ea.preferredActivities.length > 0
+            ? ea.preferredActivities
+            : def.preferredActivities,
+        completedMissionIds: Array.isArray(ea.completedMissionIds) ? ea.completedMissionIds : [],
+        completedLessonIds: Array.isArray(ea.completedLessonIds) ? ea.completedLessonIds : [],
+        unlockedBadges: Array.isArray(ea.unlockedBadges) ? ea.unlockedBadges : [],
+        skillStats: {
+          speaking: ea.skillStats?.speaking ?? def.skillStats.speaking,
+          listening: ea.skillStats?.listening ?? def.skillStats.listening,
+          writing: ea.skillStats?.writing ?? def.skillStats.writing,
+          reading: ea.skillStats?.reading ?? def.skillStats.reading,
+          vocabulary: ea.skillStats?.vocabulary ?? def.skillStats.vocabulary,
+          shadowing: ea.skillStats?.shadowing ?? def.skillStats.shadowing,
+        },
+        speakingSessions: Array.isArray(ea.speakingSessions) ? ea.speakingSessions : [],
+        writingDrafts: Array.isArray(ea.writingDrafts) ? ea.writingDrafts : [],
+        listeningAttempts: Array.isArray(ea.listeningAttempts) ? ea.listeningAttempts : [],
+        readingAttempts: Array.isArray(ea.readingAttempts) ? ea.readingAttempts : [],
+        shadowingSessions: Array.isArray(ea.shadowingSessions) ? ea.shadowingSessions : [],
+        vocabMeta: ea.vocabMeta && typeof ea.vocabMeta === 'object' ? ea.vocabMeta : {},
+      };
+    })(),
   };
 }
 
@@ -526,6 +690,27 @@ export function mergeBackupStates(current: AppDataState, incoming: AppDataState)
       },
       logs: dedupeById(current.notificationCenter.logs, incoming.notificationCenter.logs),
     },
+    geminiAI: {
+      ...current.geminiAI,
+      ...incoming.geminiAI,
+      messages: dedupeById(current.geminiAI.messages, incoming.geminiAI.messages),
+      usageLog: dedupeById(current.geminiAI.usageLog, incoming.geminiAI.usageLog),
+    },
+    englishAcademy: {
+      ...current.englishAcademy,
+      ...incoming.englishAcademy,
+      xp: Math.max(current.englishAcademy.xp, incoming.englishAcademy.xp),
+      streakDays: Math.max(current.englishAcademy.streakDays, incoming.englishAcademy.streakDays),
+      completedMissionIds: Array.from(new Set([...current.englishAcademy.completedMissionIds, ...incoming.englishAcademy.completedMissionIds])),
+      completedLessonIds: Array.from(new Set([...current.englishAcademy.completedLessonIds, ...incoming.englishAcademy.completedLessonIds])),
+      unlockedBadges: Array.from(new Set([...current.englishAcademy.unlockedBadges, ...incoming.englishAcademy.unlockedBadges])),
+      speakingSessions: dedupeById(current.englishAcademy.speakingSessions, incoming.englishAcademy.speakingSessions),
+      writingDrafts: dedupeById(current.englishAcademy.writingDrafts, incoming.englishAcademy.writingDrafts),
+      listeningAttempts: dedupeById(current.englishAcademy.listeningAttempts, incoming.englishAcademy.listeningAttempts),
+      readingAttempts: dedupeById(current.englishAcademy.readingAttempts, incoming.englishAcademy.readingAttempts),
+      shadowingSessions: dedupeById(current.englishAcademy.shadowingSessions, incoming.englishAcademy.shadowingSessions),
+      vocabMeta: {...current.englishAcademy.vocabMeta, ...incoming.englishAcademy.vocabMeta},
+    },
   };
 }
 
@@ -554,6 +739,7 @@ export interface BackupPreview {
     safeEvents: number;
     wellbeingApps: number;
     qazaLogs: number;
+    academyDrafts: number;
   };
   state: AppDataState;
 }
@@ -591,6 +777,7 @@ export function parseBackupWithPreview(parsed: unknown): BackupPreview | null {
       safeEvents: state.safeMode.events.length,
       wellbeingApps: state.digitalWellbeing.apps.length,
       qazaLogs: state.qaza.logs.length,
+      academyDrafts: state.englishAcademy.writingDrafts.length + state.englishAcademy.speakingSessions.length,
     },
     state,
   };

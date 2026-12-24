@@ -408,6 +408,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Aktiv / Arxiv / Tarix:' : 'Assets/Archive/Timeline:'} <strong>{backupPreview.counts.assets}/{backupPreview.counts.archiveFiles}/{backupPreview.counts.timelineEntries}</strong></div>
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Xavfsiz rejim (qoida/hodisa):' : 'Safe Mode (rules/events):'} <strong>{backupPreview.counts.safeKeywords}/{backupPreview.counts.safeEvents}</strong></div>
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Telefon ilova / Qazo qayd:' : 'Apps / Qaza logs:'} <strong>{backupPreview.counts.wellbeingApps}/{backupPreview.counts.qazaLogs}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116] col-span-2">{lang === 'uz' ? 'Ingliz akademiyasi qoralamalari:' : 'English Academy drafts:'} <strong>{backupPreview.counts.academyDrafts}</strong></div>
             </div>
             <p className="text-xs text-slate-500">
               {lang === 'uz'
