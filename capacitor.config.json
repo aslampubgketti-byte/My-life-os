@@ -1,0 +1,8 @@
+{
+  "appId": "uz.mylifeos.app",
+  "appName": "MY LIFE OS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

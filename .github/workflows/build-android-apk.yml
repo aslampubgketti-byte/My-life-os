@@ -30,12 +30,46 @@ jobs:
       - name: Build web app (dist/)
         run: npx vite build
 
-      - name: Add Capacitor Android project
+      - name: Install Capacitor packages
+        run: npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Validate Capacitor configuration
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap init "MY LIFE OS" "uz.mylifeos.app" --web-dir dist
-          npx cap add android
-          npx cap sync android
+          if [ -f "capacitor.config.ts" ]; then
+            echo "Removing conflicting capacitor.config.ts in favor of capacitor.config.json"
+            rm -f capacitor.config.ts
+          fi
+          if [ ! -f "capacitor.config.json" ]; then
+            cat <<'EOF' > capacitor.config.json
+          {
+            "appId": "uz.mylifeos.app",
+            "appName": "MY LIFE OS",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          fi
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+            if (!cfg.appId || !cfg.appName || !cfg.webDir) {
+              throw new Error('capacitor.config.json missing required fields');
+            }
+            console.log('Capacitor config valid:', cfg.appId, cfg.appName, cfg.webDir);
+          "
+
+      - name: Initialize Android platform (if missing)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          else
+            echo "android/ directory already exists, skipping cap add"
+          fi
+
+      - name: Synchronize Android project
+        run: npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
