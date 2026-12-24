@@ -32,7 +32,7 @@ jobs:
 
       - name: Add Capacitor Android project
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "MY LIFE OS" "uz.mylifeos.app" --web-dir dist
           npx cap add android
           npx cap sync android
