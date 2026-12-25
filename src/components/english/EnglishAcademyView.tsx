@@ -149,7 +149,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <Card className="p-4 sm:p-5 bg-gradient-to-br from-[#14532D] to-[#0F3D21] text-white border-0">
+      <Card className="p-4 sm:p-5 bg-gradient-to-br from-[#159B73] to-[#0E6E52] dark:from-[#123A2E] dark:to-[#0B1615] text-white border-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-[11px] font-medium text-emerald-200 tracking-wide uppercase">
@@ -180,7 +180,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                 setPlacementAnswers({});
                 setPlacementOpen(true);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white text-[#14532D] hover:bg-emerald-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white text-[#159B73] dark:text-[#36C99A] hover:bg-emerald-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Target className="w-3.5 h-3.5" />
               {academy.placementCompleted
@@ -212,7 +212,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
           className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${
             activeTab === 'hub'
               ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-              : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+              : 'glass-card text-slate-600 dark:text-slate-400'
           }`}
         >
           {lang === 'uz' ? 'Asosiy' : 'Hub'}
@@ -226,8 +226,8 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
               onClick={() => setActiveTab(sk)}
               className={`min-h-[38px] px-3 rounded-xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
                 activeTab === sk
-                  ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                  : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                  ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                  : 'glass-card text-slate-600 dark:text-slate-400'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -241,7 +241,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
           className={`min-h-[38px] px-3 rounded-xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'planner'
               ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-              : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+              : 'glass-card text-slate-600 dark:text-slate-400'
           }`}
         >
           <Calendar className="w-3.5 h-3.5" />
@@ -253,7 +253,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
           className={`min-h-[38px] px-3 rounded-xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'exam'
               ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-              : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+              : 'glass-card text-slate-600 dark:text-slate-400'
           }`}
         >
           <Compass className="w-3.5 h-3.5" />
@@ -275,10 +275,10 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                   key={sk}
                   type="button"
                   onClick={() => setActiveTab(sk)}
-                  className="p-4 rounded-2xl bg-white dark:bg-[#161B22] border border-slate-200/90 dark:border-[#262C36] hover:border-emerald-600/50 text-left space-y-2 transition-colors cursor-pointer"
+                  className="p-4 rounded-2xl glass-card hover:border-emerald-600/50 text-left space-y-2 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-[#14532D] dark:text-emerald-400 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-[var(--lg-accent)] flex items-center justify-center">
                       <Icon className="w-4 h-4" />
                     </div>
                     {isWeakest && (
@@ -318,13 +318,13 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                     className={`w-full p-3 rounded-xl border flex items-center justify-between gap-2 text-left cursor-pointer ${
                       m.completed
                         ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
-                        : 'bg-slate-50 dark:bg-[#0E1116] border-slate-200 dark:border-[#262C36]'
+                        : 'bg-slate-50 dark:bg-[#0B0D10] border-slate-200 dark:border-white/[0.09]'
                     }`}
                   >
                     <span className={`text-xs font-medium ${m.completed ? 'line-through text-slate-500' : 'text-slate-800 dark:text-slate-200'}`}>
                       {lang === 'uz' ? m.titleUz : m.titleEn}
                     </span>
-                    <span className="text-[11px] font-semibold tabular-nums text-[#14532D] dark:text-emerald-400">
+                    <span className="text-[11px] font-semibold tabular-nums text-[var(--lg-accent)]">
                       {m.completed ? '✓' : `+${m.xp} XP`}
                     </span>
                   </button>
@@ -334,7 +334,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
 
             <Card className="p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#14532D] dark:text-emerald-400" />
+                <Trophy className="w-4 h-4 text-[var(--lg-accent)]" />
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {lang === 'uz' ? 'Nishonlar va yutuqlar' : 'Badges & milestones'} ({academy.unlockedBadges.length}/{ACADEMY_BADGES.length})
                 </h3>
@@ -348,10 +348,10 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                       className={`p-2.5 rounded-xl border flex items-start gap-2 ${
                         unlocked
                           ? 'bg-emerald-50/60 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
-                          : 'bg-slate-50 dark:bg-[#0E1116] border-slate-200/70 dark:border-[#262C36] opacity-60'
+                          : 'bg-slate-50 dark:bg-[#0B0D10] border-slate-200/70 dark:border-white/[0.09] opacity-60'
                       }`}
                     >
-                      <Award className={`w-4 h-4 shrink-0 mt-0.5 ${unlocked ? 'text-[#14532D] dark:text-emerald-400' : 'text-slate-400'}`} />
+                      <Award className={`w-4 h-4 shrink-0 mt-0.5 ${unlocked ? 'text-[var(--lg-accent)]' : 'text-slate-400'}`} />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {lang === 'uz' ? b.titleUz : b.titleEn}
@@ -491,7 +491,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                   : `Priority skill: ${SKILL_LABELS[plan.weakestSkill].en}`}
               </p>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {plan.schedule.map((d) => (
                 <div key={d.dayEn} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-slate-900 dark:text-slate-100 w-24">
@@ -580,10 +580,10 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
           </div>
           <Card className="p-4 space-y-2">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">CEFR Scale</h3>
-            <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {MULTILEVEL_EXAM_GUIDE.cefrScale.map((row) => (
                 <div key={row.level} className="py-2 flex items-center gap-3 text-xs">
-                  <span className="font-bold text-[#14532D] dark:text-emerald-400 w-8">{row.level}</span>
+                  <span className="font-bold text-[var(--lg-accent)] w-8">{row.level}</span>
                   <span className="text-slate-700 dark:text-slate-300">{row.labelUz}</span>
                 </div>
               ))}
@@ -603,7 +603,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
             <p className="text-xs text-slate-500">
               {lang === 'uz' ? 'Tavsiya etilgan boshlangʻich daraja:' : 'Recommended starting level:'}
             </p>
-            <p className="text-5xl font-bold text-[#14532D] dark:text-emerald-400">{placementResult.level}</p>
+            <p className="text-5xl font-bold text-[var(--lg-accent)]">{placementResult.level}</p>
             <p className="text-sm text-slate-700 dark:text-slate-300 tabular-nums">
               {placementResult.correct} / {placementResult.total} ({placementResult.pct}%)
             </p>
@@ -619,7 +619,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
         ) : (
           <div className="space-y-4">
             {PLACEMENT_QUESTIONS.map((q, idx) => (
-              <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-[#262C36]">
+              <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-white/[0.09]">
                 <p className="text-xs font-medium text-slate-900 dark:text-slate-100">
                   {idx + 1}. ({q.level}) {q.prompt}
                 </p>
@@ -631,8 +631,8 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                       onClick={() => setPlacementAnswers((p) => ({...p, [q.id]: oi}))}
                       className={`p-2.5 rounded-xl text-left text-xs border cursor-pointer ${
                         placementAnswers[q.id] === oi
-                          ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                          : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                          : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {opt}

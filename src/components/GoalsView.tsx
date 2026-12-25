@@ -147,7 +147,7 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                 </div>
 
                 <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500 transition-all" style={{width: `${pct}%`}} />
+                  <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${pct}%`}} />
                 </div>
 
                 {g.notes && <p className="text-xs text-slate-600 dark:text-slate-400">{g.notes}</p>}
@@ -174,7 +174,7 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                         }
                         className={`min-w-[26px] min-h-[26px] w-[26px] h-[26px] rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
                           m.completed
-                            ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
+                            ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                             : 'border-slate-300 dark:border-slate-600'
                         }`}
                       >

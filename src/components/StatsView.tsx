@@ -140,7 +140,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
               type="button"
               onClick={() => setScope(opt.id)}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
-                scope === opt.id ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+                scope === opt.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               {lang === 'uz' ? opt.uz : opt.en}
@@ -187,7 +187,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
             <line x1="10" y1="78" x2="290" y2="78" className="stroke-slate-200 dark:stroke-slate-800" strokeWidth="1" />
             <polyline
               fill="none"
-              className="stroke-[#14532D] dark:stroke-emerald-400"
+              className="stroke-[var(--lg-accent)]"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -202,7 +202,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
                   cx={x}
                   cy={y}
                   r={pt.iso === today ? 4 : 2.5}
-                  className="fill-[#14532D] dark:fill-emerald-400"
+                  className="fill-[#159B73] dark:fill-[#36C99A] dark:fill-emerald-400"
                 />
               );
             })}
@@ -226,7 +226,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
                   ? 'bg-emerald-200 dark:bg-emerald-900/60'
                   : d.pct < 75
                   ? 'bg-emerald-500/70 dark:bg-emerald-600/80'
-                  : 'bg-[#14532D] dark:bg-emerald-400';
+                  : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400';
               return (
                 <div
                   key={d.iso}
@@ -259,7 +259,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
                     <span className="font-medium text-slate-900 dark:text-slate-100">{c.pct}% ({c.done}/{c.total})</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
+                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
                   </div>
                 </div>
               ))}
@@ -290,7 +290,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
             {lang === 'uz' ? 'Moliya xulosasi (UZS)' : 'Finance Summary (UZS)'}
           </h2>
           <div className="space-y-1.5 text-xs tabular-nums">
-            <div className="flex justify-between"><span className="text-slate-500">{lang === 'uz' ? 'Daromad' : 'Income'}</span><span className="font-semibold text-[#14532D] dark:text-emerald-400">{formatUZS(summary.income)}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">{lang === 'uz' ? 'Daromad' : 'Income'}</span><span className="font-semibold text-[var(--lg-accent)]">{formatUZS(summary.income)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">{lang === 'uz' ? 'Xarajat' : 'Expense'}</span><span className="font-semibold">{formatUZS(summary.expense)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">{lang === 'uz' ? 'Jamgʻarma' : 'Saving'}</span><span className="font-semibold">{formatUZS(summary.saving)}</span></div>
           </div>
@@ -340,7 +340,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
       </Card>
 
       {/* Transparent Methodology */}
-      <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-[#262C36] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+      <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.09] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         <span className="font-semibold text-slate-800 dark:text-slate-200">
           {lang === 'uz' ? 'Foizlar qanday hisoblanadi: ' : 'How percentages are calculated: '}
         </span>

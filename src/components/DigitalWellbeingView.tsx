@@ -352,7 +352,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
         </Card>
         <Card className="p-4">
           <p className="text-xs text-slate-500">{lang === 'uz' ? 'MY LIFE OS (avto)' : 'MY LIFE OS (auto)'}</p>
-          <p className="text-xl font-bold tabular-nums text-[#14532D] dark:text-emerald-400 mt-0.5">
+          <p className="text-xl font-bold tabular-nums text-[var(--lg-accent)] mt-0.5">
             {formatMin(selfAppMinutesToday, lang)}
           </p>
         </Card>
@@ -398,7 +398,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                 ? 'bg-amber-600'
                 : overallPct >= 75
                 ? 'bg-amber-500'
-                : 'bg-[#14532D] dark:bg-emerald-500'
+                : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'
             }`}
             style={{width: `${overallPct}%`}}
           />
@@ -428,7 +428,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                       d.minutes > dw.dailyPhoneLimitMin
                         ? 'bg-red-500'
                         : d.iso === today
-                        ? 'bg-[#14532D] dark:bg-emerald-400'
+                        ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400'
                         : 'bg-slate-400/70 dark:bg-slate-500/70'
                     }`}
                     style={{height: `${pct}%`}}
@@ -443,7 +443,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* App List & Limits */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#262C36] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.09] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {lang === 'uz' ? 'Ilovalar va kunlik limitlar' : 'Apps & daily limits'}
           </h2>
@@ -473,7 +473,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
         {appRows.length === 0 ? (
           <EmptyState title={t.noData} />
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {appRows.map(({app, minutesToday, launchesToday, minutesWeek, remaining, limitPct}) => (
               <li key={app.id} className="p-4 space-y-2">
                 <div className="flex items-center justify-between gap-3">
@@ -481,7 +481,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                       <span className="truncate">{app.appName}</span>
                       {app.isSelfApp && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-[#14532D] dark:text-emerald-300">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-[var(--lg-accent)]">
                           auto
                         </span>
                       )}
@@ -501,7 +501,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                     <button
                       type="button"
                       onClick={() => openLogFor(app.id)}
-                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#262C36] text-xs font-medium cursor-pointer"
+                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] text-xs font-medium cursor-pointer"
                     >
                       +
                     </button>
@@ -539,7 +539,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                   <div className="space-y-1">
                     <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${limitPct >= 100 ? 'bg-red-600' : limitPct >= 75 ? 'bg-amber-500' : 'bg-[#14532D] dark:bg-emerald-500'}`}
+                        className={`h-full rounded-full ${limitPct >= 100 ? 'bg-red-600' : limitPct >= 75 ? 'bg-amber-500' : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'}`}
                         style={{width: `${limitPct}%`}}
                       />
                     </div>
@@ -561,13 +561,13 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
       {/* Limit Alert Events History */}
       {dw.limitEvents.length > 0 && (
         <Card className="overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-[#262C36] flex items-center justify-between">
+          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.09] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
               {lang === 'uz' ? 'Limit ogohlantirishlari tarixi' : 'Limit alert history'}
             </h2>
           </div>
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {dw.limitEvents.slice(0, 20).map((ev) => (
               <li key={ev.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
                 <span className="font-medium text-slate-800 dark:text-slate-200">{ev.appName}</span>

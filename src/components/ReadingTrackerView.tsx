@@ -1,9 +1,66 @@
 import React, {useMemo, useState} from 'react';
-import {BookOpen, Plus, Trash2, Upload} from 'lucide-react';
-import {AppDataState, BookStatus, NavSection, ReadingBook, ReadingSession} from '../types';
+import {
+  BookOpen,
+  FolderPlus,
+  Headphones,
+  Heart,
+  Home,
+  Library,
+  Plus,
+  Search,
+  Sparkles,
+  StickyNote,
+  BarChart3,
+  Trash2,
+  Upload,
+  Edit3,
+  Check,
+  X,
+} from 'lucide-react';
+import {
+  AppDataState,
+  BookBookmark,
+  BookCategoryKey,
+  BookFormat,
+  BookHighlight,
+  BookListeningPosition,
+  BookNoteItem,
+  BookReadingPosition,
+  BookStatus,
+  NavSection,
+  ReaderPreferences,
+  ReadingBook,
+  ReadingGoals,
+  ReadingSession,
+  ReminderItem,
+} from '../types';
 import {genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
+import {deleteLibraryFile} from '../lib/libraryFiles';
+import {
+  BOOK_CATEGORIES,
+  BOOK_STATUS_META,
+  categoryLabel,
+  computeBookListenPct,
+  computeBookProgressPct,
+  computeLibraryRecommendations,
+  computeLibraryStats,
+  createBrainNoteFromBook,
+  formatDurationClock,
+  formatLabel,
+  inferBookStatus,
+  isBookInActiveLibrary,
+  isSafeHttpUrl,
+} from '../lib/libraryUtils';
 import {Card, ConfirmDialog, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {BookCover} from './books/BookCover';
+import {BookImportSheet} from './books/BookImportSheet';
+import {BookDetailSheet} from './books/BookDetailSheet';
+import {EbookReaderModal} from './books/EbookReaderModal';
+import {AudioPlayerDock} from './books/AudioPlayerDock';
+import {BooksNotesPanel} from './books/BooksNotesPanel';
+import {BooksStatsPanel} from './books/BooksStatsPanel';
+import {LibraryAIModal} from './books/LibraryAIModal';
 
 interface Props {
   state: AppDataState;
@@ -11,106 +68,156 @@ interface Props {
   onNavigate?: (section: NavSection) => void;
 }
 
-const STATUS_META: {id: BookStatus; uz: string; en: string}[] = [
-  {id: 'want_to_read', uz: 'Oʻqimoqchiman', en: 'Want to Read'},
-  {id: 'reading', uz: 'Oʻqiyapman', en: 'Currently Reading'},
-  {id: 'paused', uz: 'Toʻxtatilgan', en: 'Paused'},
-  {id: 'completed', uz: 'Tugatilgan', en: 'Completed'},
-  {id: 'abandoned', uz: 'Tashlab qoʻyilgan', en: 'Abandoned'},
-];
-
-function inferStatus(b: ReadingBook): BookStatus {
-  if (b.status) return b.status;
-  if (b.totalPages > 0 && b.pagesRead >= b.totalPages) return 'completed';
-  if (b.pagesRead > 0) return 'reading';
-  return 'want_to_read';
-}
+type BooksTab = 'home' | 'library' | 'notes' | 'stats';
+type ShelfFilter = 'all' | 'reading' | 'listening' | 'completed' | 'want_to_read' | 'favorites';
+type SortKey = 'updated' | 'title' | 'author' | 'progress';
 
 export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
   const today = todayISO();
-  const thisYear = today.slice(0, 4);
-  const thisMonth = today.slice(0, 7);
 
-  const [statusFilter, setStatusFilter] = useState<'all' | BookStatus>('all');
-  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  const [tab, setTab] = useState<BooksTab>('home');
+  const [importOpen, setImportOpen] = useState(false);
+  const [detailBookId, setDetailBookId] = useState<string | null>(null);
+  const [readerBookId, setReaderBookId] = useState<string | null>(null);
+  const [audioBookId, setAudioBookId] = useState<string | null>(null);
+  const [audioExpanded, setAudioExpanded] = useState(false);
+  const [aiBookId, setAiBookId] = useState<string | null>(null);
+
+  // Catalog / Library filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [shelfFilter, setShelfFilter] = useState<ShelfFilter>('all');
+  const [catFilter, setCatFilter] = useState<'all' | BookCategoryKey>('all');
+  const [formatFilter, setFormatFilter] = useState<'all' | 'ebook' | 'audio' | 'physical'>('all');
+  const [collectionFilter, setCollectionFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<SortKey>('updated');
+
+  // Collection manager state
+  const [newColName, setNewColName] = useState('');
+  const [renamingColId, setRenamingColId] = useState<string | null>(null);
+  const [renamingColText, setRenamingColText] = useState('');
+  const [deleteColId, setDeleteColId] = useState<string | null>(null);
+  const [showRecSettings, setShowRecSettings] = useState(false);
+
+  // Add/Edit Book Sheet state
   const [bookSheet, setBookSheet] = useState(false);
-  const [sessionSheet, setSessionSheet] = useState(false);
-  const [goalSheet, setGoalSheet] = useState(false);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  // Add/Edit Book form
   const [editingBook, setEditingBook] = useState<ReadingBook | null>(null);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
-  const [category, setCategory] = useState('');
-  const [section, setSection] = useState<'general' | 'islamic'>('general');
+  const [description, setDescription] = useState('');
+  const [categoryKey, setCategoryKey] = useState<BookCategoryKey>('other');
+  const [bookLang, setBookLang] = useState('uz');
+  const [pubYear, setPubYear] = useState('');
+  const [publisher, setPublisher] = useState('');
+  const [isbn, setIsbn] = useState('');
+  const [format, setFormat] = useState<BookFormat>('physical');
+  const [audioUrl, setAudioUrl] = useState('');
   const [totalPages, setTotalPages] = useState('250');
   const [pagesRead, setPagesRead] = useState('0');
   const [status, setStatus] = useState<BookStatus>('want_to_read');
-  const [startDate, setStartDate] = useState('');
-  const [targetDate, setTargetDate] = useState('');
   const [rating, setRating] = useState('0');
   const [coverDataUrl, setCoverDataUrl] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState('');
 
-  // Session form
+  // Log reading session Sheet state
+  const [sessionBook, setSessionBook] = useState<ReadingBook | null>(null);
   const [sDate, setSDate] = useState(today);
-  const [sDuration, setSDuration] = useState('30');
+  const [sDuration, setSDuration] = useState('25');
   const [sStart, setSStart] = useState('0');
   const [sEnd, setSEnd] = useState('20');
   const [sNotes, setSNotes] = useState('');
 
-  // Reading goals form
-  const [annualGoal, setAnnualGoal] = useState(String(state.readingGoals.annualBooksGoal));
-  const [monthlyGoal, setMonthlyGoal] = useState(String(state.readingGoals.monthlyBooksGoal));
-  const [dailyPagesGoal, setDailyPagesGoal] = useState(String(state.readingGoals.dailyPagesGoal));
+  const activeBooks = useMemo(() => state.books.filter(isBookInActiveLibrary), [state.books]);
+  const stats = useMemo(() => computeLibraryStats(state), [state]);
+  const recs = useMemo(() => computeLibraryRecommendations(state), [state]);
 
-  const selectedBook = state.books.find((b) => b.id === selectedBookId) ?? null;
+  const detailBook = state.books.find((b) => b.id === detailBookId) ?? null;
+  const readerBook = state.books.find((b) => b.id === readerBookId) ?? null;
+  const audioBook = state.books.find((b) => b.id === audioBookId) ?? null;
+  const aiBook = state.books.find((b) => b.id === aiBookId) ?? null;
 
-  const stats = useMemo(() => {
-    const completed = state.books.filter((b) => inferStatus(b) === 'completed').length;
-    const completedYear = state.books.filter(
-      (b) => inferStatus(b) === 'completed' && (b.completedDate || b.updatedAt.slice(0, 10)).startsWith(thisYear),
-    ).length;
-    const reading = state.books.filter((b) => inferStatus(b) === 'reading').length;
-    const totalPagesRead = state.books.reduce((s, b) => s + (b.pagesRead || 0), 0);
-    const totalMinutes = state.readingSessions.reduce((s, rs) => s + rs.durationMin, 0);
-    const todayPages = state.readingSessions.filter((rs) => rs.date === today).reduce((s, rs) => s + rs.pagesRead, 0);
-
-    // Monthly activity (last 6 months)
-    const now = new Date();
-    const monthly = Array.from({length: 6}, (_, idx) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
-      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const pages = state.readingSessions.filter((rs) => rs.date.startsWith(ym)).reduce((s, rs) => s + rs.pagesRead, 0);
-      return {ym, label: ym.slice(5), pages};
-    });
-    const maxP = Math.max(20, ...monthly.map((m) => m.pages));
-    const completedMonth = state.books.filter(
-      (b) => inferStatus(b) === 'completed' && (b.completedDate || b.updatedAt.slice(0, 10)).startsWith(thisMonth),
-    ).length;
-
-    return {completed, completedYear, completedMonth, reading, totalPagesRead, totalMinutes, todayPages, monthly, maxP};
-  }, [state.books, state.readingSessions, today, thisYear, thisMonth]);
-
-  const filteredBooks = useMemo(
-    () => state.books.filter((b) => statusFilter === 'all' || inferStatus(b) === statusFilter),
-    [state.books, statusFilter],
+  const continueReading = useMemo(
+    () =>
+      [...activeBooks]
+        .filter((b) => inferBookStatus(b) === 'reading' || ((b.readingPosition?.percent ?? 0) > 0 && (b.readingPosition?.percent ?? 0) < 100))
+        .sort((a, b) => (b.readingPosition?.updatedAt || b.updatedAt).localeCompare(a.readingPosition?.updatedAt || a.updatedAt))
+        .slice(0, 6),
+    [activeBooks],
   );
 
+  const continueListening = useMemo(
+    () =>
+      [...activeBooks]
+        .filter((b) => (b.hasAudio || b.audioFileId || b.audioUrl) && ((b.listeningPosition?.seconds ?? 0) > 0 || b.id === state.library.lastListenedBookId))
+        .sort((a, b) => (b.listeningPosition?.updatedAt || b.updatedAt).localeCompare(a.listeningPosition?.updatedAt || a.updatedAt))
+        .slice(0, 6),
+    [activeBooks, state.library.lastListenedBookId],
+  );
+
+  const recentlyAdded = useMemo(
+    () => [...activeBooks].sort((a, b) => (b.addedAt || b.updatedAt).localeCompare(a.addedAt || a.updatedAt)).slice(0, 6),
+    [activeBooks],
+  );
+
+  const mostOpened = useMemo(
+    () => [...activeBooks].filter((b) => (b.openCount ?? 0) > 0).sort((a, b) => (b.openCount ?? 0) - (a.openCount ?? 0)).slice(0, 6),
+    [activeBooks],
+  );
+
+  const favorites = useMemo(() => activeBooks.filter((b) => b.favorite).slice(0, 6), [activeBooks]);
+
+  const filteredLibrary = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = activeBooks
+      .filter((b) => {
+        if (shelfFilter === 'favorites') return Boolean(b.favorite);
+        if (shelfFilter === 'listening') return Boolean(b.hasAudio || b.audioFileId || b.audioUrl);
+        if (shelfFilter !== 'all') return inferBookStatus(b) === shelfFilter;
+        return true;
+      })
+      .filter((b) => (catFilter === 'all' ? true : (b.categoryKey ?? 'other') === catFilter))
+      .filter((b) => {
+        if (formatFilter === 'ebook') return Boolean(b.hasEbook || b.importedFileId || b.format === 'epub' || b.format === 'pdf');
+        if (formatFilter === 'audio') return Boolean(b.hasAudio || b.audioFileId || b.audioUrl || b.format === 'audiobook');
+        if (formatFilter === 'physical') return !b.importedFileId && !b.audioFileId && !b.audioUrl;
+        return true;
+      })
+      .filter((b) => (collectionFilter === 'all' ? true : Boolean(b.collections?.includes(collectionFilter))))
+      .filter((b) => {
+        if (!q) return true;
+        return (
+          b.title.toLowerCase().includes(q) ||
+          b.author.toLowerCase().includes(q) ||
+          (b.description ?? '').toLowerCase().includes(q) ||
+          (b.category ?? '').toLowerCase().includes(q)
+        );
+      });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      if (sortBy === 'author') return (a.author || '').localeCompare(b.author || '');
+      if (sortBy === 'progress') return computeBookProgressPct(b) - computeBookProgressPct(a);
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }, [activeBooks, catFilter, collectionFilter, formatFilter, searchQuery, shelfFilter, sortBy]);
+
+  // Handlers
   const openNewBook = () => {
     setEditingBook(null);
     setTitle('');
     setAuthor('');
-    setCategory('');
-    setSection('general');
+    setDescription('');
+    setCategoryKey('other');
+    setBookLang('uz');
+    setPubYear('');
+    setPublisher('');
+    setIsbn('');
+    setFormat('physical');
+    setAudioUrl('');
     setTotalPages('250');
     setPagesRead('0');
     setStatus('want_to_read');
-    setStartDate('');
-    setTargetDate('');
     setRating('0');
     setCoverDataUrl(undefined);
     setNotes('');
@@ -121,16 +228,21 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
     setEditingBook(b);
     setTitle(b.title);
     setAuthor(b.author);
-    setCategory(b.category ?? '');
-    setSection(b.section);
+    setDescription(b.description ?? '');
+    setCategoryKey(b.categoryKey ?? (b.section === 'islamic' ? 'islamic' : 'other'));
+    setBookLang(b.language ?? 'uz');
+    setPubYear(b.publicationYear ?? '');
+    setPublisher(b.publisher ?? '');
+    setIsbn(b.isbn ?? '');
+    setFormat(b.format ?? 'physical');
+    setAudioUrl(b.audioUrl ?? '');
     setTotalPages(String(b.totalPages));
     setPagesRead(String(b.pagesRead));
-    setStatus(inferStatus(b));
-    setStartDate(b.startDate ?? '');
-    setTargetDate(b.targetDate ?? '');
+    setStatus(inferBookStatus(b));
     setRating(String(b.rating ?? 0));
     setCoverDataUrl(b.coverDataUrl);
     setNotes(b.notes ?? '');
+    setDetailBookId(null);
     setBookSheet(true);
   };
 
@@ -139,19 +251,18 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string' && reader.result.length < 400_000) {
+      if (typeof reader.result !== 'string') return;
+      if (reader.result.length < 360_000) {
         setCoverDataUrl(reader.result);
-      } else if (typeof reader.result === 'string') {
-        // Compress on canvas
+      } else {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const scale = Math.min(1, 240 / Math.max(img.width, img.height));
+          const scale = Math.min(1, 280 / Math.max(img.width, img.height));
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-          setCoverDataUrl(canvas.toDataURL('image/jpeg', 0.72));
+          canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setCoverDataUrl(canvas.toDataURL('image/jpeg', 0.75));
         };
         img.src = reader.result;
       }
@@ -165,7 +276,9 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
     const tot = Math.max(1, Number(totalPages) || 1);
     const read = Math.min(tot, Math.max(0, Number(pagesRead) || 0));
     const finalStatus: BookStatus = read >= tot ? 'completed' : status;
+    const safeAudio = audioUrl.trim() && isSafeHttpUrl(audioUrl.trim()) ? audioUrl.trim() : undefined;
     const nowIso = new Date().toISOString();
+
     onUpdate((prev) => {
       if (editingBook) {
         return {
@@ -176,13 +289,20 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                   ...b,
                   title: title.trim(),
                   author: author.trim(),
-                  category: category.trim() || undefined,
-                  section,
+                  description: description.trim() || undefined,
+                  categoryKey,
+                  category: categoryLabel(categoryKey, lang),
+                  section: categoryKey === 'islamic' ? 'islamic' : 'general',
+                  language: bookLang.trim() || undefined,
+                  publicationYear: pubYear.trim() || undefined,
+                  publisher: publisher.trim() || undefined,
+                  isbn: isbn.trim() || undefined,
+                  format,
+                  hasAudio: Boolean(b.audioFileId || safeAudio || format === 'audiobook' || format === 'ebook_audio'),
+                  audioUrl: safeAudio,
                   totalPages: tot,
                   pagesRead: read,
                   status: finalStatus,
-                  startDate: startDate || undefined,
-                  targetDate: targetDate || undefined,
                   completedDate: finalStatus === 'completed' ? b.completedDate || today : undefined,
                   rating: Number(rating) > 0 ? Number(rating) : undefined,
                   coverDataUrl,
@@ -197,17 +317,30 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
         id: genId('book'),
         title: title.trim(),
         author: author.trim(),
-        category: category.trim() || undefined,
-        section,
+        description: description.trim() || undefined,
+        categoryKey,
+        category: categoryLabel(categoryKey, lang),
+        section: categoryKey === 'islamic' ? 'islamic' : 'general',
+        language: bookLang.trim() || undefined,
+        publicationYear: pubYear.trim() || undefined,
+        publisher: publisher.trim() || undefined,
+        isbn: isbn.trim() || undefined,
+        format,
+        hasEbook: format === 'epub' || format === 'pdf' || format === 'ebook_audio',
+        hasAudio: Boolean(safeAudio || format === 'audiobook' || format === 'ebook_audio'),
+        audioUrl: safeAudio,
         totalPages: tot,
         pagesRead: read,
         status: finalStatus,
-        startDate: startDate || undefined,
-        targetDate: targetDate || undefined,
         completedDate: finalStatus === 'completed' ? today : undefined,
         rating: Number(rating) > 0 ? Number(rating) : undefined,
         coverDataUrl,
         notes: notes.trim(),
+        favorite: false,
+        inLibrary: true,
+        source: 'manual',
+        collections: [],
+        addedAt: today,
         updatedAt: nowIso,
       };
       return {...prev, books: [next, ...prev.books]};
@@ -215,16 +348,295 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
     setBookSheet(false);
   };
 
+  const handleOpenReader = (book: ReadingBook) => {
+    setDetailBookId(null);
+    setReaderBookId(book.id);
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, lastReadBookId: book.id},
+      books: prev.books.map((b) =>
+        b.id === book.id ? {...b, openCount: (b.openCount ?? 0) + 1, updatedAt: new Date().toISOString()} : b,
+      ),
+    }));
+  };
+
+  const handleOpenAudio = (book: ReadingBook) => {
+    setDetailBookId(null);
+    setAudioBookId(book.id);
+    setAudioExpanded(true);
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, lastListenedBookId: book.id},
+      books: prev.books.map((b) =>
+        b.id === book.id ? {...b, openCount: (b.openCount ?? 0) + 1, updatedAt: new Date().toISOString()} : b,
+      ),
+    }));
+  };
+
+  const handleToggleFavorite = (bookId: string) => {
+    onUpdate((prev) => ({
+      ...prev,
+      books: prev.books.map((b) =>
+        b.id === bookId ? {...b, favorite: !b.favorite, updatedAt: new Date().toISOString()} : b,
+      ),
+    }));
+  };
+
+  const handleChangeStatus = (bookId: string, nextStatus: BookStatus) => {
+    onUpdate((prev) => ({
+      ...prev,
+      books: prev.books.map((b) =>
+        b.id === bookId
+          ? {
+              ...b,
+              status: nextStatus,
+              completedDate: nextStatus === 'completed' ? b.completedDate || today : undefined,
+              pagesRead: nextStatus === 'completed' ? Math.max(b.pagesRead, b.totalPages) : b.pagesRead,
+              updatedAt: new Date().toISOString(),
+            }
+          : b,
+      ),
+    }));
+  };
+
+  const handleSaveReadingPos = (bookId: string, pos: BookReadingPosition) => {
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, lastReadBookId: bookId},
+      books: prev.books.map((b) => {
+        if (b.id !== bookId) return b;
+        const nextPages = Math.min(b.totalPages, Math.max(b.pagesRead, pos.pageNumber));
+        const done = pos.percent >= 99;
+        return {
+          ...b,
+          readingPosition: pos,
+          pagesRead: nextPages,
+          status: done ? 'completed' : inferBookStatus(b) === 'want_to_read' ? 'reading' : b.status,
+          completedDate: done ? b.completedDate || today : b.completedDate,
+          updatedAt: pos.updatedAt,
+        };
+      }),
+    }));
+  };
+
+  const handleSaveListeningPos = (
+    bookId: string,
+    pos: BookListeningPosition,
+    sessionDeltaSec?: number,
+    chapterTitle?: string,
+  ) => {
+    const nowIso = new Date().toISOString();
+    onUpdate((prev) => ({
+      ...prev,
+      library: {
+        ...prev.library,
+        lastListenedBookId: bookId,
+        listeningSessions:
+          sessionDeltaSec && sessionDeltaSec >= 10
+            ? [
+                {
+                  id: genId('ls'),
+                  bookId,
+                  date: today,
+                  durationSec: sessionDeltaSec,
+                  startSec: Math.max(0, pos.seconds - sessionDeltaSec),
+                  endSec: pos.seconds,
+                  chapterTitle,
+                  createdAt: nowIso,
+                },
+                ...prev.library.listeningSessions,
+              ].slice(0, 500)
+            : prev.library.listeningSessions,
+      },
+      books: prev.books.map((b) =>
+        b.id === bookId
+          ? {
+              ...b,
+              listeningPosition: pos,
+              audioDurationSec: pos.durationSec > 0 ? pos.durationSec : b.audioDurationSec,
+              updatedAt: nowIso,
+            }
+          : b,
+      ),
+    }));
+  };
+
+  const handleReaderClose = (elapsedMin: number) => {
+    const bk = readerBook;
+    setReaderBookId(null);
+    if (bk && elapsedMin >= 1) {
+      onUpdate((prev) => ({
+        ...prev,
+        readingSessions: [
+          {
+            id: genId('rs'),
+            bookId: bk.id,
+            date: today,
+            durationMin: Math.min(elapsedMin, 480),
+            pagesRead: 0,
+            startPage: bk.pagesRead,
+            endPage: bk.readingPosition?.pageNumber ?? bk.pagesRead,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.readingSessions,
+        ],
+      }));
+    }
+  };
+
+  const handleAddBookmark = (bm: BookBookmark) => {
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, bookmarks: [bm, ...prev.library.bookmarks]},
+    }));
+  };
+
+  const handleAddHighlight = (hl: BookHighlight) => {
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, highlights: [hl, ...prev.library.highlights]},
+    }));
+  };
+
+  const handleAddBookNote = (note: BookNoteItem, linkToBrain: boolean) => {
+    onUpdate((prev) => {
+      const book = prev.books.find((b) => b.id === note.bookId);
+      let brainNote = null;
+      if (linkToBrain && book) {
+        brainNote = createBrainNoteFromBook(book, note.kind, note.content, note.sourceRef, note.tags);
+      }
+      const savedNote: BookNoteItem = brainNote
+        ? {...note, linkedBrainNoteId: brainNote.id}
+        : note;
+      return {
+        ...prev,
+        brainNotes: brainNote ? [brainNote, ...prev.brainNotes] : prev.brainNotes,
+        library: {...prev.library, bookNotes: [savedNote, ...prev.library.bookNotes]},
+      };
+    });
+  };
+
+  const handleUpdateReaderPrefs = (patch: Partial<ReaderPreferences>) => {
+    onUpdate((prev) => ({
+      ...prev,
+      library: {...prev.library, readerPrefs: {...prev.library.readerPrefs, ...patch}},
+    }));
+  };
+
+  const handleRemoveFromLibrary = (bookId: string) => {
+    onUpdate((prev) => {
+      const bk = prev.books.find((b) => b.id === bookId);
+      if (!bk) return prev;
+      const readMin = prev.readingSessions.filter((s) => s.bookId === bookId).reduce((s, x) => s + x.durationMin, 0);
+      const listenMin = Math.round(
+        prev.library.listeningSessions.filter((s) => s.bookId === bookId).reduce((s, x) => s + x.durationSec, 0) / 60,
+      );
+      return {
+        ...prev,
+        books: prev.books.map((b) =>
+          b.id === bookId ? {...b, inLibrary: false, removedFromActiveAt: new Date().toISOString()} : b,
+        ),
+        library: {
+          ...prev.library,
+          archivedBookHistory: [
+            {
+              bookId: bk.id,
+              title: bk.title,
+              author: bk.author,
+              status: inferBookStatus(bk),
+              pagesRead: bk.pagesRead,
+              totalPages: bk.totalPages,
+              readingTimeMin: readMin,
+              listeningTimeMin: listenMin,
+              removedAt: new Date().toISOString(),
+            },
+            ...prev.library.archivedBookHistory.filter((h) => h.bookId !== bookId),
+          ],
+        },
+      };
+    });
+  };
+
+  const handleDeleteForever = (bookId: string) => {
+    const bk = state.books.find((b) => b.id === bookId);
+    if (bk?.importedFileId) void deleteLibraryFile(bk.importedFileId).catch(() => {});
+    if (bk?.audioFileId) void deleteLibraryFile(bk.audioFileId).catch(() => {});
+    if (audioBookId === bookId) setAudioBookId(null);
+    onUpdate((prev) => ({
+      ...prev,
+      books: prev.books.filter((b) => b.id !== bookId),
+      readingSessions: prev.readingSessions.filter((rs) => rs.bookId !== bookId),
+      library: {
+        ...prev.library,
+        bookmarks: prev.library.bookmarks.filter((x) => x.bookId !== bookId),
+        highlights: prev.library.highlights.filter((x) => x.bookId !== bookId),
+        bookNotes: prev.library.bookNotes.filter((x) => x.bookId !== bookId),
+        listeningSessions: prev.library.listeningSessions.filter((x) => x.bookId !== bookId),
+      },
+    }));
+  };
+
+  const handleSaveGoals = (goals: ReadingGoals, syncReminders: boolean) => {
+    onUpdate((prev) => {
+      let nextReminders = prev.reminders;
+      if (syncReminders) {
+        const readId = 'rem_books_daily_read';
+        const listenId = 'rem_books_daily_listen';
+        nextReminders = nextReminders.filter((r) => r.id !== readId && r.id !== listenId);
+        const nowIso = new Date().toISOString();
+        if (goals.reminderEnabled) {
+          const r: ReminderItem = {
+            id: readId,
+            title: lang === 'uz' ? 'Kunlik mutolaa' : 'Daily reading',
+            message:
+              lang === 'uz'
+                ? `Bugungi maqsad: ${goals.dailyPagesGoal} bet / ${goals.dailyMinutesGoal ?? 30} daqiqa.`
+                : `Today's goal: ${goals.dailyPagesGoal} pages / ${goals.dailyMinutesGoal ?? 30} min.`,
+            category: 'reading',
+            time: goals.reminderTime || '21:00',
+            repeat: 'daily',
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            priority: 'normal',
+            sound: true,
+            enabled: true,
+            createdAt: nowIso,
+          };
+          nextReminders = [r, ...nextReminders];
+        }
+        if (goals.listeningReminderEnabled) {
+          const r: ReminderItem = {
+            id: listenId,
+            title: lang === 'uz' ? 'Audiokitob tinglash' : 'Audiobook listening',
+            message:
+              lang === 'uz'
+                ? 'Audiokitobingizdan bir necha daqiqa tinglash vaqti.'
+                : 'Take a calm moment to continue your audiobook.',
+            category: 'reading',
+            time: goals.listeningReminderTime || '08:00',
+            repeat: 'daily',
+            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            priority: 'normal',
+            sound: true,
+            enabled: true,
+            createdAt: nowIso,
+          };
+          nextReminders = [r, ...nextReminders];
+        }
+      }
+      return {...prev, readingGoals: goals, reminders: nextReminders};
+    });
+  };
+
   const logSession = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBook) return;
+    if (!sessionBook) return;
     const startP = Math.max(0, Number(sStart) || 0);
     const endP = Math.max(startP, Number(sEnd) || startP);
     const pages = Math.max(0, endP - startP);
     const duration = Math.max(1, Number(sDuration) || 1);
     const entry: ReadingSession = {
       id: genId('rs'),
-      bookId: selectedBook.id,
+      bookId: sessionBook.id,
       date: sDate,
       durationMin: duration,
       pagesRead: pages,
@@ -237,383 +649,905 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
       ...prev,
       readingSessions: [entry, ...prev.readingSessions],
       books: prev.books.map((b) => {
-        if (b.id !== selectedBook.id) return b;
+        if (b.id !== sessionBook.id) return b;
         const nextRead = Math.min(b.totalPages, Math.max(b.pagesRead, endP));
         const done = nextRead >= b.totalPages;
         return {
           ...b,
           pagesRead: nextRead,
           status: done ? 'completed' : 'reading',
-          startDate: b.startDate || sDate,
           completedDate: done ? b.completedDate || sDate : b.completedDate,
           updatedAt: new Date().toISOString(),
         };
       }),
     }));
+    setSessionBook(null);
     setSNotes('');
-    setSessionSheet(false);
   };
 
-  const patchBookNotes = (id: string, patch: Partial<ReadingBook>) => {
-    onUpdate((prev) => ({
-      ...prev,
-      books: prev.books.map((b) => (b.id === id ? {...b, ...patch, updatedAt: new Date().toISOString()} : b)),
-    }));
-  };
-
-  const saveGoals = (e: React.FormEvent) => {
+  const createCollection = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleaned = newColName.trim();
+    if (!cleaned) return;
+    const now = new Date().toISOString();
     onUpdate((prev) => ({
       ...prev,
-      readingGoals: {
-        annualBooksGoal: Math.max(1, Number(annualGoal) || 12),
-        monthlyBooksGoal: Math.max(1, Number(monthlyGoal) || 1),
-        dailyPagesGoal: Math.max(1, Number(dailyPagesGoal) || 20),
+      library: {
+        ...prev.library,
+        collections: [
+          ...prev.library.collections,
+          {id: genId('col'), name: cleaned.slice(0, 48), createdAt: now, updatedAt: now},
+        ],
       },
     }));
-    setGoalSheet(false);
+    setNewColName('');
   };
 
-  const bookSessions = selectedBook
-    ? state.readingSessions.filter((rs) => rs.bookId === selectedBook.id).sort((a, b) => b.date.localeCompare(a.date))
-    : [];
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Shaxsiy kutubxona va oʻqish sessiyalari' : 'Personal digital library & reading sessions'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Kitoblar va mutolaa' : 'Reading Tracker'}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setGoalSheet(true)} className={secondaryBtnCls}>
-            {lang === 'uz' ? 'Maqsadlar' : 'Goals'}
-          </button>
-          <button type="button" onClick={openNewBook} className={primaryBtnCls}>
-            <Plus className="w-4 h-4" />
-            {lang === 'uz' ? 'Kitob qoʻshish' : 'Add book'}
-          </button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Tugatilgan (yil)' : 'Completed (yr)'}</p>
-          <p className="text-xl font-bold tabular-nums mt-1">{stats.completedYear} / {state.readingGoals.annualBooksGoal}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Hozir oʻqilmoqda' : 'Reading now'}</p>
-          <p className="text-xl font-bold tabular-nums mt-1">{stats.reading}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Jami sahifalar' : 'Total pages'}</p>
-          <p className="text-xl font-bold tabular-nums mt-1">{stats.totalPagesRead}</p>
-          <p className="text-[11px] text-slate-400 tabular-nums">{lang === 'uz' ? 'Bugun' : 'Today'}: {stats.todayPages}/{state.readingGoals.dailyPagesGoal}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oʻqish vaqti' : 'Reading time'}</p>
-          <p className="text-xl font-bold tabular-nums mt-1">{(stats.totalMinutes / 60).toFixed(1)} {t.hoursShort}</p>
-        </Card>
-      </div>
-
-      {/* Monthly Reading Bar Chart */}
-      <Card className="p-4">
-        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3">
-          {lang === 'uz' ? 'Oylik mutolaa faolligi (sahifa)' : 'Monthly reading activity (pages)'}
-        </p>
-        <div className="grid grid-cols-6 gap-2 items-end h-20">
-          {stats.monthly.map((m) => (
-            <div key={m.ym} className="flex flex-col items-center gap-1 h-full justify-end">
-              <div className="w-full max-w-[28px] h-14 bg-slate-100 dark:bg-white/5 rounded-md overflow-hidden flex items-end">
-                <div
-                  className="w-full bg-[#14532D] dark:bg-emerald-500 rounded-md"
-                  style={{height: `${Math.max(m.pages > 0 ? 12 : 4, Math.round((m.pages / stats.maxP) * 100))}%`}}
-                  title={`${m.ym}: ${m.pages}`}
-                />
-              </div>
-              <span className="text-[10px] text-slate-500 tabular-nums">{m.label}</span>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {/* Filter pills */}
-      <div className="flex flex-wrap gap-1.5">
+  const renderBookCard = (b: ReadingBook, showAudioAction = false) => {
+    const pct = showAudioAction ? computeBookListenPct(b) : computeBookProgressPct(b);
+    return (
+      <div
+        key={b.id}
+        className="rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] p-3.5 flex gap-3 hover:border-slate-300 dark:hover:border-white/20 transition-colors"
+      >
         <button
           type="button"
-          onClick={() => setStatusFilter('all')}
-          className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
-            statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
-          }`}
+          onClick={() => setDetailBookId(b.id)}
+          className="flex gap-3 min-w-0 flex-1 text-left"
         >
-          {lang === 'uz' ? 'Barchasi' : 'All'} ({state.books.length})
+          <BookCover book={b} size="sm" />
+          <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{b.title}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {b.author || '—'} · {formatLabel(b.format, lang)}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${showAudioAction ? 'bg-sky-500' : 'bg-emerald-500'}`}
+                  style={{width: `${pct}%`}}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                {showAudioAction
+                  ? `${formatDurationClock(b.listeningPosition?.seconds ?? 0)} · ${pct}%`
+                  : `${b.pagesRead}/${b.totalPages} ${lang === 'uz' ? 'bet' : 'p'} · ${pct}%`}
+              </p>
+            </div>
+          </div>
         </button>
-        {STATUS_META.map((st) => (
+        <div className="flex flex-col items-end justify-between shrink-0">
           <button
-            key={st.id}
             type="button"
-            onClick={() => setStatusFilter(st.id)}
-            className={`min-h-[34px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
-              statusFilter === st.id ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
-            }`}
+            onClick={() => handleToggleFavorite(b.id)}
+            aria-label="Favorite"
+            className={`p-1.5 rounded-lg ${b.favorite ? 'text-rose-500' : 'text-slate-400 hover:text-rose-400'}`}
           >
-            {lang === 'uz' ? st.uz : st.en}
+            <Heart className={`w-4 h-4 ${b.favorite ? 'fill-current' : ''}`} />
           </button>
-        ))}
+          {showAudioAction && (b.audioFileId || b.audioUrl) ? (
+            <button
+              type="button"
+              onClick={() => handleOpenAudio(b)}
+              className="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-medium"
+            >
+              {lang === 'uz' ? 'Tinglash' : 'Listen'}
+            </button>
+          ) : b.importedFileId ? (
+            <button
+              type="button"
+              onClick={() => handleOpenReader(b)}
+              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium"
+            >
+              {lang === 'uz' ? 'Oʻqish' : 'Read'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className={`space-y-5 max-w-6xl mx-auto ${audioBook ? 'pb-28' : 'pb-6'}`}>
+      {/* Hero Header */}
+      <div className="rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-slate-900 via-[#121822] to-[#0C1219] border border-white/10 text-white space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs text-slate-400">
+              {lang === 'uz'
+                ? 'Raqamli kutubxona · Elektron va audiokitoblar'
+                : 'Digital library · Ebooks & audiobooks'}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              {lang === 'uz' ? 'Kutubxona' : 'Books & Audio'}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              {lang === 'uz' ? 'EPUB / PDF / Audio import' : 'Import File'}
+            </button>
+            <button
+              type="button"
+              onClick={openNewBook}
+              className="min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {lang === 'uz' ? 'Kitob qoʻshish' : 'Add Book'}
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {(
+            [
+              {k: 'home', uz: 'Bosh sahifa', en: 'Home', icon: Home},
+              {k: 'library', uz: `Kutubxona (${activeBooks.length})`, en: `Library (${activeBooks.length})`, icon: Library},
+              {k: 'notes', uz: `Qaydlar (${state.library.bookNotes.length + state.library.bookmarks.length})`, en: `Notes (${state.library.bookNotes.length + state.library.bookmarks.length})`, icon: StickyNote},
+              {k: 'stats', uz: 'Statistika', en: 'Stats', icon: BarChart3},
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.k}
+                type="button"
+                onClick={() => setTab(item.k)}
+                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                  tab === item.k
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {lang === 'uz' ? item.uz : item.en}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Book Grid + Details */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className={`${selectedBook ? 'lg:col-span-5' : 'lg:col-span-12'} grid grid-cols-1 ${selectedBook ? '' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-3`}>
-          {filteredBooks.length === 0 ? (
-            <Card className="col-span-full">
+      {/* TAB: HOME */}
+      {tab === 'home' && (
+        <div className="space-y-6">
+          {/* Compact Daily Goal & Stats Row */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Card className="p-4">
+              <p className="text-xs text-slate-500">{lang === 'uz' ? 'Bugungi sahifalar' : 'Today pages'}</p>
+              <p className="text-xl font-bold tabular-nums mt-1">
+                {stats.todayPages} / {state.readingGoals.dailyPagesGoal}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-slate-500">{lang === 'uz' ? 'Bugungi vaqt' : 'Today time'}</p>
+              <p className="text-xl font-bold tabular-nums mt-1">
+                {stats.todayMinutes} / {state.readingGoals.dailyMinutesGoal ?? 30} {lang === 'uz' ? 'daq' : 'm'}
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-slate-500">{lang === 'uz' ? 'Faol kitoblar' : 'In library'}</p>
+              <p className="text-xl font-bold tabular-nums mt-1">{stats.totalActiveBooks}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-slate-500">{lang === 'uz' ? 'Mutolaa seriyasi' : 'Streak'}</p>
+              <p className="text-xl font-bold tabular-nums mt-1">
+                {stats.streakDays} {lang === 'uz' ? 'kun' : 'd'}
+              </p>
+            </Card>
+          </div>
+
+          {activeBooks.length === 0 ? (
+            <Card className="p-8 text-center space-y-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-400">
+                <BookOpen className="w-7 h-7" />
+              </div>
+              <div className="space-y-1 max-w-md mx-auto">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  {lang === 'uz' ? 'Shaxsiy kutubxonangiz tayyor' : 'Your personal library is ready'}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {lang === 'uz'
+                    ? 'Bu ilovada soxta yoki mualliflik huquqi cheklangan kitoblar joylashtirilmagan. Oʻzingizning EPUB, PDF yoki audio fayllaringizni import qiling yoki kitobni qoʻlda qoʻshing.'
+                    : 'No fictional or copyrighted books are preloaded. Import your own EPUB, PDF, or audio files from storage, or add a book entry manually.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+                <button type="button" onClick={() => setImportOpen(true)} className={primaryBtnCls}>
+                  <Upload className="w-4 h-4" />
+                  {lang === 'uz' ? 'EPUB / PDF / Audio import' : 'Import EPUB / PDF / Audio'}
+                </button>
+                <button type="button" onClick={openNewBook} className={secondaryBtnCls}>
+                  <Plus className="w-4 h-4" />
+                  {lang === 'uz' ? 'Qoʻlda qoʻshish' : 'Add manually'}
+                </button>
+              </div>
+            </Card>
+          ) : (
+            <>
+              {continueReading.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-emerald-500" />
+                    {lang === 'uz' ? 'Oʻqishni davom ettirish' : 'Continue Reading'}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {continueReading.map((b) => renderBookCard(b, false))}
+                  </div>
+                </section>
+              )}
+
+              {continueListening.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Headphones className="w-4 h-4 text-sky-500" />
+                    {lang === 'uz' ? 'Tinglashni davom ettirish' : 'Continue Listening'}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {continueListening.map((b) => renderBookCard(b, true))}
+                  </div>
+                </section>
+              )}
+
+              {/* Recommendations (strictly derived from user interests & history) */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-indigo-400" />
+                    {lang === 'uz' ? 'Sizga tavsiyalar' : 'Recommended for You'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowRecSettings((v) => !v)}
+                    className="text-xs font-medium text-indigo-500 hover:underline"
+                  >
+                    {lang === 'uz' ? 'Sozlash' : 'Preferences'}
+                  </button>
+                </div>
+
+                {showRecSettings && (
+                  <Card className="p-4 space-y-3 text-xs">
+                    <label className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {lang === 'uz' ? 'Shaxsiy tavsiyalarni yoqish' : 'Enable personalized recommendations'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={state.library.recommendationPrefs.enabled}
+                        onChange={(e) =>
+                          onUpdate((prev) => ({
+                            ...prev,
+                            library: {
+                              ...prev.library,
+                              recommendationPrefs: {
+                                ...prev.library.recommendationPrefs,
+                                enabled: e.target.checked,
+                              },
+                            },
+                          }))
+                        }
+                        className="rounded"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BOOK_CATEGORIES.map((c) => {
+                        const active = state.library.recommendationPrefs.interests.includes(c.key);
+                        return (
+                          <button
+                            key={c.key}
+                            type="button"
+                            onClick={() =>
+                              onUpdate((prev) => {
+                                const curr = prev.library.recommendationPrefs.interests;
+                                const next = curr.includes(c.key)
+                                  ? curr.filter((x) => x !== c.key)
+                                  : [...curr, c.key];
+                                return {
+                                  ...prev,
+                                  library: {
+                                    ...prev.library,
+                                    recommendationPrefs: {...prev.library.recommendationPrefs, interests: next},
+                                  },
+                                };
+                              })
+                            }
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
+                              active ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {lang === 'uz' ? c.uz : c.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                )}
+
+                {state.library.recommendationPrefs.enabled && recs.books.length > 0 ? (
+                  <>
+                    <p className="text-[11px] text-slate-500">
+                      {lang === 'uz' ? recs.reasonUz : recs.reasonEn}
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {recs.books.map((b) => renderBookCard(b, false))}
+                    </div>
+                  </>
+                ) : (
+                  !state.library.recommendationPrefs.enabled && (
+                    <p className="text-xs text-slate-500">
+                      {lang === 'uz' ? 'Shaxsiy tavsiyalar oʻchirilgan.' : 'Personalized recommendations are disabled.'}
+                    </p>
+                  )
+                )}
+              </section>
+
+              {favorites.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Heart className="w-4 h-4 text-rose-500" />
+                    {lang === 'uz' ? 'Sevimli kitoblar' : 'Favorites'}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {favorites.map((b) => renderBookCard(b, false))}
+                  </div>
+                </section>
+              )}
+
+              {mostOpened.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {lang === 'uz' ? 'Eng koʻp ochilganlar' : 'Most Opened'}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {mostOpened.map((b) => renderBookCard(b, false))}
+                  </div>
+                </section>
+              )}
+
+              <section className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {lang === 'uz' ? 'Oxirgi qoʻshilganlar' : 'Recently Added'}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {recentlyAdded.map((b) => renderBookCard(b, false))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Categories Explorer */}
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              {lang === 'uz' ? 'Toifalar' : 'Categories'}
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              {BOOK_CATEGORIES.map((c) => {
+                const count = activeBooks.filter((b) => (b.categoryKey ?? 'other') === c.key).length;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => {
+                      setCatFilter(c.key);
+                      setTab('library');
+                    }}
+                    className="text-left p-3.5 rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400/50 transition-colors"
+                  >
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                      {lang === 'uz' ? c.uz : c.en}
+                    </p>
+                    <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                      {count} {lang === 'uz' ? 'kitob' : 'books'}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB: LIBRARY & CATALOG */}
+      {tab === 'library' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={lang === 'uz' ? 'Kitob, muallif yoki tavsif qidirish…' : 'Search title, author, description…'}
+                className={`${inputCls} pl-8`}
+              />
+            </div>
+            <select
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value as 'all' | BookCategoryKey)}
+              className={`${inputCls} w-auto`}
+            >
+              <option value="all">{lang === 'uz' ? 'Barcha toifalar' : 'All categories'}</option>
+              {BOOK_CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {lang === 'uz' ? c.uz : c.en}
+                </option>
+              ))}
+            </select>
+            <select
+              value={formatFilter}
+              onChange={(e) => setFormatFilter(e.target.value as typeof formatFilter)}
+              className={`${inputCls} w-auto`}
+            >
+              <option value="all">{lang === 'uz' ? 'Barcha formatlar' : 'All formats'}</option>
+              <option value="ebook">EPUB / PDF</option>
+              <option value="audio">{lang === 'uz' ? 'Audiokitob' : 'Audiobook'}</option>
+              <option value="physical">{lang === 'uz' ? 'Bosma / Qayd' : 'Print / Tracked'}</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
+              className={`${inputCls} w-auto`}
+            >
+              <option value="updated">{lang === 'uz' ? 'Oxirgi yangilangan' : 'Recently updated'}</option>
+              <option value="title">{lang === 'uz' ? 'Nomi boʻyicha' : 'Title A–Z'}</option>
+              <option value="author">{lang === 'uz' ? 'Muallif boʻyicha' : 'Author A–Z'}</option>
+              <option value="progress">{lang === 'uz' ? 'Progress boʻyicha' : 'Progress'}</option>
+            </select>
+          </div>
+
+          {/* Shelf Filter Buttons */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                {k: 'all', uz: 'Barchasi', en: 'All'},
+                {k: 'reading', uz: 'Oʻqilmoqda', en: 'Reading'},
+                {k: 'listening', uz: 'Tinglanmoqda', en: 'Audio'},
+                {k: 'completed', uz: 'Tugatilgan', en: 'Completed'},
+                {k: 'want_to_read', uz: 'Rejada', en: 'Want to Read'},
+                {k: 'favorites', uz: 'Sevimli', en: 'Favorites'},
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.k}
+                type="button"
+                onClick={() => setShelfFilter(s.k)}
+                className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  shelfFilter === s.k
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'bg-white dark:bg-[#121721] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {lang === 'uz' ? s.uz : s.en}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Collections */}
+          <Card className="p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setCollectionFilter('all')}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
+                    collectionFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {lang === 'uz' ? 'Barcha toʻplamlar' : 'All collections'}
+                </button>
+                {state.library.collections.map((col) =>
+                  renamingColId === col.id ? (
+                    <span key={col.id} className="inline-flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={renamingColText}
+                        onChange={(e) => setRenamingColText(e.target.value)}
+                        className="px-2 py-1 rounded-lg border border-indigo-400 bg-white dark:bg-black/30 text-xs w-32"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (renamingColText.trim()) {
+                            onUpdate((prev) => ({
+                              ...prev,
+                              library: {
+                                ...prev.library,
+                                collections: prev.library.collections.map((x) =>
+                                  x.id === col.id ? {...x, name: renamingColText.trim(), updatedAt: new Date().toISOString()} : x,
+                                ),
+                              },
+                            }));
+                          }
+                          setRenamingColId(null);
+                        }}
+                        className="p-1 text-emerald-500"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => setRenamingColId(null)} className="p-1 text-slate-400">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ) : (
+                    <span key={col.id} className="inline-flex items-center rounded-lg overflow-hidden border border-slate-200 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setCollectionFilter(col.id)}
+                        className={`px-2.5 py-1 text-xs font-medium ${
+                          collectionFilter === col.id ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {col.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRenamingColId(col.id);
+                          setRenamingColText(col.name);
+                        }}
+                        className="px-1.5 py-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteColId(col.id)}
+                        className="px-1.5 py-1 text-slate-400 hover:text-rose-500"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ),
+                )}
+              </div>
+              <form onSubmit={createCollection} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={newColName}
+                  onChange={(e) => setNewColName(e.target.value)}
+                  placeholder={lang === 'uz' ? 'Yangi toʻplam…' : 'New collection…'}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs w-36 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!newColName.trim()}
+                  className="p-1.5 rounded-lg bg-indigo-600 text-white disabled:opacity-40"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          </Card>
+
+          {filteredLibrary.length === 0 ? (
+            <Card>
               <EmptyState
-                title={lang === 'uz' ? 'Kutubxonangiz boʻsh' : 'No books in this view'}
-                description={lang === 'uz' ? 'Oʻqiyotgan yoki rejadagi kitoblarni qoʻshib boring.' : 'Add books you plan to read or are currently reading.'}
+                title={lang === 'uz' ? 'Bu filtrda kitob topilmadi' : 'No matching books'}
+                description={lang === 'uz' ? 'Filtrlarni tozalang yoki yangi kitob qoʻshing.' : 'Adjust filters or import a book.'}
               />
             </Card>
           ) : (
-            filteredBooks.map((b) => {
-              const st = inferStatus(b);
-              const pct = Math.min(100, Math.round((b.pagesRead / Math.max(1, b.totalPages)) * 100));
-              const stLabel = STATUS_META.find((x) => x.id === st);
-              return (
-                <Card
-                  key={b.id}
-                  className={`p-4 flex gap-3 cursor-pointer transition-colors ${
-                    b.id === selectedBookId ? 'ring-2 ring-[#14532D] dark:ring-emerald-500' : 'hover:border-slate-300 dark:hover:border-slate-600'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBookId(b.id)}
-                    className="flex gap-3 w-full text-left cursor-pointer"
-                  >
-                    {b.coverDataUrl ? (
-                      <img src={b.coverDataUrl} alt={b.title} className="w-12 h-16 rounded-lg object-cover shrink-0 bg-slate-100" />
-                    ) : (
-                      <div className="w-12 h-16 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center shrink-0">
-                        <BookOpen className="w-5 h-5 text-slate-400" />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{b.title}</p>
-                      <p className="text-xs text-slate-500 truncate">{b.author || '—'} · {lang === 'uz' ? stLabel?.uz : stLabel?.en}</p>
-                      <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden mt-1.5">
-                        <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${pct}%`}} />
-                      </div>
-                      <p className="text-[11px] text-slate-400 tabular-nums">
-                        {b.pagesRead}/{b.totalPages} {lang === 'uz' ? 'bet' : 'p'} · {pct}%
-                        {b.rating ? ` · ★ ${b.rating}` : ''}
-                      </p>
-                    </div>
-                  </button>
-                </Card>
-              );
-            })
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredLibrary.map((b) => renderBookCard(b, shelfFilter === 'listening'))}
+            </div>
           )}
         </div>
+      )}
 
-        {selectedBook && (
-          <Card className="lg:col-span-7 p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{selectedBook.title}</h2>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  {selectedBook.author || '—'} · {selectedBook.category || (selectedBook.section === 'islamic' ? (lang === 'uz' ? 'Islomiy' : 'Islamic') : (lang === 'uz' ? 'Umumiy' : 'General'))}
-                  {selectedBook.targetDate ? ` · ${selectedBook.targetDate}` : ''}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button type="button" onClick={() => openEditBook(selectedBook)} className={secondaryBtnCls}>{t.edit}</button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteId(selectedBook.id)}
-                  aria-label={t.delete}
-                  className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#262C36] text-slate-400 hover:text-red-700 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+      {/* TAB: NOTES & BOOKMARKS */}
+      {tab === 'notes' && (
+        <BooksNotesPanel
+          state={state}
+          onAddNote={handleAddBookNote}
+          onDeleteNote={(id) =>
+            onUpdate((prev) => ({
+              ...prev,
+              library: {...prev.library, bookNotes: prev.library.bookNotes.filter((n) => n.id !== id)},
+            }))
+          }
+          onDeleteBookmark={(id) =>
+            onUpdate((prev) => ({
+              ...prev,
+              library: {...prev.library, bookmarks: prev.library.bookmarks.filter((bm) => bm.id !== id)},
+            }))
+          }
+          onOpenBookmark={(bm) => {
+            const bk = state.books.find((b) => b.id === bm.bookId);
+            if (!bk) return;
+            if (bm.kind === 'listening') handleOpenAudio(bk);
+            else if (bk.importedFileId) handleOpenReader(bk);
+            else setDetailBookId(bk.id);
+          }}
+          onNavigate={onNavigate}
+        />
+      )}
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSStart(String(selectedBook.pagesRead));
-                  setSEnd(String(Math.min(selectedBook.totalPages, selectedBook.pagesRead + 20)));
-                  setSessionSheet(true);
-                }}
-                className={primaryBtnCls}
-              >
-                <Plus className="w-4 h-4" />
-                {lang === 'uz' ? 'Oʻqish sessiyasi yozish' : 'Log reading session'}
-              </button>
-              {onNavigate && (
-                <button type="button" onClick={() => onNavigate('brain')} className={secondaryBtnCls}>
-                  {lang === 'uz' ? 'Ikkinchi miyada ochish' : 'Second Brain notes'}
-                </button>
-              )}
-            </div>
+      {/* TAB: STATS & GOALS */}
+      {tab === 'stats' && (
+        <BooksStatsPanel state={state} stats={stats} onSaveGoals={handleSaveGoals} />
+      )}
 
-            {/* Book Notes */}
-            <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-[#262C36]">
-              <div>
-                <label className={labelCls}>{lang === 'uz' ? 'Muhim gʻoyalar' : 'Important ideas'}</label>
-                <textarea className={`${inputCls} min-h-[68px]`} value={selectedBook.importantIdeas ?? ''} onChange={(e) => patchBookNotes(selectedBook.id, {importantIdeas: e.target.value})} />
-              </div>
-              <div>
-                <label className={labelCls}>{lang === 'uz' ? 'Boblar xulosasi' : 'Chapter summaries'}</label>
-                <textarea className={`${inputCls} min-h-[68px]`} value={selectedBook.chapterSummaries ?? ''} onChange={(e) => patchBookNotes(selectedBook.id, {chapterSummaries: e.target.value})} />
-              </div>
-              <div>
-                <label className={labelCls}>{lang === 'uz' ? 'Asosiy saboqlar va shaxsiy fikrlar' : 'Key lessons & reflections'}</label>
-                <textarea className={`${inputCls} min-h-[68px]`} value={selectedBook.keyLessons ?? ''} onChange={(e) => patchBookNotes(selectedBook.id, {keyLessons: e.target.value})} />
-              </div>
-              <div>
-                <label className={labelCls}>{lang === 'uz' ? 'Muhim havolalar / iqtiboslar' : 'Important references'}</label>
-                <textarea className={`${inputCls} min-h-[56px]`} value={selectedBook.references ?? ''} onChange={(e) => patchBookNotes(selectedBook.id, {references: e.target.value})} />
-              </div>
-            </div>
+      {/* Overlays & Sheets */}
+      <BookImportSheet
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        lang={lang}
+        onImported={(book) => {
+          onUpdate((prev) => ({...prev, books: [book, ...prev.books]}));
+        }}
+      />
 
-            {/* Session History */}
-            <div className="pt-2 border-t border-slate-100 dark:border-[#262C36] space-y-2">
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {lang === 'uz' ? 'Oʻqish tarixi' : 'Session history'} ({bookSessions.length})
-              </p>
-              {bookSessions.length === 0 ? (
-                <p className="text-xs text-slate-400">{t.noData}</p>
-              ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
-                  {bookSessions.map((rs) => (
-                    <li key={rs.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                      <div>
-                        <p className="font-medium text-slate-800 dark:text-slate-200 tabular-nums">
-                          {rs.date} · {rs.startPage}–{rs.endPage} ({rs.pagesRead} {lang === 'uz' ? 'bet' : 'p'}) · {rs.durationMin} {t.minutesShort}
-                        </p>
-                        {rs.notes && <p className="text-slate-500 mt-0.5">{rs.notes}</p>}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onUpdate((prev) => ({...prev, readingSessions: prev.readingSessions.filter((x) => x.id !== rs.id)}))}
-                        className="text-slate-400 hover:text-red-700 cursor-pointer p-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Card>
-        )}
-      </div>
+      <BookDetailSheet
+        book={detailBook}
+        state={state}
+        onClose={() => setDetailBookId(null)}
+        onOpenReader={handleOpenReader}
+        onOpenAudio={handleOpenAudio}
+        onOpenAI={(bk) => {
+          setDetailBookId(null);
+          setAiBookId(bk.id);
+        }}
+        onEdit={openEditBook}
+        onToggleFavorite={handleToggleFavorite}
+        onChangeStatus={handleChangeStatus}
+        onToggleCollection={(bookId, colId) =>
+          onUpdate((prev) => ({
+            ...prev,
+            books: prev.books.map((b) => {
+              if (b.id !== bookId) return b;
+              const curr = b.collections ?? [];
+              const next = curr.includes(colId) ? curr.filter((x) => x !== colId) : [...curr, colId];
+              return {...b, collections: next};
+            }),
+          }))
+        }
+        onLogSession={(bk) => {
+          setDetailBookId(null);
+          setSessionBook(bk);
+          setSStart(String(bk.pagesRead));
+          setSEnd(String(Math.min(bk.totalPages, bk.pagesRead + 20)));
+        }}
+        onAttachAudio={(bookId, fileId, fileName) =>
+          onUpdate((prev) => ({
+            ...prev,
+            books: prev.books.map((b) =>
+              b.id === bookId
+                ? {
+                    ...b,
+                    audioFileId: fileId,
+                    hasAudio: true,
+                    format: b.importedFileId ? 'ebook_audio' : 'audiobook',
+                    notes: b.notes || fileName,
+                    updatedAt: new Date().toISOString(),
+                  }
+                : b,
+            ),
+          }))
+        }
+        onRemoveFromLibrary={handleRemoveFromLibrary}
+        onDeleteForever={handleDeleteForever}
+        onToggleChapterSync={(bookId, mapped) =>
+          onUpdate((prev) => ({
+            ...prev,
+            books: prev.books.map((b) => (b.id === bookId ? {...b, chapterSyncMapped: mapped} : b)),
+          }))
+        }
+      />
 
-      {/* Add/Edit Book Sheet */}
-      <Sheet open={bookSheet} title={editingBook ? t.edit : lang === 'uz' ? 'Yangi kitob' : 'Add Book'} onClose={() => setBookSheet(false)}>
-        <form onSubmit={saveBook} className="space-y-3.5">
-          <div><label className={labelCls}>{lang === 'uz' ? 'Kitob nomi' : 'Title'} *</label><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelCls}>{lang === 'uz' ? 'Muallif' : 'Author'}</label><input className={inputCls} value={author} onChange={(e) => setAuthor(e.target.value)} /></div>
-            <div><label className={labelCls}>{lang === 'uz' ? 'Kategoriya' : 'Category'}</label><input className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)} placeholder={lang === 'uz' ? 'Biznes, ilm...' : 'Business, study...'} /></div>
+      {readerBook && (
+        <EbookReaderModal
+          book={readerBook}
+          state={state}
+          onUpdate={onUpdate}
+          onClose={handleReaderClose}
+          onSavePosition={handleSaveReadingPos}
+          onAddBookmark={handleAddBookmark}
+          onAddHighlight={handleAddHighlight}
+          onAddNote={handleAddBookNote}
+          onUpdatePrefs={handleUpdateReaderPrefs}
+        />
+      )}
+
+      {audioBook && (
+        <AudioPlayerDock
+          book={audioBook}
+          lang={lang}
+          expanded={audioExpanded}
+          onToggleExpand={() => setAudioExpanded((v) => !v)}
+          onClose={() => {
+            setAudioBookId(null);
+            setAudioExpanded(false);
+          }}
+          onToggleFavorite={handleToggleFavorite}
+          onSavePosition={handleSaveListeningPos}
+          onAddBookmark={(bookId, posSec, label, chIdx) =>
+            handleAddBookmark({
+              id: genId('bm'),
+              bookId,
+              kind: 'listening',
+              label,
+              chapterIndex: chIdx,
+              positionSec: posSec,
+              createdAt: new Date().toISOString(),
+            })
+          }
+        />
+      )}
+
+      {aiBook && (
+        <LibraryAIModal
+          open={Boolean(aiBook)}
+          onClose={() => setAiBookId(null)}
+          book={aiBook}
+          state={state}
+          onUpdate={onUpdate}
+          initialExcerpt={aiBook.importantIdeas || aiBook.notes || ''}
+        />
+      )}
+
+      {/* Add / Edit Book Sheet */}
+      <Sheet open={bookSheet} title={editingBook ? t.edit : lang === 'uz' ? 'Yangi kitob qoʻshish' : 'Add Book'} onClose={() => setBookSheet(false)}>
+        <form onSubmit={saveBook} className="space-y-3">
+          <div>
+            <label className={labelCls}>{lang === 'uz' ? 'Kitob nomi' : 'Title'} *</label>
+            <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} required />
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div><label className={labelCls}>{lang === 'uz' ? 'Jami sahifa' : 'Total pages'}</label><input type="number" min={1} className={inputCls} value={totalPages} onChange={(e) => setTotalPages(e.target.value)} /></div>
-            <div><label className={labelCls}>{lang === 'uz' ? 'Oʻqilgan' : 'Pages read'}</label><input type="number" min={0} className={inputCls} value={pagesRead} onChange={(e) => setPagesRead(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>{lang === 'uz' ? 'Baho (0-5)' : 'Rating'}</label>
-              <select className={inputCls} value={rating} onChange={(e) => setRating(e.target.value)}>
-                <option value="0">—</option>
-                {[1, 2, 3, 4, 5].map((r) => <option key={r} value={String(r)}>{r} ★</option>)}
+              <label className={labelCls}>{lang === 'uz' ? 'Muallif' : 'Author'}</label>
+              <input className={inputCls} value={author} onChange={(e) => setAuthor(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Toifa' : 'Category'}</label>
+              <select className={inputCls} value={categoryKey} onChange={(e) => setCategoryKey(e.target.value as BookCategoryKey)}>
+                {BOOK_CATEGORIES.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {lang === 'uz' ? c.uz : c.en}
+                  </option>
+                ))}
               </select>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>{lang === 'uz' ? 'Holati' : 'Status'}</label>
-              <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as BookStatus)}>
-                {STATUS_META.map((st) => <option key={st.id} value={st.id}>{lang === 'uz' ? st.uz : st.en}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>{lang === 'uz' ? 'Boʻlim' : 'Section'}</label>
-              <select className={inputCls} value={section} onChange={(e) => setSection(e.target.value as 'general' | 'islamic')}>
-                <option value="general">{lang === 'uz' ? 'Umumiy' : 'General'}</option>
-                <option value="islamic">{lang === 'uz' ? 'Islomiy' : 'Islamic'}</option>
-              </select>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelCls}>{lang === 'uz' ? 'Boshlangan sana' : 'Start date'}</label><input type="date" className={inputCls} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>
-            <div><label className={labelCls}>{lang === 'uz' ? 'Maqsad sana' : 'Target date'}</label><input type="date" className={inputCls} value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></div>
           </div>
           <div>
-            <label className={labelCls}>{lang === 'uz' ? 'Muqova rasmi (ixtiyoriy)' : 'Cover image (optional)'}</label>
+            <label className={labelCls}>{lang === 'uz' ? 'Tavsif' : 'Description'}</label>
+            <textarea className={`${inputCls} min-h-[58px]`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Format' : 'Format'}</label>
+              <select className={inputCls} value={format} onChange={(e) => setFormat(e.target.value as BookFormat)}>
+                <option value="physical">{lang === 'uz' ? 'Bosma' : 'Print'}</option>
+                <option value="epub">EPUB</option>
+                <option value="pdf">PDF</option>
+                <option value="audiobook">{lang === 'uz' ? 'Audio' : 'Audio'}</option>
+                <option value="ebook_audio">{lang === 'uz' ? 'Ikkalasi' : 'Both'}</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Til' : 'Lang'}</label>
+              <input className={inputCls} value={bookLang} onChange={(e) => setBookLang(e.target.value)} placeholder="uz / en / ar" />
+            </div>
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Yil' : 'Year'}</label>
+              <input className={inputCls} value={pubYear} onChange={(e) => setPubYear(e.target.value)} placeholder="2024" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Nashriyot' : 'Publisher'}</label>
+              <input className={inputCls} value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>ISBN</label>
+              <input className={inputCls} value={isbn} onChange={(e) => setIsbn(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Jami bet' : 'Total pages'}</label>
+              <input type="number" min={1} className={inputCls} value={totalPages} onChange={(e) => setTotalPages(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Oʻqilgan' : 'Read'}</label>
+              <input type="number" min={0} className={inputCls} value={pagesRead} onChange={(e) => setPagesRead(e.target.value)} />
+            </div>
+            <div>
+              <label className={labelCls}>{lang === 'uz' ? 'Baho' : 'Rating'}</label>
+              <select className={inputCls} value={rating} onChange={(e) => setRating(e.target.value)}>
+                <option value="0">—</option>
+                {[1, 2, 3, 4, 5].map((r) => (
+                  <option key={r} value={String(r)}>
+                    {r} ★
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>{lang === 'uz' ? 'Holat' : 'Status'}</label>
+            <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as BookStatus)}>
+              {BOOK_STATUS_META.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {lang === 'uz' ? st.uz : st.en}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>{lang === 'uz' ? 'Ruxsat etilgan audio havola (ixtiyoriy, https://)' : 'Authorized audio URL (optional)'}</label>
+            <input type="url" className={inputCls} value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} placeholder="https://..." />
+          </div>
+          <div>
+            <label className={labelCls}>{lang === 'uz' ? 'Muqova rasmi' : 'Cover image'}</label>
             <label className={`${secondaryBtnCls} w-full cursor-pointer`}>
               <Upload className="w-4 h-4" />
-              {coverDataUrl ? (lang === 'uz' ? 'Rasm yuklandi (almashtirish)' : 'Cover added (replace)') : (lang === 'uz' ? 'Rasm tanlash' : 'Upload cover')}
+              {coverDataUrl ? (lang === 'uz' ? 'Yuklandi (almashtirish)' : 'Added (replace)') : lang === 'uz' ? 'Rasm tanlash' : 'Upload cover'}
               <input type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
             </label>
           </div>
-          <div><label className={labelCls}>{t.notes}</label><textarea className={`${inputCls} min-h-[68px]`} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => setBookSheet(false)} className={secondaryBtnCls}>{t.cancel}</button><button type="submit" className={primaryBtnCls}>{t.save}</button></div>
+          <div>
+            <label className={labelCls}>{t.notes}</label>
+            <textarea className={`${inputCls} min-h-[56px]`} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={() => setBookSheet(false)} className={secondaryBtnCls}>{t.cancel}</button>
+            <button type="submit" className={primaryBtnCls}>{t.save}</button>
+          </div>
         </form>
       </Sheet>
 
       {/* Log Reading Session Sheet */}
-      <Sheet open={sessionSheet} title={lang === 'uz' ? 'Oʻqish sessiyasi' : 'Log Reading Session'} onClose={() => setSessionSheet(false)}>
+      <Sheet open={Boolean(sessionBook)} title={lang === 'uz' ? 'Oʻqish sessiyasi' : 'Log Reading Session'} onClose={() => setSessionBook(null)}>
         <form onSubmit={logSession} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div><label className={labelCls}>{lang === 'uz' ? 'Sana' : 'Date'}</label><input type="date" className={inputCls} value={sDate} onChange={(e) => setSDate(e.target.value)} /></div>
             <div><label className={labelCls}>{lang === 'uz' ? 'Davomiyligi (daq)' : 'Duration (min)'}</label><input type="number" min={1} className={inputCls} value={sDuration} onChange={(e) => setSDuration(e.target.value)} /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className={labelCls}>{lang === 'uz' ? 'Bosh sahifa' : 'Start page'}</label><input type="number" min={0} className={inputCls} value={sStart} onChange={(e) => setSStart(e.target.value)} /></div>
-            <div><label className={labelCls}>{lang === 'uz' ? 'Yakun sahifa' : 'End page'}</label><input type="number" min={0} className={inputCls} value={sEnd} onChange={(e) => setSEnd(e.target.value)} /></div>
+            <div><label className={labelCls}>{lang === 'uz' ? 'Bosh bet' : 'Start page'}</label><input type="number" min={0} className={inputCls} value={sStart} onChange={(e) => setSStart(e.target.value)} /></div>
+            <div><label className={labelCls}>{lang === 'uz' ? 'Yakun bet' : 'End page'}</label><input type="number" min={0} className={inputCls} value={sEnd} onChange={(e) => setSEnd(e.target.value)} /></div>
           </div>
-          <div><label className={labelCls}>{t.notes}</label><textarea className={`${inputCls} min-h-[68px]`} value={sNotes} onChange={(e) => setSNotes(e.target.value)} /></div>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => setSessionSheet(false)} className={secondaryBtnCls}>{t.cancel}</button><button type="submit" className={primaryBtnCls}>{t.save}</button></div>
-        </form>
-      </Sheet>
-
-      {/* Reading Goals Sheet */}
-      <Sheet open={goalSheet} title={lang === 'uz' ? 'Mutolaa maqsadlari' : 'Reading Goals'} onClose={() => setGoalSheet(false)}>
-        <form onSubmit={saveGoals} className="space-y-4">
-          <p className="text-xs text-slate-500">
-            {lang === 'uz' ? 'Oʻzingizga mos va real maqsadlar qoʻying.' : 'Keep targets gentle and realistic.'}
-          </p>
-          <div><label className={labelCls}>{lang === 'uz' ? 'Yillik kitob maqsadi' : 'Annual books goal'}</label><input type="number" min={1} className={inputCls} value={annualGoal} onChange={(e) => setAnnualGoal(e.target.value)} /></div>
-          <div><label className={labelCls}>{lang === 'uz' ? 'Oylik kitob maqsadi' : 'Monthly books goal'}</label><input type="number" min={1} className={inputCls} value={monthlyGoal} onChange={(e) => setMonthlyGoal(e.target.value)} /></div>
-          <div><label className={labelCls}>{lang === 'uz' ? 'Kunlik sahifa maqsadi' : 'Daily pages goal'}</label><input type="number" min={1} className={inputCls} value={dailyPagesGoal} onChange={(e) => setDailyPagesGoal(e.target.value)} /></div>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => setGoalSheet(false)} className={secondaryBtnCls}>{t.cancel}</button><button type="submit" className={primaryBtnCls}>{t.save}</button></div>
+          <div><label className={labelCls}>{t.notes}</label><textarea className={`${inputCls} min-h-[60px]`} value={sNotes} onChange={(e) => setSNotes(e.target.value)} /></div>
+          <div className="flex justify-end gap-2"><button type="button" onClick={() => setSessionBook(null)} className={secondaryBtnCls}>{t.cancel}</button><button type="submit" className={primaryBtnCls}>{t.save}</button></div>
         </form>
       </Sheet>
 
       <ConfirmDialog
-        open={Boolean(deleteId)}
-        title={t.delete}
-        description={t.confirmDelete}
+        open={Boolean(deleteColId)}
+        title={lang === 'uz' ? 'Toʻplamni oʻchirish?' : 'Delete collection?'}
+        description={
+          lang === 'uz'
+            ? 'Faqat toʻplam oʻchiriladi, kitoblar kutubxonada qoladi.'
+            : 'Only the collection will be removed; books stay in your library.'
+        }
         confirmLabel={t.delete}
         cancelLabel={t.cancel}
         destructive
+        onCancel={() => setDeleteColId(null)}
         onConfirm={() => {
-          if (deleteId) {
+          if (deleteColId) {
             onUpdate((prev) => ({
               ...prev,
-              books: prev.books.filter((b) => b.id !== deleteId),
-              readingSessions: prev.readingSessions.filter((rs) => rs.bookId !== deleteId),
+              library: {
+                ...prev.library,
+                collections: prev.library.collections.filter((c) => c.id !== deleteColId),
+              },
+              books: prev.books.map((b) => ({
+                ...b,
+                collections: (b.collections ?? []).filter((cid) => cid !== deleteColId),
+              })),
             }));
-            if (selectedBookId === deleteId) setSelectedBookId(null);
-            setDeleteId(null);
+            if (collectionFilter === deleteColId) setCollectionFilter('all');
           }
+          setDeleteColId(null);
         }}
-        onCancel={() => setDeleteId(null)}
       />
     </div>
   );

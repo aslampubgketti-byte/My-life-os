@@ -161,7 +161,7 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-5 overflow-hidden">
-          <div className="p-3 border-b border-slate-100 dark:border-[#262C36] space-y-2">
+          <div className="p-3 border-b border-slate-100 dark:border-white/[0.09] space-y-2">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input className={`${inputCls} pl-9 h-[38px] text-xs`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.search} />
@@ -177,13 +177,13 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
           {filtered.length === 0 ? (
             <EmptyState title={t.noData} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {filtered.map((d) => (
                 <li key={d.id}>
                   <button
                     type="button"
                     onClick={() => openDecision(d)}
-                    className={`w-full px-4 py-3 text-left cursor-pointer ${d.id === selectedId ? 'bg-[#14532D]/10 dark:bg-emerald-500/15' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'}`}
+                    className={`w-full px-4 py-3 text-left cursor-pointer ${d.id === selectedId ? 'bg-[var(--lg-accent-soft)]' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'}`}
                   >
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{d.title}</p>
                     <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
@@ -224,7 +224,7 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
                   {selected.options.map((opt) => (
                     <div key={opt.id} className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] text-xs space-y-1">
                       <p className="font-semibold text-slate-900 dark:text-slate-100">{opt.label}</p>
-                      {opt.pros && <p className="text-[#14532D] dark:text-emerald-400">+ {opt.pros}</p>}
+                      {opt.pros && <p className="text-[var(--lg-accent)]">+ {opt.pros}</p>}
                       {opt.cons && <p className="text-red-700 dark:text-red-400">− {opt.cons}</p>}
                     </div>
                   ))}
@@ -232,7 +232,7 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
               )}
 
               {/* Post-Decision Review Form */}
-              <form onSubmit={saveReview} className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#262C36]">
+              <form onSubmit={saveReview} className="space-y-3 pt-3 border-t border-slate-100 dark:border-white/[0.09]">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {lang === 'uz' ? 'Natija tahlili (Review)' : 'Post-Decision Review'}
                 </h3>

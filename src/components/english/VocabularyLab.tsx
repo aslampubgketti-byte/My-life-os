@@ -249,7 +249,7 @@ export const VocabularyLab: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${
                 sub === t.id
                   ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                  : 'glass-card text-slate-600 dark:text-slate-400'
               }`}
             >
               {lang === 'uz' ? t.uz : t.en}
@@ -268,7 +268,7 @@ export const VocabularyLab: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
           {VOCAB_PACKS.map((p) => (
             <Card key={p.id} className="p-4 flex flex-col justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-[11px] font-medium text-[#14532D] dark:text-emerald-400">
+                <p className="text-[11px] font-medium text-[var(--lg-accent)]">
                   {p.level} · {p.topic} · {p.items.length} words
                 </p>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -300,11 +300,11 @@ export const VocabularyLab: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
               <p className="text-xs text-slate-500 tabular-nums">
                 {activeCard.level} · {activeCard.listName} · Box {activeMeta?.box ?? 0}
               </p>
-              <div className="py-8 px-4 rounded-2xl bg-slate-50 dark:bg-[#0E1116] border border-slate-200 dark:border-[#262C36] space-y-3">
+              <div className="py-8 px-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-3">
                 <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{activeCard.word}</p>
                 {reveal && (
-                  <div className="space-y-2 text-left text-xs border-t border-slate-200 dark:border-[#262C36] pt-3">
-                    <p className="text-sm font-semibold text-[#14532D] dark:text-emerald-400">{activeCard.translation}</p>
+                  <div className="space-y-2 text-left text-xs border-t border-slate-200 dark:border-white/[0.09] pt-3">
+                    <p className="text-sm font-semibold text-[var(--lg-accent)]">{activeCard.translation}</p>
                     {activeMeta?.definitionEn && <p className="text-slate-700 dark:text-slate-300"><strong>Def:</strong> {activeMeta.definitionEn}</p>}
                     {activeCard.synonyms && <p className="text-slate-600 dark:text-slate-400"><strong>Synonyms:</strong> {activeCard.synonyms}</p>}
                     {activeMeta?.antonyms && <p className="text-slate-600 dark:text-slate-400"><strong>Antonyms:</strong> {activeMeta.antonyms}</p>}

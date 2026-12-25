@@ -349,43 +349,43 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
       case 'overviewStats':
         return (
           <div key={id} className={`grid grid-cols-1 lg:grid-cols-2 ${isCompact ? 'gap-3' : 'gap-4'} items-stretch`}>
-            <Card className={`${isCompact ? 'p-4' : 'p-5'} flex items-center gap-5`}>
-              <ProgressRing percent={dayProgress.percent} size={isCompact ? 72 : 88} stroke={8} />
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className={`${isCompact ? 'p-4' : 'p-5'} rounded-[22px] glass-elevated flex items-center gap-5`}>
+              <ProgressRing percent={dayProgress.percent} size={isCompact ? 76 : 92} stroke={8} />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <p className="text-xs font-medium text-[var(--lg-text-secondary)]">
                   {lang === 'uz' ? 'Kunlik bajarilish' : 'Daily completion'}
                 </p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   <div>
-                    <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">{dayProgress.tasksDone}/{dayProgress.tasksTotal}</p>
-                    <p className="text-xs text-slate-500">{lang === 'uz' ? 'Bajarilgan' : 'Tasks done'}</p>
+                    <p className="text-lg font-bold tabular-nums text-[var(--lg-text)]">{dayProgress.tasksDone}/{dayProgress.tasksTotal}</p>
+                    <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Bajarilgan' : 'Tasks done'}</p>
                   </div>
                   <div>
-                    <p className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">{Math.max(0, dayProgress.tasksTotal - dayProgress.tasksDone)}</p>
-                    <p className="text-xs text-slate-500">{lang === 'uz' ? 'Qolgan' : 'Remaining'}</p>
+                    <p className="text-lg font-bold tabular-nums text-[var(--lg-text)]">{Math.max(0, dayProgress.tasksTotal - dayProgress.tasksDone)}</p>
+                    <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Qolgan' : 'Remaining'}</p>
                   </div>
                 </div>
               </div>
-            </Card>
+            </div>
             <Card className={`${isCompact ? 'p-4' : 'p-5'} grid grid-cols-2 gap-x-4 gap-y-3`}>
-              <button type="button" onClick={() => onNavigate('habits')} className="text-left group cursor-pointer">
-                <p className="text-xs text-slate-500">{lang === 'uz' ? 'Odatlar' : 'Habits'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5 group-hover:text-[#14532D] dark:group-hover:text-emerald-400">{dayProgress.habitsDone}/{dayProgress.habitsTotal}</p>
+              <button type="button" onClick={() => onNavigate('habits')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Odatlar' : 'Habits'}</p>
+                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)]">{dayProgress.habitsDone}/{dayProgress.habitsTotal}</p>
               </button>
-              <button type="button" onClick={() => onNavigate('fitness')} className="text-left group cursor-pointer">
-                <p className="text-xs text-slate-500">{lang === 'uz' ? 'Mashgʻulot' : 'Workout'}</p>
-                <p className="text-xl font-bold mt-0.5 group-hover:text-[#14532D] dark:group-hover:text-emerald-400">
+              <button type="button" onClick={() => onNavigate('fitness')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Mashgʻulot' : 'Workout'}</p>
+                <p className="text-xl font-bold mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)]">
                   {dayProgress.workoutDone ? (lang === 'uz' ? 'Bajarildi' : 'Done') : lang === 'uz' ? 'Yoʻq' : 'Pending'}
                 </p>
               </button>
-              <button type="button" onClick={() => onNavigate('learning')} className="text-left group cursor-pointer">
-                <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oʻqish' : 'Learning'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5">{dayProgress.learningMin} {t.minutesShort}</p>
+              <button type="button" onClick={() => onNavigate('learning')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Oʻqish' : 'Learning'}</p>
+                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)]">{dayProgress.learningMin} {t.minutesShort}</p>
               </button>
-              <div>
-                <p className="text-xs text-slate-500">{lang === 'uz' ? 'Seriya' : 'Streak'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5">{streak} {lang === 'uz' ? 'kun' : 'd'}</p>
-              </div>
+              <button type="button" onClick={() => onNavigate('focus')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Seriya' : 'Streak'}</p>
+                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-accent)]">{streak} {lang === 'uz' ? 'kun' : 'd'}</p>
+              </button>
             </Card>
           </div>
         );
@@ -431,7 +431,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                 className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-left cursor-pointer"
               >
                 <p className="text-[11px] text-slate-500 truncate">{lang === 'uz' ? 'Xavfsiz rejim' : 'Safe Mode'}</p>
-                <p className={`text-sm font-semibold mt-0.5 ${state.safeMode.enabled ? 'text-[#14532D] dark:text-emerald-400' : 'text-slate-400'}`}>
+                <p className={`text-sm font-semibold mt-0.5 ${state.safeMode.enabled ? 'text-[var(--lg-accent)]' : 'text-slate-400'}`}>
                   {state.safeMode.enabled ? (lang === 'uz' ? 'Faol' : 'On') : (lang === 'uz' ? 'Oʻchiq' : 'Off')}
                 </p>
               </button>
@@ -466,7 +466,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
             <ul className="space-y-1 text-sm text-slate-700 dark:text-slate-300">
               {smartInsights.map((m, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <span className="text-[#14532D] dark:text-emerald-400 font-bold">·</span>
+                  <span className="text-[var(--lg-accent)] font-bold">·</span>
                   <span>{m}</span>
                 </li>
               ))}
@@ -496,7 +496,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                         <button
                           type="button"
                           onClick={() => onNavigate(it.target)}
-                          className="w-full text-left text-xs py-1 hover:text-[#14532D] dark:hover:text-emerald-400 cursor-pointer flex items-center justify-between gap-2"
+                          className="w-full text-left text-xs py-1 hover:text-[#159B73] dark:text-[#36C99A] dark:hover:text-emerald-400 cursor-pointer flex items-center justify-between gap-2"
                         >
                           <span className="truncate font-medium">{it.label}</span>
                           <span className="text-[11px] text-slate-400 tabular-nums shrink-0">{it.sub}</span>
@@ -552,7 +552,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                   <div className="w-full max-w-[24px] h-14 bg-slate-100 dark:bg-white/5 rounded-md overflow-hidden flex items-end">
                     <div
                       className={`w-full rounded-md transition-all duration-300 ${
-                        bar.iso === selectedDate ? 'bg-[#14532D] dark:bg-emerald-400' : 'bg-slate-400/70 dark:bg-slate-500/70'
+                        bar.iso === selectedDate ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400' : 'bg-slate-400/70 dark:bg-slate-500/70'
                       }`}
                       style={{height: `${Math.max(bar.percent > 0 ? 12 : 4, bar.percent)}%`}}
                     />
@@ -567,7 +567,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
       case 'checklist':
         return (
           <Card key={id} className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-[#262C36] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.09] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   {lang === 'uz' ? 'Kunlik vazifalar roʻyxati' : 'Daily Checklist'}
@@ -612,7 +612,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                 }
               />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+              <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                 {filteredTasks.map((task) => (
                   <li key={task.id} className="px-4 py-3 flex items-start gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
                     <button
@@ -620,7 +620,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                       onClick={() => toggleTask(task.id)}
                       aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
                       className={`mt-0.5 min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
-                        task.completed ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-300 dark:border-slate-600'
+                        task.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'
                       }`}
                     >
                       {task.completed && <Check className="w-4 h-4" />}
@@ -668,13 +668,13 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                 key={item.key}
                 type="button"
                 onClick={() => onNavigate(item.key)}
-                className="p-4 rounded-2xl bg-white dark:bg-[#161B22] border border-slate-200/90 dark:border-[#262C36] flex items-center justify-between gap-3 text-left hover:border-slate-300 dark:hover:border-slate-600 transition-colors cursor-pointer"
+                className="p-4 glass-card flex items-center justify-between gap-3 text-left hover:border-[var(--lg-border-strong)] active:scale-[0.99] transition-all cursor-pointer"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{item.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5 tabular-nums">{item.sub}</p>
+                  <p className="text-sm font-semibold text-[var(--lg-text)] truncate">{item.title}</p>
+                  <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5 tabular-nums">{item.sub}</p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[var(--lg-accent)] shrink-0" />
               </button>
             ))}
           </div>
@@ -714,7 +714,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
         </div>
       </div>
 
-      {/* Horizontal Week Selector */}
+      {/* Horizontal Glass Week Selector */}
       <div className="grid grid-cols-7 gap-1.5">
         {weekDates.map((iso) => {
           const dNum = Number(iso.slice(8, 10));
@@ -725,13 +725,13 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
               key={iso}
               type="button"
               onClick={() => setSelectedDate(iso)}
-              className={`min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+              className={`min-h-[56px] rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition-all duration-150 cursor-pointer active:scale-[0.97] ${
                 isSelected
-                  ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                  : 'bg-white dark:bg-[#161B22] border border-slate-200/80 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                  ? 'glass-btn-primary border border-[var(--lg-accent-border)]'
+                  : 'glass-card text-[var(--lg-text)] hover:border-[var(--lg-border-strong)]'
               }`}
             >
-              <span className={`text-[11px] font-medium ${isSelected ? 'text-emerald-100' : 'text-slate-500'}`}>
+              <span className={`text-[11px] font-medium ${isSelected ? 'opacity-90' : 'text-[var(--lg-text-secondary)]'}`}>
                 {shortDayLabel(iso, lang)}
               </span>
               <span className="text-sm font-semibold tabular-nums">
@@ -775,7 +775,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                   type="button"
                   onClick={() => onUpdate((prev) => ({...prev, dashboardPrefs: {...prefs, layout: m}}))}
                   className={`min-h-[40px] rounded-xl text-xs font-medium border cursor-pointer ${
-                    prefs.layout === m ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-200 dark:border-[#262C36]'
+                    prefs.layout === m ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'
                   }`}
                 >
                   {m === 'standard' ? (lang === 'uz' ? 'Standart' : 'Standard') : (lang === 'uz' ? 'Ixcham' : 'Compact')}
@@ -786,7 +786,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
 
           <div className="space-y-2">
             <label className={labelCls}>{lang === 'uz' ? 'Vidjetlar tartibi va koʻrinishi' : 'Widgets order & visibility'}</label>
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36] border border-slate-200 dark:border-[#262C36] rounded-xl">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08] border border-slate-200 dark:border-white/[0.09] rounded-xl">
               {prefs.widgetOrder.map((wid, idx) => {
                 const hidden = prefs.hiddenWidgets.includes(wid);
                 return (
@@ -819,7 +819,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                     type="button"
                     onClick={() => toggleAreaVisible(areaId)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer ${
-                      active ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-200 dark:border-[#262C36] text-slate-500'
+                      active ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09] text-slate-500'
                     }`}
                   >
                     {meta ? (lang === 'uz' ? meta.uz : meta.en) : areaId}
@@ -829,7 +829,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
             </div>
           </div>
 
-          <div className="flex justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+          <div className="flex justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
             <button
               type="button"
               onClick={() => onUpdate((prev) => ({...prev, dashboardPrefs: createDefaultDashboardPrefs()}))}

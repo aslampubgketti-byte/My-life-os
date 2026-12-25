@@ -11,6 +11,7 @@ import {
   CalendarRange,
   CheckSquare,
   ChevronRight,
+  Clapperboard,
   Clock,
   Download,
   Dumbbell,
@@ -20,6 +21,8 @@ import {
   Grid2x2,
   History,
   Home,
+  Languages,
+  Layers,
   Moon,
   NotebookPen,
   Play,
@@ -53,6 +56,7 @@ import {NutritionView} from './components/NutritionView';
 import {LearningView} from './components/LearningView';
 import {SecondBrainView} from './components/SecondBrainView';
 import {ReadingTrackerView} from './components/ReadingTrackerView';
+import {MediaCenterView} from './components/MediaCenterView';
 import {SkillTreeView} from './components/SkillTreeView';
 import {ProjectManagerView} from './components/ProjectManagerView';
 import {DecisionJournalView} from './components/DecisionJournalView';
@@ -69,6 +73,8 @@ import {GoalsView} from './components/GoalsView';
 import {StatsView} from './components/StatsView';
 import {CoachView} from './components/CoachView';
 import {EnglishAcademyView} from './components/english/EnglishAcademyView';
+import {ArabicAcademyView} from './components/arabic/ArabicAcademyView';
+import {IlmAcademyView} from './components/ilm/IlmAcademyView';
 import {SafeModeView} from './components/SafeModeView';
 import {DigitalWellbeingView} from './components/DigitalWellbeingView';
 import {QazaTrackerView} from './components/QazaTrackerView';
@@ -77,6 +83,12 @@ import {QuickCaptureFAB} from './components/QuickCapture';
 import {GlobalSearchModal} from './components/GlobalSearchModal';
 import {AppLockGate} from './components/AppLockGate';
 import {Card} from './components/ui';
+import {
+  GlassIconButton,
+  GlassLoadingIndicator,
+  GlassNavigationBar,
+  GlassToast,
+} from './components/glass';
 
 export default function App() {
   const [state, setState] = useState<AppDataState | null>(null);
@@ -136,7 +148,7 @@ export default function App() {
         (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', isDark);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#0E1116' : '#14532D');
+      if (meta) meta.setAttribute('content', isDark ? '#0B0D10' : '#F4F6F8');
     };
     apply();
     if (state.settings.theme === 'system') {
@@ -327,8 +339,8 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-[#f6f7f8] dark:bg-[#0e1116]">
-        <p className="text-sm text-slate-500 dark:text-slate-400">MY LIFE OS...</p>
+      <div className="min-h-[100dvh] lg-canvas flex items-center justify-center">
+        <GlassLoadingIndicator size="lg" label="MY LIFE OS" />
       </div>
     );
   }
@@ -367,9 +379,12 @@ export default function App() {
     {id: 'tasks', label: labels.tasks, icon: CheckSquare},
     {id: 'habits', label: labels.habits, icon: CalendarCheck},
     {id: 'learning', label: labels.learning, icon: BookOpen},
+    {id: 'ilmAcademy', label: labels.ilmAcademy, icon: Layers},
     {id: 'englishAcademy', label: labels.englishAcademy, icon: GraduationCap},
+    {id: 'arabicAcademy', label: labels.arabicAcademy, icon: Languages},
     {id: 'brain', label: labels.brain, icon: Brain},
     {id: 'reading', label: labels.reading, icon: BookMarked},
+    {id: 'media', label: labels.media, icon: Clapperboard},
     {id: 'skills', label: labels.skills, icon: GitBranch},
     {id: 'projects', label: labels.projects, icon: FolderKanban},
     {id: 'decisions', label: labels.decisions, icon: Scale},
@@ -406,6 +421,7 @@ export default function App() {
     'more',
     'brain',
     'reading',
+    'media',
     'skills',
     'projects',
     'decisions',
@@ -423,7 +439,9 @@ export default function App() {
     'goals',
     'stats',
     'coach',
+    'ilmAcademy',
     'englishAcademy',
+    'arabicAcademy',
     'safeMode',
     'wellbeing',
     'qaza',
@@ -431,21 +449,20 @@ export default function App() {
   ].includes(section);
 
   return (
-    <div className="min-h-[100dvh] bg-[#f6f7f8] dark:bg-[#0e1116] text-slate-900 dark:text-slate-100 flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-slate-200/90 dark:border-[#262C36] bg-white dark:bg-[#11151C] sticky top-0 h-[100dvh]">
-        <div className="px-5 h-16 flex items-center justify-between border-b border-slate-100 dark:border-[#262C36]">
-          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+    <div className="min-h-[100dvh] lg-canvas text-[var(--lg-text)] flex">
+      {/* Desktop Liquid Glass Sidebar */}
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 glass-chrome border-r border-[var(--lg-border)] border-y-0 border-l-0 rounded-none sticky top-0 h-[100dvh]">
+        <div className="px-5 h-16 flex items-center justify-between border-b border-[var(--lg-border)]">
+          <span className="text-base font-bold tracking-tight text-[var(--lg-text)] whitespace-nowrap">
             MY LIFE OS
           </span>
-          <button
-            type="button"
+          <GlassIconButton
+            size="sm"
+            label="Global search"
             onClick={() => setSearchOpen(true)}
-            aria-label="Global search"
-            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
           >
             <Search className="w-4 h-4" />
-          </button>
+          </GlassIconButton>
         </div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
           {sidebarItems.map((item) => {
@@ -456,10 +473,11 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => navigate(item.id)}
-                className={`w-full min-h-[40px] px-3 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                aria-current={active ? 'page' : undefined}
+                className={`w-full min-h-[40px] px-3 rounded-[12px] flex items-center gap-3 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-slate-100'
+                    ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] border border-[var(--lg-accent-border)]'
+                    : 'text-[var(--lg-text-secondary)] hover:bg-[var(--lg-surface-subtle)] hover:text-[var(--lg-text)] border border-transparent'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -468,12 +486,12 @@ export default function App() {
             );
           })}
         </nav>
-        <div className="p-3 border-t border-slate-100 dark:border-[#262C36] space-y-1.5">
+        <div className="p-3 border-t border-[var(--lg-border)] space-y-2">
           {!isInstalled && isInstallable && (
             <button
               type="button"
               onClick={() => void install()}
-              className="w-full min-h-[38px] px-3 rounded-xl bg-slate-100 dark:bg-white/5 text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[38px] px-3 rounded-xl glass-btn-secondary text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               {t.installApp}
@@ -488,64 +506,55 @@ export default function App() {
                   settings: {...prev.settings, language: lang === 'uz' ? 'en' : 'uz'},
                 }))
               }
-              className="min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="min-h-[36px] px-3 rounded-xl glass-btn-ghost text-xs font-medium cursor-pointer"
             >
               {lang === 'uz' ? 'UZ / EN' : 'EN / UZ'}
             </button>
-            <button
-              type="button"
+            <GlassIconButton
+              size="sm"
+              label="Toggle theme"
               onClick={toggleThemeQuick}
-              aria-label="Toggle theme"
-              className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
             >
               {isDarkActive ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            </GlassIconButton>
           </div>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Compact Mobile Header (52px) */}
-        <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 bg-white/90 dark:bg-[#11151C]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-[#262C36] flex items-center justify-between gap-2 pt-safe">
-          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-            MY LIFE OS
-          </span>
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('coach')}
-              aria-label={labels.coach}
-              className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-medium cursor-pointer whitespace-nowrap ${
-                section === 'coach'
-                  ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                  : 'text-[#14532D] dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
-            >
-              <Bot className="w-4 h-4 shrink-0" />
-              <span>AI</span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleThemeQuick}
-              aria-label="Toggle theme"
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
-            >
-              {isDarkActive ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+        {/* Compact Floating Glass Mobile Header */}
+        <header className="lg:hidden sticky top-0 z-30 px-3 pt-2 pt-safe">
+          <div className="h-[52px] px-3.5 rounded-[18px] glass-chrome flex items-center justify-between gap-2">
+            <span className="text-[15px] font-bold tracking-tight text-[var(--lg-text)] whitespace-nowrap shrink-0">
+              MY LIFE OS
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              <GlassIconButton size="sm" label="Search" onClick={() => setSearchOpen(true)}>
+                <Search className="w-4 h-4" />
+              </GlassIconButton>
+              <button
+                type="button"
+                onClick={() => navigate('coach')}
+                aria-label={labels.coach}
+                className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                  section === 'coach'
+                    ? 'glass-btn-primary'
+                    : 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)]'
+                }`}
+              >
+                <Bot className="w-4 h-4 shrink-0" />
+                <span>AI</span>
+              </button>
+              <GlassIconButton size="sm" label="Toggle theme" onClick={toggleThemeQuick}>
+                {isDarkActive ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </GlassIconButton>
+            </div>
           </div>
         </header>
 
-        {/* Scrollable Content */}
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10">
+        {/* Scrollable Content with safe clearance above floating bottom nav */}
+        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-12 animate-view-enter">
           {section === 'dashboard' && <DashboardView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'tasks' && <PlannerView state={state} onUpdate={updateState} onStartFocus={startFocusForTask} />}
           {section === 'habits' && <HabitsView state={state} onUpdate={updateState} />}
@@ -559,7 +568,7 @@ export default function App() {
                   type="button"
                   onClick={() => setBodySubTab('fitness')}
                   className={`min-h-[36px] px-4 rounded-lg text-xs font-medium cursor-pointer ${
-                    bodySubTab === 'fitness' ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+                    bodySubTab === 'fitness' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {labels.fitness}
@@ -568,7 +577,7 @@ export default function App() {
                   type="button"
                   onClick={() => setBodySubTab('nutrition')}
                   className={`min-h-[36px] px-4 rounded-lg text-xs font-medium cursor-pointer ${
-                    bodySubTab === 'nutrition' ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+                    bodySubTab === 'nutrition' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {labels.nutrition}
@@ -582,9 +591,13 @@ export default function App() {
             </div>
           )}
           {section === 'nutrition' && <NutritionView state={state} onUpdate={updateState} />}
-          {section === 'learning' && <LearningView state={state} onUpdate={updateState} />}
+          {section === 'learning' && <LearningView state={state} onUpdate={updateState} onNavigate={navigate} />}
+          {section === 'ilmAcademy' && (
+            <IlmAcademyView state={state} onUpdate={updateState} onNavigateApp={navigate} />
+          )}
           {section === 'brain' && <SecondBrainView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'reading' && <ReadingTrackerView state={state} onUpdate={updateState} onNavigate={navigate} />}
+          {section === 'media' && <MediaCenterView state={state} onUpdate={updateState} />}
           {section === 'skills' && <SkillTreeView state={state} onUpdate={updateState} />}
           {section === 'projects' && <ProjectManagerView state={state} onUpdate={updateState} />}
           {section === 'decisions' && <DecisionJournalView state={state} onUpdate={updateState} />}
@@ -610,6 +623,21 @@ export default function App() {
               <EnglishAcademyView state={state} onUpdate={updateState} />
             </div>
           )}
+          {section === 'arabicAcademy' && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {lang === 'uz'
+                    ? 'CEFR A1–C2 · Modern Standard Arabic (الفصحى) · Oʻzbekcha izohlar'
+                    : 'CEFR A1–C2 · Modern Standard Arabic (MSA) · Uzbek explanations'}
+                </p>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+                  {labels.arabicAcademy}
+                </h1>
+              </div>
+              <ArabicAcademyView state={state} onUpdate={updateState} />
+            </div>
+          )}
           {section === 'safeMode' && <SafeModeView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'wellbeing' && <DigitalWellbeingView state={state} onUpdate={updateState} />}
           {section === 'qaza' && <QazaTrackerView state={state} onUpdate={updateState} />}
@@ -625,12 +653,15 @@ export default function App() {
                   {lang === 'uz' ? 'Barcha boʻlimlar, modullar va sozlamalar' : 'All modules and settings'}
                 </p>
               </div>
-              <Card className="divide-y divide-slate-100 dark:divide-[#262C36]">
+              <Card className="divide-y divide-[var(--lg-border)] overflow-hidden">
                 {[
                   {id: 'coach' as NavSection, label: labels.coach, icon: Bot},
+                  {id: 'ilmAcademy' as NavSection, label: labels.ilmAcademy, icon: Layers},
                   {id: 'englishAcademy' as NavSection, label: labels.englishAcademy, icon: GraduationCap},
+                  {id: 'arabicAcademy' as NavSection, label: labels.arabicAcademy, icon: Languages},
                   {id: 'brain' as NavSection, label: labels.brain, icon: Brain},
                   {id: 'reading' as NavSection, label: labels.reading, icon: BookMarked},
+                  {id: 'media' as NavSection, label: labels.media, icon: Clapperboard},
                   {id: 'skills' as NavSection, label: labels.skills, icon: GitBranch},
                   {id: 'projects' as NavSection, label: labels.projects, icon: FolderKanban},
                   {id: 'decisions' as NavSection, label: labels.decisions, icon: Scale},
@@ -658,13 +689,13 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => navigate(item.id)}
-                      className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-white/[0.02] cursor-pointer"
+                      className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer"
                     >
-                      <span className="flex items-center gap-3 text-sm font-medium text-slate-900 dark:text-slate-100">
-                        <Icon className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                      <span className="flex items-center gap-3 text-sm font-medium text-[var(--lg-text)]">
+                        <Icon className="w-5 h-5 text-[var(--lg-accent)]" />
                         {item.label}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <ChevronRight className="w-4 h-4 text-[var(--lg-text-muted)]" />
                     </button>
                   );
                 })}
@@ -688,42 +719,27 @@ export default function App() {
         onUpdate={updateState}
       />
 
-      {/* Fixed Mobile Bottom Nav (5 tabs: Home, Tasks, Habits, Learning, More) */}
-      <nav
-        aria-label="Primary"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#11151C]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#262C36] pb-safe"
-      >
-        <div className="grid grid-cols-5 h-[60px]">
-          {mobileTabs.map((item) => {
-            const Icon = item.icon;
-            const active = item.id === 'more' ? moreActive : section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors cursor-pointer ${
-                  active ? 'text-[#14532D] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="truncate max-w-full px-1">{item.label}</span>
-              </button>
-            );
-          })}
+      {/* Floating Liquid Glass Mobile Bottom Nav (Home, Tasks, Habits, Learning, More) */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-2.5 pb-safe pointer-events-none">
+        <div className="max-w-md mx-auto pointer-events-auto">
+          <GlassNavigationBar
+            items={mobileTabs.map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              active: item.id === 'more' ? moreActive : section === item.id,
+            }))}
+            onSelect={(id) => navigate(id as NavSection)}
+          />
         </div>
-      </nav>
+      </div>
 
       {/* Reminder Toast */}
-      {toast && (
-        <div className="fixed top-14 lg:top-4 left-4 right-4 sm:left-auto sm:max-w-sm z-50 px-4 py-3 rounded-xl bg-[#14532D] text-white text-xs font-medium shadow-xl">
-          {toast}
-        </div>
-      )}
+      <GlassToast message={toast || null} tone="accent" />
 
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="fixed bottom-20 left-4 z-30 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-medium shadow-lg">
+        <div className="fixed bottom-24 left-4 z-30 px-3.5 py-2 rounded-[14px] glass-elevated border border-amber-500/40 text-amber-500 dark:text-amber-300 text-xs font-medium">
           {t.offlineBanner}
         </div>
       )}

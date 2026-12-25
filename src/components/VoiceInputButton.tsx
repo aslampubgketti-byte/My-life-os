@@ -99,7 +99,7 @@ export const VoiceInputButton: React.FC<Props> = ({lang, onResult, compact = fal
         className={`min-h-[40px] ${compact ? 'min-w-[40px] px-2.5' : 'px-3.5'} rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
           listening
             ? 'bg-red-600 border-red-600 text-white'
-            : 'border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#161B22] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
+            : 'border-slate-200 dark:border-white/[0.09] glass-surface text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
         }`}
       >
         {listening ? <Square className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}

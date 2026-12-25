@@ -45,7 +45,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
             href={m[2].trim()}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#14532D] dark:text-emerald-400 underline underline-offset-2"
+            className="text-[var(--lg-accent)] underline underline-offset-2"
           >
             {m[1]}
           </a>,
@@ -131,7 +131,7 @@ export const SafeRichText: React.FC<Props> = ({content, onToggleChecklistLine}) 
             checked={checked}
             onChange={() => onToggleChecklistLine?.(lineIdx)}
             disabled={!onToggleChecklistLine}
-            className="mt-1 w-4 h-4 accent-[#14532D] shrink-0"
+            className="mt-1 w-4 h-4 accent-[var(--lg-accent)] shrink-0"
           />
           <span className={checked ? 'line-through text-slate-400 dark:text-slate-500' : ''}>
             {renderInline(checkMatch[2], `chk-${i}`)}

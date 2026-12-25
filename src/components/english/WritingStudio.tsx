@@ -167,8 +167,8 @@ NEVER invent an official Multilevel/CEFR exam score. Write explanations in ${lan
             onClick={() => selectTask(t.id)}
             className={`p-3 rounded-xl border text-left cursor-pointer ${
               t.id === task.id
-                ? 'border-[#14532D] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
-                : 'border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#161B22]'
+                ? 'border-[var(--lg-accent)] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
+                : 'border-slate-200 dark:border-white/[0.09] glass-surface'
             }`}
           >
             <p className="text-[11px] font-medium text-slate-500">
@@ -183,7 +183,7 @@ NEVER invent an official Multilevel/CEFR exam score. Write explanations in ${lan
 
       <Card className="p-4 space-y-4">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#14532D] dark:text-emerald-400">
+          <p className="text-xs font-medium text-[var(--lg-accent)]">
             {task.level} · {task.kind} · ~{task.recommendedMin} min
           </p>
           <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">{task.prompt}</p>
@@ -256,7 +256,7 @@ NEVER invent an official Multilevel/CEFR exam score. Write explanations in ${lan
         )}
         {aiFeedback && (
           <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
-            <p className="font-semibold text-[#14532D] dark:text-emerald-300 mb-1">
+            <p className="font-semibold text-[var(--lg-accent)] mb-1">
               {lang === 'uz' ? 'AI tahlili (qayta yozmasdan, xatolar izohi):' : 'AI Feedback (mistake explanations):'}
             </p>
             {aiFeedback}
@@ -264,9 +264,9 @@ NEVER invent an official Multilevel/CEFR exam score. Write explanations in ${lan
         )}
 
         {compareMode && existingDraft && existingDraft.versions.length >= 2 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
             {existingDraft.versions.slice(0, 2).map((ver, i) => (
-              <div key={ver.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0E1116] border border-slate-200 dark:border-[#262C36] space-y-1.5">
+              <div key={ver.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
                   {i === 0 ? (lang === 'uz' ? 'Oxirgi versiya' : 'Latest version') : lang === 'uz' ? 'Oldingi versiya' : 'Previous version'} · {ver.wordCount}w
                 </p>

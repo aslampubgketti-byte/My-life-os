@@ -28,17 +28,17 @@ export const AppLockGate: React.FC<Props> = ({lang, pinHash, onUnlock}) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#f6f7f8] dark:bg-[#0e1116] flex items-center justify-center p-6">
+    <div className="fixed inset-0 z-[100] lg-canvas flex items-center justify-center p-6">
       <form
         onSubmit={(e) => void submit(e)}
-        className="w-full max-w-xs rounded-3xl bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] p-6 shadow-xl space-y-5 text-center"
+        className="w-full max-w-xs rounded-[28px] glass-elevated p-6 space-y-5 text-center animate-dialog-in"
       >
-        <div className="w-12 h-12 rounded-2xl bg-[#14532D]/10 dark:bg-emerald-500/15 text-[#14532D] dark:text-emerald-400 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent)] flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">MY LIFE OS</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <h1 className="text-lg font-bold tracking-tight text-[var(--lg-text)]">MY LIFE OS</h1>
+          <p className="text-xs text-[var(--lg-text-secondary)]">
             {lang === 'uz' ? 'Ilova qulflangan. PIN kodni kiriting.' : 'App is locked. Enter your PIN.'}
           </p>
         </div>
@@ -52,7 +52,7 @@ export const AppLockGate: React.FC<Props> = ({lang, pinHash, onUnlock}) => {
           placeholder="••••"
           autoFocus
         />
-        {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+        {error && <p className="text-xs text-[var(--lg-danger)]">{error}</p>}
         <button type="submit" className={`${primaryBtnCls} w-full`}>
           {lang === 'uz' ? 'Ochish' : 'Unlock'}
         </button>

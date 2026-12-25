@@ -319,8 +319,8 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
             onClick={() => setTab(id)}
             className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
               tab === id
-                ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                : 'glass-card text-slate-600 dark:text-slate-400'
             }`}
           >
             {label}
@@ -332,7 +332,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
       <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
           <p className="text-sm font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#14532D] dark:text-emerald-400" />
+            <Bell className="w-4 h-4 text-[var(--lg-accent)]" />
             {lang === 'uz' ? `Ruxsat holati (POST_NOTIFICATIONS): ${permState}` : `Notification permission: ${permState}`}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -354,7 +354,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
           {suggestions.length > 0 && (
             <Card className="p-4 space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#14532D] dark:text-emerald-400" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--lg-accent)]" />
                 {lang === 'uz' ? 'Haqiqiy maʼlumotlarga asoslangan takliflar' : 'Smart suggestions from your data'}
               </h2>
               <div className="space-y-2">
@@ -366,7 +366,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                         {formatTimeDisplay(sug.time, state.settings.timeFormat)} · {sug.message}
                       </p>
                     </div>
-                    <button type="button" onClick={() => addSuggestion(sug)} className="min-h-[34px] px-3 rounded-lg bg-[#14532D] dark:bg-emerald-600 text-white text-xs font-medium shrink-0 cursor-pointer">
+                    <button type="button" onClick={() => addSuggestion(sug)} className="min-h-[34px] px-3 rounded-lg bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-medium shrink-0 cursor-pointer">
                       {t.add}
                     </button>
                   </div>
@@ -383,7 +383,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
               />
             </Card>
           ) : (
-            <Card className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <Card className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {sortedReminders.map((r) => (
                 <div key={r.id} className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -412,7 +412,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                         }))
                       }
                       className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                        r.enabled ? 'bg-[#14532D] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                        r.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
                       }`}
                     >
                       <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -435,7 +435,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* TAB: 14 CATEGORIES */}
       {tab === 'categories' && (
-        <Card className="divide-y divide-slate-100 dark:divide-[#262C36]">
+        <Card className="divide-y divide-slate-100 dark:divide-white/[0.08]">
           {ALL_NOTIFICATION_CATEGORIES.map((cat) => {
             const setting = nc.categorySettings[cat] ?? {enabled: true, sound: true, priority: 'normal' as ReminderPriority};
             return (
@@ -450,7 +450,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <select
-                    className="h-8 px-2 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] bg-transparent"
+                    className="h-8 px-2 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] bg-transparent"
                     value={setting.priority}
                     onChange={(e) =>
                       onUpdate((prev) => ({
@@ -505,7 +505,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                       }))
                     }
                     className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
-                      setting.enabled ? 'bg-[#14532D] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                      setting.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   >
                     <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${setting.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -520,7 +520,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
       {/* TAB: RECENT / MISSED */}
       {tab === 'history' && (
         <Card className="overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-[#262C36] flex items-center justify-between">
+          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.09] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {lang === 'uz' ? 'Yuborilgan va oʻtkazib yuborilgan' : 'Recent & missed alerts'}
             </h2>
@@ -537,7 +537,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
           {recentLogs.length === 0 ? (
             <EmptyState title={t.noData} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {recentLogs.map((item) => (
                 <li key={item.id} className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -554,7 +554,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                         type="button"
                         onClick={() => updateLogStatus(item.id, 'completed')}
                         aria-label="Mark completed"
-                        className="p-2 text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg cursor-pointer"
+                        className="p-2 text-[var(--lg-accent)] hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
                       </button>
@@ -581,7 +581,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Moon className="w-4 h-4 text-[#14532D] dark:text-emerald-400" />
+                <Moon className="w-4 h-4 text-[var(--lg-accent)]" />
                 {lang === 'uz' ? 'Sokin soatlar (Quiet Hours)' : 'Quiet Hours'}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -601,7 +601,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                 }))
               }
               className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                nc.quietHoursEnabled ? 'bg-[#14532D] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                nc.quietHoursEnabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${nc.quietHoursEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -672,7 +672,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
             </div>
             <div className="flex items-end pb-2">
               <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} className="w-4 h-4 accent-[#14532D]" />
+                <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} className="w-4 h-4 accent-[var(--lg-accent)]" />
                 {lang === 'uz' ? 'Tovush bilan' : 'Play sound'}
               </label>
             </div>
@@ -690,7 +690,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                 type="button"
                 onClick={() => setRepeat(opt.id)}
                 className={`min-h-[38px] rounded-xl text-xs font-medium border cursor-pointer ${
-                  repeat === opt.id ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-200 dark:border-[#262C36]'
+                  repeat === opt.id ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'
                 }`}
               >
                 {lang === 'uz' ? opt.uz : opt.en}
@@ -708,7 +708,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                   type="button"
                   onClick={() => setWeekdays((p) => (p.includes(dow) ? p.filter((d) => d !== dow) : [...p, dow]))}
                   className={`min-h-[38px] rounded-lg text-xs font-medium border cursor-pointer ${
-                    weekdays.includes(dow) ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-200 dark:border-[#262C36]'
+                    weekdays.includes(dow) ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'
                   }`}
                 >
                   {weekdayShort[lang][dow]}

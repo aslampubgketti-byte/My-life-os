@@ -9,6 +9,7 @@ import {
   GeneralTopic,
   GrammarTopic,
   LearningTab,
+  NavSection,
   PracticeSkill,
   ReadingBook,
   StudySessionLog,
@@ -19,18 +20,21 @@ import {dateOffsetISO, genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
 import {IslamicSection} from './IslamicSection';
 import {EnglishAcademyView} from './english/EnglishAcademyView';
+import {ArabicAcademyView} from './arabic/ArabicAcademyView';
+import {IlmAcademyView} from './ilm/IlmAcademyView';
 import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
 
 interface Props {
   state: AppDataState;
   onUpdate: (fn: (prev: AppDataState) => AppDataState) => void;
   initialTab?: LearningTab;
+  onNavigate?: (section: NavSection) => void;
 }
 
 const CEFR_LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const SKILLS: PracticeSkill[] = ['listening', 'reading', 'speaking', 'writing'];
 
-export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'english'}) => {
+export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'english', onNavigate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
   const today = todayISO();
@@ -66,7 +70,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
   const [pNotes, setPNotes] = useState('');
 
   // ARABIC state
-  const [arSub, setArSub] = useState<'alphabet' | 'quiz' | 'vocab' | 'history'>('alphabet');
+  const [arSub, setArSub] = useState<'academy' | 'alphabet' | 'quiz' | 'vocab' | 'history'>('academy');
   const [selectedLetterId, setSelectedLetterId] = useState<string>(ARABIC_ALPHABET[0].id);
   const [quizTargetIdx, setQuizTargetIdx] = useState<number>(0);
   const [quizFeedback, setQuizFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
@@ -82,6 +86,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
   const [arLogNotes, setArLogNotes] = useState('');
 
   // GENERAL state
+  const [genSub, setGenSub] = useState<'academy' | 'legacy'>('academy');
   const [topicSheet, setTopicSheet] = useState(false);
   const [genBookSheet, setGenBookSheet] = useState(false);
   const [sessionSheet, setSessionSheet] = useState(false);
@@ -313,7 +318,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
             onClick={() => setTab(item.id)}
             className={`min-h-[40px] px-2 rounded-lg text-xs font-medium whitespace-nowrap truncate cursor-pointer transition-colors ${
               tab === item.id
-                ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm'
+                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -335,7 +340,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-              <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500 transition-all" style={{width: `${engGoalPct}%`}} />
+              <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${engGoalPct}%`}} />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {lang === 'uz' ? 'Soʻzlar:' : 'Words:'} {state.englishVocab.length} ·{' '}
@@ -360,7 +365,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                 className={`min-h-[38px] px-4 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${
                   engSub === s.id
                     ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                    : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                    : 'glass-card text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {lang === 'uz' ? s.uz : s.en}
@@ -393,8 +398,8 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                     onClick={() => setDueOnly((d) => !d)}
                     className={`min-h-[38px] px-3 rounded-xl text-xs font-medium border cursor-pointer ${
                       dueOnly
-                        ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                        : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                        ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                        : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {lang === 'uz' ? 'Takrorlash vaqti kelgan' : 'Due for review'}
@@ -468,7 +473,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                                 ),
                               }))
                             }
-                            className="min-h-[32px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-300 cursor-pointer"
+                            className="min-h-[32px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-300 cursor-pointer"
                           >
                             +3 {lang === 'uz' ? 'kun' : 'd'}
                           </button>
@@ -484,7 +489,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                             }
                             className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium cursor-pointer ${
                               v.mastered
-                                ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+                                ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                                 : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'
                             }`}
                           >
@@ -513,7 +518,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               {state.englishGrammar.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {state.englishGrammar.map((g) => (
                     <div key={g.id} className="py-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -537,7 +542,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                               ),
                             }))
                           }
-                          className="min-h-[34px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] cursor-pointer"
+                          className="min-h-[34px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] cursor-pointer"
                         >
                           {g.status === 'mastered' ? '✓' : '→'}
                         </button>
@@ -575,7 +580,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               {state.englishPractice.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {state.englishPractice.map((l) => (
                     <li key={l.id} className="py-3 flex items-start justify-between gap-3">
                       <div>
@@ -612,10 +617,11 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
           <div className="flex items-center gap-1 overflow-x-auto">
             {(
               [
-                {id: 'alphabet', uz: 'Alifbo (28 harf)', en: 'Alphabet'},
+                {id: 'academy', uz: 'Arab akademiyasi (A1–C2)', en: 'Arabic Academy (A1–C2)'},
+                {id: 'alphabet', uz: 'Alifbo (eski)', en: 'Alphabet (classic)'},
                 {id: 'quiz', uz: 'Harf mashqi', en: 'Recognition'},
-                {id: 'vocab', uz: 'Lugʻat', en: 'Vocabulary'},
-                {id: 'history', uz: 'Tarix', en: 'Reading Log'},
+                {id: 'vocab', uz: 'Lugʻat (roʻyxat)', en: 'Vocabulary (list)'},
+                {id: 'history', uz: 'Eski tarix', en: 'Reading Log'},
               ] as const
             ).map((s) => (
               <button
@@ -625,13 +631,15 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                 className={`min-h-[38px] px-4 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${
                   arSub === s.id
                     ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                    : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                    : 'glass-card text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {lang === 'uz' ? s.uz : s.en}
               </button>
             ))}
           </div>
+
+          {arSub === 'academy' && <ArabicAcademyView state={state} onUpdate={onUpdate} />}
 
           {arSub === 'alphabet' && (
             <div className="space-y-4">
@@ -685,7 +693,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                       {label: lang === 'uz' ? 'Oxirida' : 'Final', val: selectedLetter.final},
                     ]
                   ).map((f) => (
-                    <div key={f.label} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0E1116] border border-slate-200 dark:border-[#262C36] text-center">
+                    <div key={f.label} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-center">
                       <p className="font-arabic text-4xl text-slate-900 dark:text-slate-100 leading-none py-2">{f.val}</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{f.label}</p>
                     </div>
@@ -709,8 +717,8 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                           active
                             ? 'bg-slate-900 border-slate-900 text-white dark:bg-slate-100 dark:border-slate-100 dark:text-slate-900'
                             : learned
-                            ? 'bg-[#14532D]/10 border-[#14532D]/30 text-[#14532D] dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
-                            : 'border-slate-200 dark:border-[#262C36] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
+                            ? 'bg-[#159B73]/10 dark:bg-[#36C99A]/10 border-[var(--lg-accent-border)] text-[#159B73] dark:text-[#36C99A] dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
+                            : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                         }`}
                       >
                         <span className="font-arabic text-2xl leading-none">{l.isolated}</span>
@@ -736,7 +744,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                     key={opt.id}
                     type="button"
                     onClick={() => setQuizFeedback(opt.id === quizLetter.id ? 'correct' : 'wrong')}
-                    className="min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#0E1116] hover:bg-slate-50 dark:hover:bg-white/5 text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer"
+                    className="min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#0B0D10] hover:bg-slate-50 dark:hover:bg-white/5 text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer"
                   >
                     {opt.nameUz}
                   </button>
@@ -746,7 +754,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                 <p
                   className={`text-sm font-medium ${
                     quizFeedback === 'correct'
-                      ? 'text-[#14532D] dark:text-emerald-400'
+                      ? 'text-[var(--lg-accent)]'
                       : 'text-red-700 dark:text-red-400'
                   }`}
                 >
@@ -780,7 +788,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               {state.arabicVocab.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {state.arabicVocab.map((v) => (
                     <li key={v.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -823,7 +831,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               {state.arabicLogs.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {state.arabicLogs.map((l) => (
                     <li key={l.id} className="py-3 flex items-start justify-between gap-3">
                       <div>
@@ -850,9 +858,45 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
         </div>
       )}
 
-      {/* GENERAL KNOWLEDGE TAB */}
+      {/* GENERAL KNOWLEDGE / ILM ACADEMY TAB */}
       {tab === 'general' && (
         <div className="space-y-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {(
+              [
+                {id: 'academy', uz: 'ILM Akademiyasi (Kurslar va mashqlar)', en: 'ILM Academy (Courses & Practice)'},
+                {id: 'legacy', uz: 'Mavzular va dars sessiyalari', en: 'Classic Topics & Sessions'},
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setGenSub(s.id)}
+                className={`min-h-[38px] px-4 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${
+                  genSub === s.id
+                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                    : 'glass-card text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                {lang === 'uz' ? s.uz : s.en}
+              </button>
+            ))}
+          </div>
+
+          {genSub === 'academy' && (
+            <IlmAcademyView
+              state={state}
+              onUpdate={onUpdate}
+              onNavigateApp={(sec) => {
+                if (onNavigate) onNavigate(sec);
+                else if (sec === 'englishAcademy') setTab('english');
+                else if (sec === 'arabicAcademy') setTab('arabic');
+              }}
+            />
+          )}
+
+          {genSub === 'legacy' && (
+          <>
           <div className="flex flex-wrap gap-2 justify-end">
             <button type="button" onClick={() => setSessionSheet(true)} className={secondaryBtnCls}>
               <Plus className="w-4 h-4" />
@@ -875,7 +919,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
             {state.generalTopics.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                 {state.generalTopics.map((tp) => (
                   <div key={tp.id} className="py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -896,7 +940,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                             ),
                           }))
                         }
-                        className="min-h-[34px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] cursor-pointer"
+                        className="min-h-[34px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
@@ -930,7 +974,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                 generalBooks.map((b) => {
                   const pct = Math.min(100, Math.round((b.pagesRead / Math.max(1, b.totalPages)) * 100));
                   return (
-                    <div key={b.id} className="p-3 rounded-xl border border-slate-200 dark:border-[#262C36] space-y-2">
+                    <div key={b.id} className="p-3 rounded-xl border border-slate-200 dark:border-white/[0.09] space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{b.title}</p>
@@ -961,7 +1005,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                         </div>
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                        <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
                       </div>
                     </div>
                   );
@@ -976,7 +1020,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               {state.studySessions.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t.noData}</p>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                   {state.studySessions.map((ss) => (
                     <li key={ss.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
                       <div className="min-w-0">
@@ -998,6 +1042,8 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               )}
             </Card>
           </div>
+          </>
+          )}
         </div>
       )}
 

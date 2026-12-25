@@ -40,8 +40,8 @@ export const GeminiStatusBadge: React.FC<Props> = ({
 
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
-      <span className="min-h-[32px] px-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-[#262C36] inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
-        {isOnline ? <Sparkles className="w-3.5 h-3.5 text-[#14532D] dark:text-emerald-400" /> : <WifiOff className="w-3.5 h-3.5 text-amber-600" />}
+      <span className="min-h-[32px] px-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/[0.09] inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+        {isOnline ? <Sparkles className="w-3.5 h-3.5 text-[var(--lg-accent)]" /> : <WifiOff className="w-3.5 h-3.5 text-amber-600" />}
         <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
         <span>{label}</span>
       </span>

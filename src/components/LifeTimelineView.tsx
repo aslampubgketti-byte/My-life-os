@@ -225,7 +225,7 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
       </div>
 
       {syncMsg && (
-        <div className="p-3 rounded-xl bg-[#14532D]/10 dark:bg-emerald-500/15 text-xs text-[#14532D] dark:text-emerald-300">
+        <div className="p-3 rounded-xl bg-[var(--lg-accent-soft)] text-xs text-[var(--lg-accent)]">
           {syncMsg}
         </div>
       )}
@@ -236,7 +236,7 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {selectedYear} {lang === 'uz' ? 'yillik xulosa' : 'Annual Summary'}
           </h2>
-          <select className="h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#262C36] bg-transparent text-xs" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
+          <select className="h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-transparent text-xs" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
@@ -261,7 +261,7 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
           {([['yearly', lang === 'uz' ? 'Yillik' : 'Yearly'], ['monthly', lang === 'uz' ? 'Oylik' : 'Monthly'], ['daily', lang === 'uz' ? 'Kunlik' : 'Daily'], ['category', lang === 'uz' ? 'Tur' : 'Category']] as const).map(([id, lbl]) => (
-            <button key={id} type="button" onClick={() => setViewMode(id)} className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${viewMode === id ? 'bg-white dark:bg-[#161B22] shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}>
+            <button key={id} type="button" onClick={() => setViewMode(id)} className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${viewMode === id ? 'glass-surface shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}>
               {lbl}
             </button>
           ))}
@@ -280,7 +280,7 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
           {grouped.map(([groupKey, items]) => (
             <div key={groupKey} className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 px-1 tabular-nums">{groupKey}</h3>
-              <Card className="divide-y divide-slate-100 dark:divide-[#262C36]">
+              <Card className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                 {items.map((item) => {
                   const cat = TL_CATS.find((c) => c.id === item.category);
                   return (

@@ -165,7 +165,7 @@ export const ReviewView: React.FC<Props> = ({state, onUpdate}) => {
               type="button"
               onClick={() => setPeriodType(p.id)}
               className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-                periodType === p.id ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+                periodType === p.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               {lang === 'uz' ? p.uz : p.en}
@@ -215,7 +215,7 @@ export const ReviewView: React.FC<Props> = ({state, onUpdate}) => {
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {range.key} — {lang === 'uz' ? 'Tahlil hisoboti' : 'Review Report'}
             </h2>
-            {savedNotice && <span className="text-xs font-medium text-[#14532D] dark:text-emerald-400">{savedNotice}</span>}
+            {savedNotice && <span className="text-xs font-medium text-[var(--lg-accent)]">{savedNotice}</span>}
           </div>
           <div><label className={labelCls}>1. {lang === 'uz' ? 'Bu davrda nimalar yaxshi oʻtdi?' : 'What went well this period?'}</label><textarea className={`${inputCls} min-h-[68px]`} value={wentWell} onChange={(e) => setWentWell(e.target.value)} /></div>
           <div><label className={labelCls}>2. {lang === 'uz' ? 'Nimalar bajarilmay qoldi?' : 'What was not completed?'}</label><textarea className={`${inputCls} min-h-[68px]`} value={notCompleted} onChange={(e) => setNotCompleted(e.target.value)} /></div>
@@ -240,7 +240,7 @@ export const ReviewView: React.FC<Props> = ({state, onUpdate}) => {
         {state.weeklyReviews.length === 0 ? (
           <EmptyState title={lang === 'uz' ? 'Saqlangan hisobotlar yoʻq' : 'No saved reports yet'} />
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {state.weeklyReviews.map((r) => (
               <div key={r.id} className="py-3.5 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">

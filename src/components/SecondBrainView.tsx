@@ -234,16 +234,16 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} className="w-4 h-4 accent-[#14532D]" />
+            <input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} className="w-4 h-4 accent-[var(--lg-accent)]" />
             {lang === 'uz' ? 'Faqat takrorlash kerak' : 'Review flagged only'}
           </label>
           <label className="flex items-center gap-1.5">
             <span>{lang === 'uz' ? 'Yaratilgan:' : 'Created ≥'}</span>
-            <input type="date" className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#262C36] bg-transparent" value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
+            <input type="date" className="px-2 py-1 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-transparent" value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
           </label>
           <label className="flex items-center gap-1.5">
             <span>{lang === 'uz' ? 'Yangilangan:' : 'Updated ≥'}</span>
-            <input type="date" className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#262C36] bg-transparent" value={updatedFrom} onChange={(e) => setUpdatedFrom(e.target.value)} />
+            <input type="date" className="px-2 py-1 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-transparent" value={updatedFrom} onChange={(e) => setUpdatedFrom(e.target.value)} />
           </label>
           {(search || catFilter !== 'all' || typeFilter !== 'all' || reviewOnly || createdFrom || updatedFrom) && (
             <button
@@ -256,7 +256,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                 setCreatedFrom('');
                 setUpdatedFrom('');
               }}
-              className="text-[#14532D] dark:text-emerald-400 font-medium cursor-pointer"
+              className="text-[var(--lg-accent)] font-medium cursor-pointer"
             >
               {lang === 'uz' ? 'Filtrlarni tozalash' : 'Clear filters'}
             </button>
@@ -267,7 +267,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Notes list */}
         <Card className="lg:col-span-4 overflow-hidden max-h-[680px] flex flex-col">
-          <div className="px-4 py-3 border-b border-slate-100 dark:border-[#262C36] text-xs font-semibold text-slate-600 dark:text-slate-400 flex justify-between">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-white/[0.09] text-xs font-semibold text-slate-600 dark:text-slate-400 flex justify-between">
             <span>{lang === 'uz' ? 'Qaydlar roʻyxati' : 'Notes'}</span>
             <span className="tabular-nums">{filteredNotes.length}</span>
           </div>
@@ -283,14 +283,14 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
               }
             />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36] overflow-y-auto">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08] overflow-y-auto">
               {filteredNotes.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
                     onClick={() => setSelectedId(n.id)}
                     className={`w-full px-4 py-3 text-left transition-colors cursor-pointer ${
-                      n.id === selectedId ? 'bg-[#14532D]/10 dark:bg-emerald-500/15' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
+                      n.id === selectedId ? 'bg-[var(--lg-accent-soft)]' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
                     }`}
                   >
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
@@ -323,7 +323,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                     type="button"
                     onClick={() => setMode('edit')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                      mode === 'edit' ? 'bg-white dark:bg-[#161B22] shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-500'
+                      mode === 'edit' ? 'glass-surface shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-500'
                     }`}
                   >
                     {lang === 'uz' ? 'Tahrirlash' : 'Edit'}
@@ -332,7 +332,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                     type="button"
                     onClick={() => setMode('preview')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                      mode === 'preview' ? 'bg-white dark:bg-[#161B22] shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-500'
+                      mode === 'preview' ? 'glass-surface shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-500'
                     }`}
                   >
                     {lang === 'uz' ? 'Koʻrish' : 'Preview'}
@@ -354,7 +354,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
               </div>
 
               <input
-                className="w-full text-xl font-bold bg-transparent border-b border-slate-200 dark:border-[#262C36] pb-2 focus:outline-none focus:border-[#14532D] text-slate-900 dark:text-slate-100"
+                className="w-full text-xl font-bold bg-transparent border-b border-slate-200 dark:border-white/[0.09] pb-2 focus:outline-none focus:border-[var(--lg-accent)] text-slate-900 dark:text-slate-100"
                 value={selected.title}
                 onChange={(e) => patchSelected({title: e.target.value})}
                 placeholder={lang === 'uz' ? 'Qayd sarlavhasi...' : 'Note title...'}
@@ -417,7 +417,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                           onClick={btn.fn}
                           title={btn.label}
                           aria-label={btn.label}
-                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#161B22] cursor-pointer"
+                          className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-[var(--lg-text-secondary)] hover:bg-[var(--lg-surface-hover)] cursor-pointer"
                         >
                           <Icon className="w-4 h-4" />
                         </button>
@@ -437,7 +437,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                   />
                 </div>
               ) : (
-                <div className="min-h-[220px] p-4 rounded-xl border border-slate-200 dark:border-[#262C36]">
+                <div className="min-h-[220px] p-4 rounded-xl border border-slate-200 dark:border-white/[0.09]">
                   {selected.content.trim() ? (
                     <SafeRichText content={selected.content} onToggleChecklistLine={toggleChecklistLine} />
                   ) : (
@@ -467,7 +467,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                   ))}
                   <form onSubmit={addTag} className="inline-flex gap-1.5">
                     <input
-                      className="h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#262C36] bg-transparent text-xs"
+                      className="h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-transparent text-xs"
                       value={tagDraft}
                       onChange={(e) => setTagDraft(e.target.value)}
                       placeholder={lang === 'uz' ? 'teg qoʻshish' : 'add tag'}
@@ -478,13 +478,13 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
               </div>
 
               {/* Review flag & reminder */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-[#262C36] flex flex-wrap items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selected.needsReview}
                     onChange={(e) => patchSelected({needsReview: e.target.checked, reviewDate: selected.reviewDate || today})}
-                    className="w-4 h-4 accent-[#14532D]"
+                    className="w-4 h-4 accent-[var(--lg-accent)]"
                   />
                   {lang === 'uz' ? 'Takrorlash uchun belgilash' : 'Mark for knowledge review'}
                 </label>
@@ -492,11 +492,11 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                   <div className="flex items-center gap-2">
                     <input
                       type="date"
-                      className="h-[32px] px-2 rounded-lg border border-slate-200 dark:border-[#262C36] bg-transparent text-xs"
+                      className="h-[32px] px-2 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-transparent text-xs"
                       value={selected.reviewDate ?? today}
                       onChange={(e) => patchSelected({reviewDate: e.target.value})}
                     />
-                    <button type="button" onClick={addReviewReminder} className="h-[32px] px-3 rounded-lg border border-slate-200 dark:border-[#262C36] text-xs inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5">
+                    <button type="button" onClick={addReviewReminder} className="h-[32px] px-3 rounded-lg border border-slate-200 dark:border-white/[0.09] text-xs inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5">
                       <Bell className="w-3.5 h-3.5" />
                       {lang === 'uz' ? 'Eslatma qoʻshish' : 'Add reminder'}
                     </button>
@@ -505,7 +505,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
               </div>
 
               {/* Linked Notes & Backlinks */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {lang === 'uz' ? 'Bogʻlangan qaydlar' : 'Linked notes'} ({selected.linkedNoteIds.length})
@@ -531,7 +531,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
                       return (
                         <div key={lid} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] flex items-start justify-between gap-2 text-xs">
                           <button type="button" onClick={() => setSelectedId(lid)} className="text-left min-w-0 cursor-pointer">
-                            <p className="font-medium text-[#14532D] dark:text-emerald-400 truncate">{target.title}</p>
+                            <p className="font-medium text-[var(--lg-accent)] truncate">{target.title}</p>
                             <p className="text-slate-500 line-clamp-1 mt-0.5">{target.content || target.category}</p>
                           </button>
                           <button type="button" onClick={() => toggleLink(lid)} className="text-slate-400 hover:text-red-600 cursor-pointer">

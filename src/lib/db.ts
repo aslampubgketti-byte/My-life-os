@@ -1,17 +1,25 @@
 import {
+  AiConversation,
+  AIMemoryItem,
   AppDataState,
+  ArabicAcademyState,
   DashboardPreferences,
   DashboardWidgetId,
   DigitalWellbeingState,
   EnglishAcademyState,
+  FitnessModuleState,
   GeminiAIState,
   GeminiMessage,
+  IlmAcademyState,
+  LibraryModuleState,
+  MediaCenterState,
   NotificationCategoryKey,
   NotificationCenterState,
   QazaState,
   SafeModeState,
 } from '../types';
-import {DEFAULT_EXERCISES, DEFAULT_WORSHIP_ITEMS} from '../data/defaults';
+import {DEFAULT_WORSHIP_ITEMS} from '../data/defaults';
+import {ENRICHED_EXERCISE_LIBRARY} from '../data/fitnessLibrary';
 
 const DB_NAME = 'my_life_os_db';
 const DB_VERSION = 5;
@@ -137,14 +145,31 @@ export function createDefaultGeminiAI(): GeminiAIState {
     approvedContextAreas: {
       goals: true,
       tasks: true,
+      habits: true,
       learning: true,
+      arabic: true,
+      ilm: true,
       vocabulary: true,
+      books: true,
       schedule: true,
+      projects: true,
+      statistics: true,
       fitness: false,
+      finance: false,
+      journal: false,
+      qaza: false,
       notes: false,
     },
     messages: [],
+    conversations: [],
+    activeConversationId: null,
+    memories: [],
     usageLog: [],
+    streamEnabled: true,
+    fastMode: true,
+    voiceLang: 'uz-UZ',
+    autoSpeak: false,
+    responseStyle: 'balanced',
   };
 }
 
@@ -176,6 +201,200 @@ export function createDefaultEnglishAcademy(): EnglishAcademyState {
     readingAttempts: [],
     shadowingSessions: [],
     vocabMeta: {},
+  };
+}
+
+export function createDefaultFitnessModule(): FitnessModuleState {
+  return {
+    activeSession: null,
+    restDays: [0], // Sunday default rest day (user can change freely)
+    savedMeals: [],
+    waterEntries: [],
+    recoveryLogs: [],
+    coachMessages: [],
+    settings: {
+      unit: 'kg',
+      defaultRestSec: 60,
+      waterServingPresetsMl: [150, 250, 350, 500],
+      showEstimatedNutrition: true,
+      aiDataPermission: false,
+      workoutRemindersEnabled: true,
+      restRemindersEnabled: false,
+      hydrationRemindersEnabled: false,
+      reviewRemindersEnabled: false,
+      activityRemindersEnabled: false,
+    },
+  };
+}
+
+export function createDefaultArabicAcademy(): ArabicAcademyState {
+  const emptySkill = (level: ArabicAcademyState['currentLevel'] = 'A1') => ({
+    level,
+    sessions: 0,
+    minutes: 0,
+    correct: 0,
+    total: 0,
+    xp: 0,
+  });
+  return {
+    currentLevel: 'A1',
+    placementCompleted: false,
+    currentLessonId: 'rule-fatha',
+    xp: 0,
+    streakDays: 0,
+    totalStudyMin: 0,
+    dailyActivity: {},
+    completedRuleIds: [],
+    completedGrammarIds: [],
+    completedLessonIds: [],
+    completedReadingIds: [],
+    bookmarkedReadingIds: [],
+    completedListeningIds: [],
+    readingHighlights: [],
+    vocabMeta: {},
+    vocabCollections: ['Asosiy lugʻat', 'Sevimlilar'],
+    personalNotes: {},
+    speakingRecords: [],
+    writingSubmissions: [],
+    exerciseAttempts: [],
+    assessmentResults: [],
+    certificates: [],
+    achievements: [],
+    coachMessages: [],
+    aiDataPermission: false,
+    plan: {
+      targetLevel: 'B1',
+      dailyStudyMin: 25,
+      priorities: ['alphabet', 'vocabulary', 'grammar', 'reading'],
+      studyDays: [1, 2, 3, 4, 5, 6],
+      preferredTime: '08:00',
+    },
+    skillStats: {
+      alphabet: emptySkill('A1'),
+      vocabulary: emptySkill('A1'),
+      grammar: emptySkill('A1'),
+      reading: emptySkill('A1'),
+      listening: emptySkill('A1'),
+      speaking: emptySkill('A1'),
+      writing: emptySkill('A1'),
+    },
+  };
+}
+
+export function createDefaultIlmAcademy(): IlmAcademyState {
+  const now = new Date().toISOString();
+  return {
+    courses: [
+      {
+        id: 'ilm-bridge-english',
+        title: 'English Academy (Multilevel A1–C1)',
+        description:
+          'MY LIFE OS ichidagi mavjud Ingliz akademiyasiga bogʻlangan rasmiy yoʻl: Speaking, Listening, Writing, Reading, Vocabulary va Shadowing.',
+        category: 'languages',
+        difficulty: 'intermediate',
+        objectives: [
+          'Multilevel imtihon formatiga tayyorgarlik',
+          '6 ta koʻnikmani alohida kuzatish',
+        ],
+        estimatedMin: 0,
+        status: 'published',
+        enrolled: true,
+        bookmarked: false,
+        isUserCreated: false,
+        sourceNote: 'Linked to MY LIFE OS English Academy (no duplicated content).',
+        linkedAcademy: 'english',
+        modules: [],
+        resources: [],
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'ilm-bridge-arabic',
+        title: 'Arab akademiyasi (MSA / الفصحى A1–C2)',
+        description:
+          'MY LIFE OS ichidagi mavjud Arab akademiyasiga bogʻlangan yoʻl: Alifbo, harakatlar, Nahv/Sarf, lugʻat, mutolaa, tinglash va yozish.',
+        category: 'languages',
+        difficulty: 'beginner',
+        objectives: [
+          'Zamonaviy adabiy arab tilini (الفصحى) bosqichma-bosqich oʻrganish',
+          'Oʻzbekcha izohlar va RTL mashqlar',
+        ],
+        estimatedMin: 0,
+        status: 'published',
+        enrolled: true,
+        bookmarked: false,
+        isUserCreated: false,
+        sourceNote: 'Linked to MY LIFE OS Arabic Academy (no duplicated content).',
+        linkedAcademy: 'arabic',
+        modules: [],
+        resources: [],
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    exercises: [],
+    completedLessonIds: [],
+    exerciseAttempts: [],
+    assessmentResults: [],
+    learningPaths: [
+      {
+        id: 'ilm-path-english',
+        title: 'Ingliz tili yoʻl xaritasi (Multilevel)',
+        description: 'Mavjud English Academy moduli bilan sinxronlangan maxsus til yoʻli.',
+        startLevel: 'beginner',
+        targetLevel: 'upper_intermediate',
+        objectives: ['CEFR A1–C1 bosqichlarini muntazam oʻtish'],
+        orderedCourseIds: ['ilm-bridge-english'],
+        linkedAcademies: ['english'],
+        milestones: [
+          {id: 'ms-en-1', title: 'English Academy placement testini topshirish', linkedAcademy: 'english'},
+        ],
+        isCustom: false,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'ilm-path-arabic',
+        title: 'Arab tili yoʻl xaritasi (الفصحى)',
+        description: 'Mavjud Arabic Academy moduli bilan sinxronlangan maxsus til yoʻli.',
+        startLevel: 'beginner',
+        targetLevel: 'intermediate',
+        objectives: ['Alifbo va harakatlardan Fusha matnlarigacha'],
+        orderedCourseIds: ['ilm-bridge-arabic'],
+        linkedAcademies: ['arabic'],
+        milestones: [
+          {id: 'ms-ar-1', title: '28 arab harfini oʻzlashtirish', linkedAcademy: 'arabic'},
+        ],
+        isCustom: false,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    srsCards: [],
+    lessonNotes: [],
+    bookmarkedResourceIds: [],
+    dailyActivity: {},
+    xp: 0,
+    streakDays: 0,
+    totalStudyMin: 0,
+    achievements: [],
+    coachMessages: [],
+    aiDataPermission: false,
+    reminders: {
+      dailyLearningEnabled: false,
+      dailyLearningTime: '08:00',
+      unfinishedLessonEnabled: false,
+      revisionEnabled: false,
+      revisionTime: '19:00',
+      assessmentEnabled: false,
+      weeklyReviewEnabled: false,
+      weeklyReviewDay: 0,
+    },
+    gamification: {
+      leaderboardOptIn: false,
+      displayName: 'Men',
+      dailyGoalMin: 30,
+    },
   };
 }
 
@@ -214,6 +433,70 @@ export function createDefaultDashboardPrefs(): DashboardPreferences {
   };
 }
 
+export function createDefaultLibraryState(): LibraryModuleState {
+  return {
+    collections: [],
+    bookmarks: [],
+    highlights: [],
+    bookNotes: [],
+    listeningSessions: [],
+    archivedBookHistory: [],
+    readerPrefs: {
+      fontSize: 17,
+      fontFamily: 'serif',
+      lineHeight: 1.75,
+      textAlign: 'left',
+      theme: 'dark',
+      fullscreenDefault: false,
+    },
+    recommendationPrefs: {
+      enabled: true,
+      interests: [],
+    },
+  };
+}
+
+export function createDefaultMediaCenter(): MediaCenterState {
+  return {
+    items: [],
+    playlists: [],
+    history: [],
+    musicQueue: [],
+    musicPrefs: {
+      shuffle: false,
+      repeat: 'off',
+      playbackRate: 1,
+      sleepMin: 0,
+      eqEnabled: false,
+      eqBass: 0,
+      eqMid: 0,
+      eqTreble: 0,
+    },
+    videoPrefs: {
+      playbackRate: 1,
+      subtitleSyncOffsetSec: 0,
+      subtitleEnabled: true,
+    },
+    quranPrefs: {
+      reciter: 'ar.alafasy',
+      translation: 'uz.sodik',
+      showTranslation: true,
+      repeatMode: 'off',
+      rangeFrom: 1,
+      rangeTo: 7,
+      playbackRate: 1,
+      sleepMin: 0,
+      arabicFontSize: 28,
+      lastSurah: 1,
+      lastAyah: 1,
+    },
+    quranBookmarks: [],
+    quranNotes: [],
+    quranMemorization: [],
+    downloadedSurahs: [],
+  };
+}
+
 export function createInitialState(): AppDataState {
   return {
     version: 5,
@@ -236,7 +519,7 @@ export function createInitialState(): AppDataState {
     },
     tasks: [],
     habits: [],
-    exercises: DEFAULT_EXERCISES,
+    exercises: ENRICHED_EXERCISE_LIBRARY,
     workoutPlans: [],
     workoutLogs: [],
     bodyWeights: [],
@@ -291,6 +574,11 @@ export function createInitialState(): AppDataState {
     notificationCenter: createDefaultNotificationCenter(),
     geminiAI: createDefaultGeminiAI(),
     englishAcademy: createDefaultEnglishAcademy(),
+    fitness: createDefaultFitnessModule(),
+    arabicAcademy: createDefaultArabicAcademy(),
+    ilmAcademy: createDefaultIlmAcademy(),
+    library: createDefaultLibraryState(),
+    mediaCenter: createDefaultMediaCenter(),
   };
 }
 
@@ -330,7 +618,30 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
       ...base.settings,
       ...(raw.settings ?? {}),
     },
-    exercises: Array.isArray(raw.exercises) && raw.exercises.length > 0 ? raw.exercises : base.exercises,
+    exercises: (() => {
+      if (!Array.isArray(raw.exercises) || raw.exercises.length === 0) return base.exercises;
+      const libById = new Map(ENRICHED_EXERCISE_LIBRARY.map((item) => [item.id, item]));
+      const merged = raw.exercises.map((ex) => {
+        const ref = libById.get(ex.id);
+        if (!ref) return ex;
+        return {
+          ...ref,
+          ...ex,
+          muscleGroups: ex.muscleGroups && ex.muscleGroups.length > 0 ? ex.muscleGroups : ref.muscleGroups,
+          equipment: ex.equipment ?? ref.equipment,
+          difficulty: ex.difficulty ?? ref.difficulty,
+          instructions: ex.instructions ?? ref.instructions,
+          technique: ex.technique ?? ref.technique,
+          commonMistakes: ex.commonMistakes ?? ref.commonMistakes,
+          safety: ex.safety ?? ref.safety,
+        };
+      });
+      const existingIds = new Set(merged.map((x) => x.id));
+      for (const ref of ENRICHED_EXERCISE_LIBRARY) {
+        if (!existingIds.has(ref.id)) merged.push(ref);
+      }
+      return merged;
+    })(),
     worshipItems: Array.isArray(raw.worshipItems) && raw.worshipItems.length > 0 ? raw.worshipItems : base.worshipItems,
     tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
     habits: Array.isArray(raw.habits) ? raw.habits : [],
@@ -522,6 +833,63 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
           ? Math.round(ga.dailyLimit)
           : def.dailyLimit;
 
+      const rawConvs = Array.isArray(ga.conversations) ? ga.conversations : [];
+      const conversations: AiConversation[] = [];
+      for (const c of rawConvs) {
+        if (!c || typeof c !== 'object') continue;
+        const obj = c as Record<string, unknown>;
+        if (typeof obj.id !== 'string' || !obj.id) continue;
+        const convMsgs = Array.isArray(obj.messages)
+          ? (obj.messages as GeminiMessage[]).filter(
+              (m) => m && typeof m === 'object' && typeof m.id === 'string' && typeof m.text === 'string',
+            )
+          : [];
+        const createdAt = typeof obj.createdAt === 'string' ? obj.createdAt : new Date().toISOString();
+        const updatedAt = typeof obj.updatedAt === 'string' ? obj.updatedAt : createdAt;
+        conversations.push({
+          id: obj.id,
+          title: typeof obj.title === 'string' && obj.title.trim() ? obj.title : 'Suhbat',
+          mode: obj.mode === 'coach' || obj.mode === 'learning' ? obj.mode : 'general',
+          archived: Boolean(obj.archived),
+          createdAt,
+          updatedAt,
+          messages: convMsgs.slice(-120),
+        });
+      }
+
+      // Lossless migration: move legacy flat messages[] into a separate conversation if no conversations exist yet
+      if (conversations.length === 0 && messages.length > 0) {
+        const firstUser = messages.find((m) => m.role === 'user');
+        const legacyTitle = firstUser ? firstUser.text.slice(0, 44).trim() : 'Avvalgi suhbat';
+        conversations.push({
+          id: 'conv_legacy_migrated',
+          title: legacyTitle || 'Avvalgi suhbat',
+          mode: 'coach',
+          archived: false,
+          createdAt: messages[0].createdAt,
+          updatedAt: messages[messages.length - 1].createdAt,
+          messages: messages.slice(-120),
+        });
+      }
+
+      const rawMems = Array.isArray(ga.memories) ? ga.memories : [];
+      const memories: AIMemoryItem[] = rawMems
+        .filter(
+          (m): m is AIMemoryItem =>
+            Boolean(m) &&
+            typeof m === 'object' &&
+            typeof (m as AIMemoryItem).id === 'string' &&
+            typeof (m as AIMemoryItem).content === 'string' &&
+            (m as AIMemoryItem).content.trim().length > 0,
+        )
+        .slice(0, 200);
+
+      const activeId =
+        typeof ga.activeConversationId === 'string' &&
+        conversations.some((c) => c.id === ga.activeConversationId)
+          ? ga.activeConversationId
+          : conversations.find((c) => !c.archived)?.id ?? null;
+
       return {
         enabled: typeof ga.enabled === 'boolean' ? ga.enabled : def.enabled,
         contextSharing,
@@ -533,7 +901,19 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
             : {}) as Partial<GeminiAIState['approvedContextAreas']>),
         },
         messages: messages.slice(-80),
+        conversations,
+        activeConversationId: activeId,
+        memories,
         usageLog: usageLog.slice(0, 200),
+        streamEnabled: typeof ga.streamEnabled === 'boolean' ? ga.streamEnabled : def.streamEnabled,
+        fastMode: typeof ga.fastMode === 'boolean' ? ga.fastMode : def.fastMode,
+        voiceLang:
+          ga.voiceLang === 'en-US' || ga.voiceLang === 'ar-SA' ? ga.voiceLang : 'uz-UZ',
+        autoSpeak: typeof ga.autoSpeak === 'boolean' ? ga.autoSpeak : false,
+        responseStyle:
+          ga.responseStyle === 'concise' || ga.responseStyle === 'detailed'
+            ? ga.responseStyle
+            : 'balanced',
       };
     })(),
     englishAcademy: (() => {
@@ -572,6 +952,218 @@ export function mergeWithDefaults(raw: Partial<AppDataState>): AppDataState {
         readingAttempts: Array.isArray(ea.readingAttempts) ? ea.readingAttempts : [],
         shadowingSessions: Array.isArray(ea.shadowingSessions) ? ea.shadowingSessions : [],
         vocabMeta: ea.vocabMeta && typeof ea.vocabMeta === 'object' ? ea.vocabMeta : {},
+      };
+    })(),
+    fitness: (() => {
+      const def = createDefaultFitnessModule();
+      const ft = raw.fitness;
+      if (!ft || typeof ft !== 'object') return def;
+      const s = ft.settings && typeof ft.settings === 'object' ? ft.settings : def.settings;
+      const presets =
+        Array.isArray(s.waterServingPresetsMl) && s.waterServingPresetsMl.length > 0
+          ? s.waterServingPresetsMl.filter((n) => typeof n === 'number' && n >= 50 && n <= 3000)
+          : def.settings.waterServingPresetsMl;
+      return {
+        activeSession: ft.activeSession && typeof ft.activeSession === 'object' ? ft.activeSession : null,
+        restDays: Array.isArray(ft.restDays)
+          ? ft.restDays.filter((d) => typeof d === 'number' && d >= 0 && d <= 6)
+          : def.restDays,
+        savedMeals: Array.isArray(ft.savedMeals) ? ft.savedMeals : [],
+        waterEntries: Array.isArray(ft.waterEntries) ? ft.waterEntries : [],
+        recoveryLogs: Array.isArray(ft.recoveryLogs) ? ft.recoveryLogs : [],
+        coachMessages: Array.isArray(ft.coachMessages) ? ft.coachMessages : [],
+        settings: {
+          unit: s.unit === 'lb' ? 'lb' : 'kg',
+          defaultRestSec:
+            typeof s.defaultRestSec === 'number' && s.defaultRestSec >= 10 && s.defaultRestSec <= 600
+              ? s.defaultRestSec
+              : def.settings.defaultRestSec,
+          waterServingPresetsMl: presets.length > 0 ? presets : def.settings.waterServingPresetsMl,
+          showEstimatedNutrition:
+            typeof s.showEstimatedNutrition === 'boolean' ? s.showEstimatedNutrition : def.settings.showEstimatedNutrition,
+          aiDataPermission: typeof s.aiDataPermission === 'boolean' ? s.aiDataPermission : def.settings.aiDataPermission,
+          workoutRemindersEnabled:
+            typeof s.workoutRemindersEnabled === 'boolean' ? s.workoutRemindersEnabled : def.settings.workoutRemindersEnabled,
+          restRemindersEnabled:
+            typeof s.restRemindersEnabled === 'boolean' ? s.restRemindersEnabled : def.settings.restRemindersEnabled,
+          hydrationRemindersEnabled:
+            typeof s.hydrationRemindersEnabled === 'boolean' ? s.hydrationRemindersEnabled : def.settings.hydrationRemindersEnabled,
+          reviewRemindersEnabled:
+            typeof s.reviewRemindersEnabled === 'boolean' ? s.reviewRemindersEnabled : def.settings.reviewRemindersEnabled,
+          activityRemindersEnabled:
+            typeof s.activityRemindersEnabled === 'boolean' ? s.activityRemindersEnabled : def.settings.activityRemindersEnabled,
+          updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt : undefined,
+        },
+        syncedAt: typeof ft.syncedAt === 'string' ? ft.syncedAt : undefined,
+      };
+    })(),
+    arabicAcademy: (() => {
+      const def = createDefaultArabicAcademy();
+      const ar = raw.arabicAcademy;
+      if (!ar || typeof ar !== 'object') return def;
+      const validLevels = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+      const safeLv = (v: unknown, fb: ArabicAcademyState['currentLevel']) =>
+        typeof v === 'string' && validLevels.has(v) ? (v as ArabicAcademyState['currentLevel']) : fb;
+      const rawSkills = ar.skillStats && typeof ar.skillStats === 'object' ? ar.skillStats : def.skillStats;
+      return {
+        currentLevel: safeLv(ar.currentLevel, def.currentLevel),
+        placementCompleted: Boolean(ar.placementCompleted),
+        placementScore: typeof ar.placementScore === 'number' ? ar.placementScore : undefined,
+        currentLessonId: typeof ar.currentLessonId === 'string' ? ar.currentLessonId : def.currentLessonId,
+        xp: typeof ar.xp === 'number' ? ar.xp : 0,
+        streakDays: typeof ar.streakDays === 'number' ? ar.streakDays : 0,
+        lastStudyDate: typeof ar.lastStudyDate === 'string' ? ar.lastStudyDate : undefined,
+        totalStudyMin: typeof ar.totalStudyMin === 'number' ? ar.totalStudyMin : 0,
+        dailyActivity: ar.dailyActivity && typeof ar.dailyActivity === 'object' ? ar.dailyActivity : {},
+        completedRuleIds: Array.isArray(ar.completedRuleIds) ? ar.completedRuleIds : [],
+        completedGrammarIds: Array.isArray(ar.completedGrammarIds) ? ar.completedGrammarIds : [],
+        completedLessonIds: Array.isArray(ar.completedLessonIds) ? ar.completedLessonIds : [],
+        completedReadingIds: Array.isArray(ar.completedReadingIds) ? ar.completedReadingIds : [],
+        bookmarkedReadingIds: Array.isArray(ar.bookmarkedReadingIds) ? ar.bookmarkedReadingIds : [],
+        completedListeningIds: Array.isArray(ar.completedListeningIds) ? ar.completedListeningIds : [],
+        readingHighlights: Array.isArray(ar.readingHighlights) ? ar.readingHighlights : [],
+        vocabMeta: ar.vocabMeta && typeof ar.vocabMeta === 'object' ? ar.vocabMeta : {},
+        vocabCollections:
+          Array.isArray(ar.vocabCollections) && ar.vocabCollections.length > 0
+            ? ar.vocabCollections
+            : def.vocabCollections,
+        personalNotes: ar.personalNotes && typeof ar.personalNotes === 'object' ? ar.personalNotes : {},
+        speakingRecords: Array.isArray(ar.speakingRecords) ? ar.speakingRecords : [],
+        writingSubmissions: Array.isArray(ar.writingSubmissions) ? ar.writingSubmissions : [],
+        exerciseAttempts: Array.isArray(ar.exerciseAttempts) ? ar.exerciseAttempts : [],
+        assessmentResults: Array.isArray(ar.assessmentResults) ? ar.assessmentResults : [],
+        certificates: Array.isArray(ar.certificates) ? ar.certificates : [],
+        achievements: Array.isArray(ar.achievements) ? ar.achievements : [],
+        coachMessages: Array.isArray(ar.coachMessages) ? ar.coachMessages : [],
+        aiDataPermission: typeof ar.aiDataPermission === 'boolean' ? ar.aiDataPermission : false,
+        plan: {
+          targetLevel: safeLv(ar.plan?.targetLevel, def.plan.targetLevel),
+          dailyStudyMin:
+            typeof ar.plan?.dailyStudyMin === 'number' && ar.plan.dailyStudyMin >= 5 && ar.plan.dailyStudyMin <= 240
+              ? ar.plan.dailyStudyMin
+              : def.plan.dailyStudyMin,
+          priorities:
+            Array.isArray(ar.plan?.priorities) && ar.plan.priorities.length > 0
+              ? ar.plan.priorities
+              : def.plan.priorities,
+          studyDays:
+            Array.isArray(ar.plan?.studyDays) && ar.plan.studyDays.length > 0
+              ? ar.plan.studyDays
+              : def.plan.studyDays,
+          preferredTime: typeof ar.plan?.preferredTime === 'string' ? ar.plan.preferredTime : def.plan.preferredTime,
+        },
+        skillStats: {
+          alphabet: rawSkills.alphabet ?? def.skillStats.alphabet,
+          vocabulary: rawSkills.vocabulary ?? def.skillStats.vocabulary,
+          grammar: rawSkills.grammar ?? def.skillStats.grammar,
+          reading: rawSkills.reading ?? def.skillStats.reading,
+          listening: rawSkills.listening ?? def.skillStats.listening,
+          speaking: rawSkills.speaking ?? def.skillStats.speaking,
+          writing: rawSkills.writing ?? def.skillStats.writing,
+        },
+        syncedAt: typeof ar.syncedAt === 'string' ? ar.syncedAt : undefined,
+      };
+    })(),
+    ilmAcademy: (() => {
+      const def = createDefaultIlmAcademy();
+      const rawIlm = raw.ilmAcademy;
+      if (!rawIlm || typeof rawIlm !== 'object') return def;
+      const incomingCourses = Array.isArray(rawIlm.courses) ? rawIlm.courses : [];
+      const existingIds = new Set(incomingCourses.map((c) => c.id));
+      const mergedCourses = [...incomingCourses];
+      for (const bridge of def.courses) {
+        if (!existingIds.has(bridge.id)) mergedCourses.unshift(bridge);
+      }
+      const incomingPaths = Array.isArray(rawIlm.learningPaths) ? rawIlm.learningPaths : [];
+      const pathIds = new Set(incomingPaths.map((p) => p.id));
+      const mergedPaths = [...incomingPaths];
+      for (const bp of def.learningPaths) {
+        if (!pathIds.has(bp.id)) mergedPaths.unshift(bp);
+      }
+      return {
+        courses: mergedCourses,
+        exercises: Array.isArray(rawIlm.exercises) ? rawIlm.exercises : [],
+        completedLessonIds: Array.isArray(rawIlm.completedLessonIds) ? rawIlm.completedLessonIds : [],
+        exerciseAttempts: Array.isArray(rawIlm.exerciseAttempts) ? rawIlm.exerciseAttempts : [],
+        assessmentResults: Array.isArray(rawIlm.assessmentResults) ? rawIlm.assessmentResults : [],
+        learningPaths: mergedPaths,
+        srsCards: Array.isArray(rawIlm.srsCards) ? rawIlm.srsCards : [],
+        lessonNotes: Array.isArray(rawIlm.lessonNotes) ? rawIlm.lessonNotes : [],
+        bookmarkedResourceIds: Array.isArray(rawIlm.bookmarkedResourceIds) ? rawIlm.bookmarkedResourceIds : [],
+        dailyActivity: rawIlm.dailyActivity && typeof rawIlm.dailyActivity === 'object' ? rawIlm.dailyActivity : {},
+        xp: typeof rawIlm.xp === 'number' ? rawIlm.xp : 0,
+        streakDays: typeof rawIlm.streakDays === 'number' ? rawIlm.streakDays : 0,
+        lastStudyDate: typeof rawIlm.lastStudyDate === 'string' ? rawIlm.lastStudyDate : undefined,
+        totalStudyMin: typeof rawIlm.totalStudyMin === 'number' ? rawIlm.totalStudyMin : 0,
+        lastCourseId: typeof rawIlm.lastCourseId === 'string' ? rawIlm.lastCourseId : undefined,
+        lastLessonId: typeof rawIlm.lastLessonId === 'string' ? rawIlm.lastLessonId : undefined,
+        achievements: Array.isArray(rawIlm.achievements) ? rawIlm.achievements : [],
+        coachMessages: Array.isArray(rawIlm.coachMessages) ? rawIlm.coachMessages : [],
+        aiDataPermission: typeof rawIlm.aiDataPermission === 'boolean' ? rawIlm.aiDataPermission : false,
+        reminders: {
+          ...def.reminders,
+          ...(rawIlm.reminders && typeof rawIlm.reminders === 'object' ? rawIlm.reminders : {}),
+        },
+        gamification: {
+          ...def.gamification,
+          ...(rawIlm.gamification && typeof rawIlm.gamification === 'object' ? rawIlm.gamification : {}),
+        },
+        syncedAt: typeof rawIlm.syncedAt === 'string' ? rawIlm.syncedAt : undefined,
+      };
+    })(),
+    library: (() => {
+      const def = createDefaultLibraryState();
+      const rawLib = (raw.library ?? {}) as Partial<LibraryModuleState>;
+      return {
+        collections: Array.isArray(rawLib.collections) ? rawLib.collections : [],
+        bookmarks: Array.isArray(rawLib.bookmarks) ? rawLib.bookmarks : [],
+        highlights: Array.isArray(rawLib.highlights) ? rawLib.highlights : [],
+        bookNotes: Array.isArray(rawLib.bookNotes) ? rawLib.bookNotes : [],
+        listeningSessions: Array.isArray(rawLib.listeningSessions) ? rawLib.listeningSessions : [],
+        archivedBookHistory: Array.isArray(rawLib.archivedBookHistory) ? rawLib.archivedBookHistory : [],
+        readerPrefs: {
+          ...def.readerPrefs,
+          ...(rawLib.readerPrefs && typeof rawLib.readerPrefs === 'object' ? rawLib.readerPrefs : {}),
+        },
+        recommendationPrefs: {
+          enabled:
+            typeof rawLib.recommendationPrefs?.enabled === 'boolean'
+              ? rawLib.recommendationPrefs.enabled
+              : true,
+          interests: Array.isArray(rawLib.recommendationPrefs?.interests)
+            ? rawLib.recommendationPrefs.interests
+            : [],
+        },
+        lastReadBookId: typeof rawLib.lastReadBookId === 'string' ? rawLib.lastReadBookId : undefined,
+        lastListenedBookId: typeof rawLib.lastListenedBookId === 'string' ? rawLib.lastListenedBookId : undefined,
+        syncedAt: typeof rawLib.syncedAt === 'string' ? rawLib.syncedAt : undefined,
+      };
+    })(),
+    mediaCenter: (() => {
+      const def = createDefaultMediaCenter();
+      const rawMc = (raw.mediaCenter ?? {}) as Partial<MediaCenterState>;
+      return {
+        items: Array.isArray(rawMc.items) ? rawMc.items : [],
+        playlists: Array.isArray(rawMc.playlists) ? rawMc.playlists : [],
+        history: Array.isArray(rawMc.history) ? rawMc.history.slice(0, 200) : [],
+        musicQueue: Array.isArray(rawMc.musicQueue) ? rawMc.musicQueue : [],
+        musicPrefs: {
+          ...def.musicPrefs,
+          ...(rawMc.musicPrefs && typeof rawMc.musicPrefs === 'object' ? rawMc.musicPrefs : {}),
+        },
+        videoPrefs: {
+          ...def.videoPrefs,
+          ...(rawMc.videoPrefs && typeof rawMc.videoPrefs === 'object' ? rawMc.videoPrefs : {}),
+        },
+        quranPrefs: {
+          ...def.quranPrefs,
+          ...(rawMc.quranPrefs && typeof rawMc.quranPrefs === 'object' ? rawMc.quranPrefs : {}),
+        },
+        quranBookmarks: Array.isArray(rawMc.quranBookmarks) ? rawMc.quranBookmarks : [],
+        quranNotes: Array.isArray(rawMc.quranNotes) ? rawMc.quranNotes : [],
+        quranMemorization: Array.isArray(rawMc.quranMemorization) ? rawMc.quranMemorization : [],
+        downloadedSurahs: Array.isArray(rawMc.downloadedSurahs) ? rawMc.downloadedSurahs : [],
+        syncedAt: typeof rawMc.syncedAt === 'string' ? rawMc.syncedAt : undefined,
       };
     })(),
   };
@@ -690,12 +1282,42 @@ export function mergeBackupStates(current: AppDataState, incoming: AppDataState)
       },
       logs: dedupeById(current.notificationCenter.logs, incoming.notificationCenter.logs),
     },
-    geminiAI: {
-      ...current.geminiAI,
-      ...incoming.geminiAI,
-      messages: dedupeById(current.geminiAI.messages, incoming.geminiAI.messages),
-      usageLog: dedupeById(current.geminiAI.usageLog, incoming.geminiAI.usageLog),
-    },
+    geminiAI: (() => {
+      const convMap = new Map<string, AiConversation>();
+      for (const c of [...current.geminiAI.conversations, ...incoming.geminiAI.conversations]) {
+        const prev = convMap.get(c.id);
+        if (!prev) {
+          convMap.set(c.id, c);
+        } else {
+          convMap.set(c.id, {
+            ...(c.updatedAt >= prev.updatedAt ? c : prev),
+            messages: dedupeById(prev.messages, c.messages).sort((a, b) =>
+              a.createdAt.localeCompare(b.createdAt),
+            ),
+          });
+        }
+      }
+      const conversations = Array.from(convMap.values()).sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt),
+      );
+      return {
+        ...current.geminiAI,
+        ...incoming.geminiAI,
+        approvedContextAreas: {
+          ...current.geminiAI.approvedContextAreas,
+          ...incoming.geminiAI.approvedContextAreas,
+        },
+        messages: dedupeById(current.geminiAI.messages, incoming.geminiAI.messages),
+        conversations,
+        activeConversationId:
+          current.geminiAI.activeConversationId &&
+          conversations.some((c) => c.id === current.geminiAI.activeConversationId)
+            ? current.geminiAI.activeConversationId
+            : conversations[0]?.id ?? null,
+        memories: dedupeById(current.geminiAI.memories, incoming.geminiAI.memories),
+        usageLog: dedupeById(current.geminiAI.usageLog, incoming.geminiAI.usageLog),
+      };
+    })(),
     englishAcademy: {
       ...current.englishAcademy,
       ...incoming.englishAcademy,
@@ -710,6 +1332,123 @@ export function mergeBackupStates(current: AppDataState, incoming: AppDataState)
       readingAttempts: dedupeById(current.englishAcademy.readingAttempts, incoming.englishAcademy.readingAttempts),
       shadowingSessions: dedupeById(current.englishAcademy.shadowingSessions, incoming.englishAcademy.shadowingSessions),
       vocabMeta: {...current.englishAcademy.vocabMeta, ...incoming.englishAcademy.vocabMeta},
+    },
+    fitness: {
+      activeSession: incoming.fitness?.activeSession ?? current.fitness.activeSession,
+      restDays: Array.from(new Set([...current.fitness.restDays, ...(incoming.fitness?.restDays ?? [])])),
+      savedMeals: dedupeById(current.fitness.savedMeals, incoming.fitness?.savedMeals ?? []),
+      waterEntries: dedupeById(current.fitness.waterEntries, incoming.fitness?.waterEntries ?? []),
+      recoveryLogs: dedupeById(current.fitness.recoveryLogs, incoming.fitness?.recoveryLogs ?? []),
+      coachMessages: dedupeById(current.fitness.coachMessages, incoming.fitness?.coachMessages ?? []),
+      settings: {
+        ...current.fitness.settings,
+        ...(incoming.fitness?.settings ?? {}),
+      },
+      syncedAt: incoming.fitness?.syncedAt ?? current.fitness.syncedAt,
+    },
+    arabicAcademy: {
+      ...current.arabicAcademy,
+      ...(incoming.arabicAcademy ?? {}),
+      xp: Math.max(current.arabicAcademy.xp, incoming.arabicAcademy?.xp ?? 0),
+      streakDays: Math.max(current.arabicAcademy.streakDays, incoming.arabicAcademy?.streakDays ?? 0),
+      totalStudyMin: Math.max(current.arabicAcademy.totalStudyMin, incoming.arabicAcademy?.totalStudyMin ?? 0),
+      dailyActivity: {...current.arabicAcademy.dailyActivity, ...(incoming.arabicAcademy?.dailyActivity ?? {})},
+      completedRuleIds: Array.from(new Set([...current.arabicAcademy.completedRuleIds, ...(incoming.arabicAcademy?.completedRuleIds ?? [])])),
+      completedGrammarIds: Array.from(new Set([...current.arabicAcademy.completedGrammarIds, ...(incoming.arabicAcademy?.completedGrammarIds ?? [])])),
+      completedLessonIds: Array.from(new Set([...current.arabicAcademy.completedLessonIds, ...(incoming.arabicAcademy?.completedLessonIds ?? [])])),
+      completedReadingIds: Array.from(new Set([...current.arabicAcademy.completedReadingIds, ...(incoming.arabicAcademy?.completedReadingIds ?? [])])),
+      bookmarkedReadingIds: Array.from(new Set([...current.arabicAcademy.bookmarkedReadingIds, ...(incoming.arabicAcademy?.bookmarkedReadingIds ?? [])])),
+      completedListeningIds: Array.from(new Set([...current.arabicAcademy.completedListeningIds, ...(incoming.arabicAcademy?.completedListeningIds ?? [])])),
+      readingHighlights: dedupeById(current.arabicAcademy.readingHighlights, incoming.arabicAcademy?.readingHighlights ?? []),
+      vocabMeta: {...current.arabicAcademy.vocabMeta, ...(incoming.arabicAcademy?.vocabMeta ?? {})},
+      vocabCollections: Array.from(new Set([...current.arabicAcademy.vocabCollections, ...(incoming.arabicAcademy?.vocabCollections ?? [])])),
+      personalNotes: {...current.arabicAcademy.personalNotes, ...(incoming.arabicAcademy?.personalNotes ?? {})},
+      speakingRecords: dedupeById(current.arabicAcademy.speakingRecords, incoming.arabicAcademy?.speakingRecords ?? []),
+      writingSubmissions: dedupeById(current.arabicAcademy.writingSubmissions, incoming.arabicAcademy?.writingSubmissions ?? []),
+      exerciseAttempts: dedupeById(current.arabicAcademy.exerciseAttempts, incoming.arabicAcademy?.exerciseAttempts ?? []),
+      assessmentResults: dedupeById(current.arabicAcademy.assessmentResults, incoming.arabicAcademy?.assessmentResults ?? []),
+      certificates: dedupeById(current.arabicAcademy.certificates, incoming.arabicAcademy?.certificates ?? []),
+      achievements: Array.from(new Set([...current.arabicAcademy.achievements, ...(incoming.arabicAcademy?.achievements ?? [])])),
+      coachMessages: dedupeById(current.arabicAcademy.coachMessages, incoming.arabicAcademy?.coachMessages ?? []),
+      plan: incoming.arabicAcademy?.plan ?? current.arabicAcademy.plan,
+      skillStats: incoming.arabicAcademy?.skillStats ?? current.arabicAcademy.skillStats,
+      syncedAt: incoming.arabicAcademy?.syncedAt ?? current.arabicAcademy.syncedAt,
+    },
+    ilmAcademy: {
+      ...current.ilmAcademy,
+      ...(incoming.ilmAcademy ?? {}),
+      courses: dedupeById(current.ilmAcademy.courses, incoming.ilmAcademy?.courses ?? []),
+      exercises: dedupeById(current.ilmAcademy.exercises, incoming.ilmAcademy?.exercises ?? []),
+      completedLessonIds: Array.from(
+        new Set([...current.ilmAcademy.completedLessonIds, ...(incoming.ilmAcademy?.completedLessonIds ?? [])]),
+      ),
+      exerciseAttempts: dedupeById(current.ilmAcademy.exerciseAttempts, incoming.ilmAcademy?.exerciseAttempts ?? []),
+      assessmentResults: dedupeById(current.ilmAcademy.assessmentResults, incoming.ilmAcademy?.assessmentResults ?? []),
+      learningPaths: dedupeById(current.ilmAcademy.learningPaths, incoming.ilmAcademy?.learningPaths ?? []),
+      srsCards: dedupeById(current.ilmAcademy.srsCards, incoming.ilmAcademy?.srsCards ?? []),
+      lessonNotes: dedupeById(current.ilmAcademy.lessonNotes, incoming.ilmAcademy?.lessonNotes ?? []),
+      bookmarkedResourceIds: Array.from(
+        new Set([...current.ilmAcademy.bookmarkedResourceIds, ...(incoming.ilmAcademy?.bookmarkedResourceIds ?? [])]),
+      ),
+      dailyActivity: {...current.ilmAcademy.dailyActivity, ...(incoming.ilmAcademy?.dailyActivity ?? {})},
+      xp: Math.max(current.ilmAcademy.xp, incoming.ilmAcademy?.xp ?? 0),
+      streakDays: Math.max(current.ilmAcademy.streakDays, incoming.ilmAcademy?.streakDays ?? 0),
+      totalStudyMin: Math.max(current.ilmAcademy.totalStudyMin, incoming.ilmAcademy?.totalStudyMin ?? 0),
+      achievements: Array.from(
+        new Set([...current.ilmAcademy.achievements, ...(incoming.ilmAcademy?.achievements ?? [])]),
+      ),
+      coachMessages: dedupeById(current.ilmAcademy.coachMessages, incoming.ilmAcademy?.coachMessages ?? []),
+      reminders: {
+        ...current.ilmAcademy.reminders,
+        ...(incoming.ilmAcademy?.reminders ?? {}),
+      },
+      gamification: {
+        ...current.ilmAcademy.gamification,
+        ...(incoming.ilmAcademy?.gamification ?? {}),
+      },
+      syncedAt: incoming.ilmAcademy?.syncedAt ?? current.ilmAcademy.syncedAt,
+    },
+    library: {
+      ...current.library,
+      ...(incoming.library ?? {}),
+      collections: dedupeById(current.library.collections, incoming.library?.collections ?? []),
+      bookmarks: dedupeById(current.library.bookmarks, incoming.library?.bookmarks ?? []),
+      highlights: dedupeById(current.library.highlights, incoming.library?.highlights ?? []),
+      bookNotes: dedupeById(current.library.bookNotes, incoming.library?.bookNotes ?? []),
+      listeningSessions: dedupeById(current.library.listeningSessions, incoming.library?.listeningSessions ?? []),
+      archivedBookHistory: (() => {
+        const map = new Map(current.library.archivedBookHistory.map((h) => [h.bookId, h]));
+        for (const h of incoming.library?.archivedBookHistory ?? []) map.set(h.bookId, h);
+        return Array.from(map.values());
+      })(),
+      readerPrefs: incoming.library?.readerPrefs ?? current.library.readerPrefs,
+      recommendationPrefs: incoming.library?.recommendationPrefs ?? current.library.recommendationPrefs,
+      syncedAt: incoming.library?.syncedAt ?? current.library.syncedAt,
+    },
+    mediaCenter: {
+      ...current.mediaCenter,
+      ...(incoming.mediaCenter ?? {}),
+      items: dedupeById(current.mediaCenter.items, incoming.mediaCenter?.items ?? []),
+      playlists: dedupeById(current.mediaCenter.playlists, incoming.mediaCenter?.playlists ?? []),
+      history: dedupeById(current.mediaCenter.history, incoming.mediaCenter?.history ?? [])
+        .sort((a, b) => b.playedAt.localeCompare(a.playedAt))
+        .slice(0, 200),
+      quranBookmarks: dedupeById(current.mediaCenter.quranBookmarks, incoming.mediaCenter?.quranBookmarks ?? []),
+      quranNotes: dedupeById(current.mediaCenter.quranNotes, incoming.mediaCenter?.quranNotes ?? []),
+      quranMemorization: dedupeById(current.mediaCenter.quranMemorization, incoming.mediaCenter?.quranMemorization ?? []),
+      downloadedSurahs: (() => {
+        const map = new Map(
+          current.mediaCenter.downloadedSurahs.map((d) => [`${d.reciter}:${d.surahNumber}`, d]),
+        );
+        for (const d of incoming.mediaCenter?.downloadedSurahs ?? []) {
+          map.set(`${d.reciter}:${d.surahNumber}`, d);
+        }
+        return Array.from(map.values());
+      })(),
+      musicPrefs: incoming.mediaCenter?.musicPrefs ?? current.mediaCenter.musicPrefs,
+      videoPrefs: incoming.mediaCenter?.videoPrefs ?? current.mediaCenter.videoPrefs,
+      quranPrefs: incoming.mediaCenter?.quranPrefs ?? current.mediaCenter.quranPrefs,
+      syncedAt: incoming.mediaCenter?.syncedAt ?? current.mediaCenter.syncedAt,
     },
   };
 }

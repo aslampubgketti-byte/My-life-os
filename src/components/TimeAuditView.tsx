@@ -279,7 +279,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
           {([['daily', lang === 'uz' ? 'Kunlik' : 'Daily'], ['weekly', lang === 'uz' ? 'Haftalik' : 'Weekly'], ['monthly', lang === 'uz' ? 'Oylik' : 'Monthly']] as const).map(([id, lbl]) => (
-            <button key={id} type="button" onClick={() => setScope(id)} className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${scope === id ? 'bg-white dark:bg-[#161B22] shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400'}`}>
+            <button key={id} type="button" onClick={() => setScope(id)} className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${scope === id ? 'glass-surface shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400'}`}>
               {lbl}
             </button>
           ))}
@@ -299,7 +299,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
               <p className="text-2xl font-bold tabular-nums text-slate-400 mt-0.5">{(report.untrackedMin / 60).toFixed(1)} {t.hoursShort}</p>
             </div>
           </div>
-          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
             {report.catList.length === 0 ? (
               <p className="text-xs text-slate-400">{t.noData}</p>
             ) : (
@@ -310,7 +310,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
                     <span className="font-semibold">{(c.mins / 60).toFixed(1)} {t.hoursShort} ({c.pct}%)</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
+                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
                   </div>
                 </div>
               ))
@@ -330,7 +330,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
           {scopedRecords.length === 0 ? (
             <EmptyState title={t.noData} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36] max-h-[360px] overflow-y-auto">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08] max-h-[360px] overflow-y-auto">
               {scopedRecords.map((r) => (
                 <li key={r.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">

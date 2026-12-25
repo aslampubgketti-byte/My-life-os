@@ -195,7 +195,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
   return (
     <div className="space-y-5">
       {/* Honest Scope & Source Integrity Note */}
-      <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-[#262C36] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+      <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.09] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         {lang === 'uz'
           ? 'Bu boʻlim shaxsiy ilm va tafakkur kundaligi sifatida yaratilgan — fatvo beruvchi tizim emas. Ilova oyat, hadis yoki ulamolar soʻzlarini toʻqib chiqarmaydi. Manba raqami va sahihligini ishonchli kitoblar va ustozlar orqali tekshiring; fiqhiy masalalarda Hanafiy mazhabi va ulamolar oʻrtasidagi ixtiloflar hurmat qilinadi.'
           : 'This module is a personal study journal, not a ruling (fatwa) tool. The app never fabricates verses, hadith, or scholarly quotes. Record authentic references and verify rulings with trusted scholars (respecting Hanafi fiqh and differing scholarly views).'}
@@ -220,14 +220,14 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
             return (
               <div
                 key={w.id}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-[#262C36]"
+                className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-white/[0.09]"
               >
                 <button
                   type="button"
                   onClick={() => toggleWorship(w.id)}
                   className={`min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     done
-                      ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
+                      ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
                       : 'border-slate-300 dark:border-slate-600'
                   }`}
                 >
@@ -312,7 +312,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
             }
           />
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <div className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {filteredNotes.map((n) => (
               <div key={n.id} className="py-4 space-y-1.5">
                 <div className="flex items-start justify-between gap-3">
@@ -376,7 +376,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
             {islamicBooks.map((b) => {
               const pct = Math.min(100, Math.round((b.pagesRead / Math.max(1, b.totalPages)) * 100));
               return (
-                <div key={b.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-[#262C36] space-y-2">
+                <div key={b.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{b.title}</p>
@@ -402,7 +402,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                     </div>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
                   </div>
                 </div>
               );

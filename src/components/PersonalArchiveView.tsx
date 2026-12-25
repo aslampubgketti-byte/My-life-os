@@ -229,7 +229,7 @@ export const PersonalArchiveView: React.FC<Props> = ({state, onUpdate}) => {
         </Card>
       </div>
 
-      <div className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-[#262C36] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+      <div className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.09] text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         {lang === 'uz'
           ? 'Saqlash tartibi: 15 MB gacha boʻlgan fayllar qurilmangizdagi ilova ichki IndexedDB xotirasida saqlanadi. JSON zaxira nusxasi fayllarning nomi, papkasi va teglarini (meta-maʼlumotlarini) saqlaydi; katta binar fayllarni alohida telefon xotirasida zaxiralang.'
           : 'Storage note: Files up to 15 MB are stored inside local IndexedDB app storage. JSON backups preserve file metadata (names, folders, descriptions, tags), not large binary file blobs.'}
@@ -261,7 +261,7 @@ export const PersonalArchiveView: React.FC<Props> = ({state, onUpdate}) => {
             description={lang === 'uz' ? 'Sertifikat, hujjat, rasm yoki oʻquv materiallarini saqlang.' : 'Store certificates, documents, images, or study materials.'}
           />
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {filtered.map((f) => {
               const cat = ARCHIVE_CATS.find((c) => c.id === f.category);
               return (
@@ -280,7 +280,7 @@ export const PersonalArchiveView: React.FC<Props> = ({state, onUpdate}) => {
                     </div>
                   </div>
                   <div className="flex items-center shrink-0">
-                    <button type="button" onClick={() => void openPreview(f)} className="p-2 text-slate-500 hover:text-[#14532D] cursor-pointer" aria-label="Preview"><Eye className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => void openPreview(f)} className="p-2 text-slate-500 hover:text-[#159B73] dark:text-[#36C99A] cursor-pointer" aria-label="Preview"><Eye className="w-4 h-4" /></button>
                     <button type="button" onClick={() => openEdit(f)} className="p-2 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label={t.edit}><Pencil className="w-4 h-4" /></button>
                     <button type="button" onClick={() => setDeleteId(f.id)} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer" aria-label={t.delete}><Trash2 className="w-4 h-4" /></button>
                   </div>

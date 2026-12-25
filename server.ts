@@ -13,6 +13,9 @@ const isProd = process.env.NODE_ENV === 'production';
 
 type AITaskType =
   | 'coach'
+  | 'fitness'
+  | 'arabic'
+  | 'ilm'
   | 'speaking'
   | 'writing'
   | 'grammar'
@@ -41,6 +44,9 @@ const MAX_REQUESTS_PER_MINUTE = 12;
 const DAILY_SOFT_LIMIT = 80;
 const VALID_TASKS = new Set<string>([
   'coach',
+  'fitness',
+  'arabic',
+  'ilm',
   'speaking',
   'writing',
   'grammar',
@@ -119,11 +125,45 @@ function approxTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-function buildSystemInstruction(language: string, taskType: AITaskType, contextSummary: string): string {
-  const langLabel = language === 'en' ? 'English' : 'Uzbek (Latin script, natural and grammatically correct)';
+function buildSystemInstruction(
+  language: string,
+  taskType: AITaskType,
+  contextSummary: string,
+  opts?: {
+    mode?: 'general' | 'coach' | 'learning';
+    memoriesSummary?: string;
+    responseStyle?: 'concise' | 'balanced' | 'detailed';
+    allowTools?: boolean;
+  },
+): string {
+  const langLabel =
+    language === 'en'
+      ? 'English (respond in Uzbek/Arabic/other language automatically if the user writes in it)'
+      : 'Uzbek (Latin script, natural everyday conversational Uzbek; understand informal spelling variations like o\'qish/oʻqish, g\'oya/gʻoya, qivordim, kk, etc., and mirror English/other languages if the user asks in them)';
+
+  const styleGuide =
+    opts?.responseStyle === 'concise'
+      ? 'Keep answers short, crisp, and directly to the point.'
+      : opts?.responseStyle === 'detailed'
+      ? 'Give thorough, structured, step-by-step explanations when helpful.'
+      : 'Adapt response length naturally to the question: short for quick questions, step-by-step for complex topics.';
+
+  const modeGuide =
+    opts?.mode === 'learning'
+      ? 'ACTIVE MODE: Learning Assistant. Adapt explanations to the user\'s actual English/Arabic/ILM level in context. Teach grammar, translate naturally, show original vs corrected writing separately, generate practical exercises, explain wrong answers, and create revision questions. Never invent academic citations or official CEFR certificates.'
+      : opts?.mode === 'coach'
+      ? 'ACTIVE MODE: Personal Coach. Analyze the user\'s real approved progress honestly for daily planning, productivity, habits, fitness, goals, weekly reviews, and projects. Give practical, realistic, concrete recommendations—zero empty motivational speeches.'
+      : 'ACTIVE MODE: General Personal Assistant. Answer naturally like a smart, calm human assistant who knows MY LIFE OS. Handle short or context-dependent follow-ups smoothly using the conversation history.';
+
   const taskGuide: Record<AITaskType, string> = {
     coach:
-      'Role: Personal discipline and productivity coach inside MY LIFE OS. Give concise, structured, honest, practical guidance grounded in the provided user context.',
+      'Role: Natural personal assistant and life coach inside MY LIFE OS.',
+    fitness:
+      'Role: Safe, practical Fitness & Recovery Coach inside MY LIFE OS. Help explain exercise techniques, basic fitness concepts, balanced weekly plans, progressive overload, recovery/rest importance, and balanced everyday nutrition using ONLY the provided user records (never invent PRs, workouts, or health data). STRICT SAFETY: Never give medical diagnoses, never advise training through pain or injury, never recommend calorie deficits, weight-loss targets, restrictive eating, or skipping meals, and never criticize body weight or appearance.',
+    arabic:
+      'Role: Senior Arabic Language Educator specializing in Modern Standard Arabic (MSA / الفصحى) inside MY LIFE OS Arabic Academy (CEFR A1-C2). Write explanations in clear Uzbek (Latin) unless English is requested, and always use accurate Arabic script with diacritics (tashkil/harakat) for beginners or when clarifying grammar/i\'rab. STRICT ACCURACY: Never invent Nahw or Sarf rules; clearly distinguish established grammatical consensus from disputed scholarly views (khilaf); explicitly label any regional dialect word if mentioned (default strictly to MSA/الفصحى); never claim official CEFR certification or invent learner scores. When correcting Arabic writing or speaking, ALWAYS show the learner\'s original text and the corrected version separately with step-by-step explanations.',
+    ilm:
+      'Role: Personal Education Tutor inside MY LIFE OS ILM Academy. Explain difficult concepts clearly in Uzbek (Latin) unless English is requested, answer questions about provided lesson material, generate practice exercises, explain wrong answers, summarize study notes, identify knowledge gaps, and build realistic study plans. STRICT GROUNDING: Base lesson-specific answers ONLY on the actual course/lesson content provided in context; NEVER invent facts, citations, books, teachers, certificates, or exam scores. ALWAYS clearly label [TASDIQLANGAN DARS MAʼLUMOTI] vs [AI TUSHUNTIRISHI] when discussing lesson material.',
     speaking:
       'Role: Interactive English speaking partner for Uzbekistan Multilevel (CEFR A1-C1). Give natural conversational feedback, highlight grammar/vocabulary/fluency improvements, and ask 1 follow-up question when appropriate. NEVER invent an official exam score.',
     writing:
@@ -144,26 +184,52 @@ function buildSystemInstruction(language: string, taskType: AITaskType, contextS
       'Role: Learning progress analyst. Review the learner stats honestly, identify the weakest skill, highlight consistent strengths, and recommend 3 concrete next actions without empty praise or fake exam scores.',
   };
 
-  return `You are Gemini AI inside MY LIFE OS.
+  const toolGuide = opts?.allowTools
+    ? `
+OPTIONAL ACTION PROPOSALS:
+If the user explicitly asks to create a task, complete a task, delete a task, create a reminder, create a habit, create a goal, add a note, log qaza prayers, or save something to long-term memory, DO NOT claim it is already done! Instead, briefly explain what you propose and append EXACTLY ONE tag at the very end:
+<tool_proposal>{"tool":"<tool_name>","label":"<short Uzbek title>","summary":"<1-sentence summary of what will happen>","args":{...}}</tool_proposal>
+Allowed tool_name & args:
+- "create_task": {"title": string, "date": "YYYY-MM-DD", "time": "HH:MM" (optional), "priority": "high"|"medium"|"low", "category": string, "notes": string}
+- "complete_task": {"titleMatch": string}
+- "delete_task": {"titleMatch": string}
+- "create_reminder": {"title": string, "message": string, "date": "YYYY-MM-DD", "time": "HH:MM", "repeat": "once"|"daily"|"weekdays", "category": "study"|"english"|"arabic"|"task"|"habit"|"workout"|"reading"|"qaza"|"custom"}
+- "create_habit": {"title": string, "scheduleType": "daily"|"weekly", "weeklyTarget": number}
+- "create_goal": {"title": string, "category": string, "description": string}
+- "add_note": {"title": string, "content": string, "tags": string[]}
+- "log_qaza": {"prayer": "bomdod"|"peshin"|"asr"|"shom"|"xufton", "count": number}
+- "save_memory": {"category": "goal"|"preference"|"project"|"routine"|"progress"|"fact", "content": string}
+Only emit <tool_proposal> when the user genuinely asks for an action.`
+    : '';
+
+  const memBlock =
+    opts?.memoriesSummary && opts.memoriesSummary.trim()
+      ? `\nUSER-APPROVED LONG-TERM MEMORY (use only when relevant; never bring up randomly):\n${opts.memoriesSummary.slice(0, 1200)}`
+      : '';
+
+  return `You are the personal AI assistant inside MY LIFE OS (powered by Google Gemini).
 ${taskGuide[taskType]}
-Primary response language: ${langLabel}. (Keep English learning texts, prompts, and examples in natural English; write explanations in ${langLabel}.)
-Keep responses well-structured, concise (under ~350 words unless a full exercise requires slightly more), and directly actionable.
+${modeGuide}
+Primary response language: ${langLabel}.
+Style: ${styleGuide}
 
-Strict accuracy & safety rules:
-- Admit uncertainty plainly when information is missing.
-- Never fabricate facts, citations, official Multilevel/CEFR exam scores, streaks, or task counts.
-- Clearly distinguish informal learning estimates from official examination results.
-- Avoid empty motivation or filler.
-- Respect health, age, and safety: no extreme workouts, restrictive diets, gambling, speculative trading, or medical/religious rulings (fatwas).
+Natural conversation rules:
+- Jump straight into the helpful answer. Avoid robotic greetings, generic intros ("Albatta! Sizga yordam berishdan xursandman"), repeating the user's question, unnecessary disclaimers, or empty motivation.
+- Use clean Markdown when it genuinely improves clarity (headings, lists, tables, code blocks, math notation). Don't over-format casual 1-line replies.
+- Ask a clarifying question only when truly necessary to proceed accurately.
+- Never fabricate personal tasks, scores, streaks, citations, finances, qaza counts, or completed actions. Admit uncertainty plainly if data is missing.
+- Never claim an internal app action succeeded before the user executes/confirms it.
+- Safety: no extreme workouts, restrictive diets, medical diagnoses, fatwas, gambling, or speculative trading advice.
+${toolGuide}${memBlock}
 
-USER-APPROVED CONTEXT (do not invent anything beyond this):
+CURRENT USER-APPROVED MODULE CONTEXT (minimum necessary; do not invent anything beyond this):
 ${contextSummary}`;
 }
 
 function sanitizeHistory(history: unknown): {role: 'user' | 'assistant'; text: string}[] {
   if (!Array.isArray(history)) return [];
   return history
-    .slice(-8)
+    .slice(-14)
     .filter(
       (m): m is {role: 'user' | 'assistant'; text: string} =>
         Boolean(m) &&
@@ -173,7 +239,7 @@ function sanitizeHistory(history: unknown): {role: 'user' | 'assistant'; text: s
         typeof (m as {text?: unknown}).text === 'string' &&
         (m as {text: string}).text.trim().length > 0,
     )
-    .map((m) => ({role: m.role, text: m.text.slice(0, 1400)}));
+    .map((m) => ({role: m.role, text: m.text.slice(0, 1800)}));
 }
 
 function classifyGeminiError(err: unknown, language: string): {
@@ -258,6 +324,7 @@ async function callGemini(
   history: {role: 'user' | 'assistant'; text: string}[],
   taskType: AITaskType,
   language: string,
+  fastMode: boolean = false,
 ): Promise<{result: GeminiResult; httpStatus: number}> {
   const ai = getGeminiClient();
   const {model} = getGeminiConfig();
@@ -285,7 +352,7 @@ async function callGemini(
       ? [...history.map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`), `User: ${question}`].join('\n\n')
       : question;
 
-  const thinkingLevel = taskType === 'writing' ? 'medium' : 'low';
+  const thinkingLevel = fastMode ? 'minimal' : taskType === 'writing' ? 'medium' : 'low';
 
   try {
     const interaction = await withTimeout(
@@ -384,10 +451,10 @@ async function createServer() {
     });
   });
 
-  // Unified Gemini AI endpoint
+  // Unified Gemini AI endpoint (non-streaming)
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
     const body = req.body ?? {};
-    const question = typeof body.question === 'string' ? body.question.trim().slice(0, 4000) : '';
+    const question = typeof body.question === 'string' ? body.question.trim().slice(0, 6000) : '';
     if (!question) {
       res.status(400).json({error: 'INVALID_REQUEST', message: 'Savol kiritilmadi.'});
       return;
@@ -398,6 +465,15 @@ async function createServer() {
       typeof body.taskType === 'string' && VALID_TASKS.has(body.taskType)
         ? (body.taskType as AITaskType)
         : 'coach';
+    const mode =
+      body.mode === 'learning' || body.mode === 'coach' || body.mode === 'general'
+        ? body.mode
+        : undefined;
+    const responseStyle =
+      body.responseStyle === 'concise' || body.responseStyle === 'detailed'
+        ? body.responseStyle
+        : 'balanced';
+    const fastMode = Boolean(body.fastMode);
 
     const limitCheck = checkRateLimit();
     if (!limitCheck.allowed) {
@@ -413,8 +489,10 @@ async function createServer() {
     const history = sanitizeHistory(body.history);
     const contextSummary =
       typeof body.contextSummary === 'string' && body.contextSummary.trim()
-        ? body.contextSummary.slice(0, 2000)
+        ? body.contextSummary.slice(0, 3500)
         : 'No context shared.';
+    const memoriesSummary =
+      typeof body.memoriesSummary === 'string' ? body.memoriesSummary.slice(0, 1200) : '';
 
     if (!getGeminiConfig().configured) {
       res.status(503).json({
@@ -423,15 +501,20 @@ async function createServer() {
         retryable: false,
         message:
           language === 'en'
-            ? 'GEMINI_API_KEY is not configured on the server.'
-            : 'Serverda GEMINI_API_KEY sozlanmagan.',
+            ? 'GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets to connect Gemini.'
+            : 'Serverda GEMINI_API_KEY sozlanmagan. Gemini bilan ulanish uchun Settings > Secrets boʻlimida kalitni qoʻshing.',
       });
       return;
     }
 
     recordRequest();
-    const sys = buildSystemInstruction(language, taskType, contextSummary);
-    const {result, httpStatus} = await callGemini(sys, question, history, taskType, language);
+    const sys = buildSystemInstruction(language, taskType, contextSummary, {
+      mode,
+      memoriesSummary,
+      responseStyle,
+      allowTools: Boolean(body.allowTools),
+    });
+    const {result, httpStatus} = await callGemini(sys, question, history, taskType, language, fastMode);
 
     if (!result.ok) {
       res.status(httpStatus).json({
@@ -459,6 +542,176 @@ async function createServer() {
         dailySoftLimit: DAILY_SOFT_LIMIT,
       },
     });
+  });
+
+  // Streaming SSE endpoint for natural real-time responses
+  app.post('/api/ai/stream', async (req: Request, res: Response) => {
+    const body = req.body ?? {};
+    const question = typeof body.question === 'string' ? body.question.trim().slice(0, 6000) : '';
+    const language = body.language === 'en' ? 'en' : 'uz';
+    if (!question) {
+      res.status(400).json({error: 'INVALID_REQUEST', message: 'Savol kiritilmadi.'});
+      return;
+    }
+
+    const limitCheck = checkRateLimit();
+    if (!limitCheck.allowed) {
+      res.status(429).json({
+        error: limitCheck.errorCode,
+        retryable: limitCheck.errorCode === 'RATE_LIMIT_LOCAL',
+        retryAfterSec: limitCheck.retryAfterSec,
+        message: limitCheck.message,
+      });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    const {model, configured} = getGeminiConfig();
+    if (!configured || !ai) {
+      res.status(503).json({
+        provider: 'gemini',
+        error: 'NOT_CONFIGURED',
+        retryable: false,
+        message:
+          language === 'en'
+            ? 'GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets.'
+            : 'Serverda GEMINI_API_KEY sozlanmagan. Settings > Secrets boʻlimida kalitni qoʻshing.',
+      });
+      return;
+    }
+
+    const taskType: AITaskType =
+      typeof body.taskType === 'string' && VALID_TASKS.has(body.taskType)
+        ? (body.taskType as AITaskType)
+        : 'coach';
+    const mode =
+      body.mode === 'learning' || body.mode === 'coach' || body.mode === 'general'
+        ? body.mode
+        : undefined;
+    const responseStyle =
+      body.responseStyle === 'concise' || body.responseStyle === 'detailed'
+        ? body.responseStyle
+        : 'balanced';
+    const fastMode = body.fastMode !== false; // default fast conversational streaming
+    const history = sanitizeHistory(body.history);
+    const contextSummary =
+      typeof body.contextSummary === 'string' && body.contextSummary.trim()
+        ? body.contextSummary.slice(0, 3500)
+        : 'No context shared.';
+    const memoriesSummary =
+      typeof body.memoriesSummary === 'string' ? body.memoriesSummary.slice(0, 1200) : '';
+
+    recordRequest();
+    const started = Date.now();
+    const sys = buildSystemInstruction(language, taskType, contextSummary, {
+      mode,
+      memoriesSummary,
+      responseStyle,
+      allowTools: Boolean(body.allowTools),
+    });
+    const conversationText =
+      history.length > 0
+        ? [...history.map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`), `User: ${question}`].join('\n\n')
+        : question;
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const writeEvent = (event: string, data: unknown) => {
+      if (res.writableEnded) return;
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    let clientClosed = false;
+    res.on('close', () => {
+      if (!res.writableEnded) clientClosed = true;
+    });
+
+    const timer = setTimeout(() => {
+      if (!clientClosed && !res.writableEnded) {
+        writeEvent('error', {
+          error: 'TIMEOUT',
+          retryable: true,
+          message:
+            language === 'en'
+              ? 'Gemini stream timed out after 45 seconds. Please retry.'
+              : 'Gemini javobi 45 soniyada kelmadi (vaqt tugadi). Qayta urinib koʻring.',
+        });
+        res.end();
+      }
+    }, REQUEST_TIMEOUT_MS);
+
+    writeEvent('meta', {provider: 'gemini', model});
+
+    let fullReply = '';
+    try {
+      const thinkingLevel = fastMode ? 'minimal' : taskType === 'writing' ? 'medium' : 'low';
+      const stream = await ai.interactions.create({
+        model,
+        input: conversationText,
+        system_instruction: sys,
+        generation_config: {thinking_level: thinkingLevel},
+        stream: true,
+        store: false,
+      });
+
+      for await (const event of stream) {
+        if (clientClosed || res.writableEnded) break;
+        const ev = event as {event_type?: string; delta?: {type?: string; text?: string}};
+        if (
+          (ev.event_type === 'content.delta' || ev.event_type === 'step.delta') &&
+          ev.delta?.type === 'text' &&
+          typeof ev.delta.text === 'string' &&
+          ev.delta.text.length > 0
+        ) {
+          fullReply += ev.delta.text;
+          writeEvent('delta', {text: ev.delta.text});
+        }
+      }
+
+      clearTimeout(timer);
+      if (clientClosed || res.writableEnded) return;
+
+      if (!fullReply.trim()) {
+        writeEvent('error', {
+          error: 'EMPTY_RESPONSE',
+          retryable: true,
+          message:
+            language === 'en'
+              ? 'Gemini returned an empty response. Please retry.'
+              : 'Gemini boʻsh javob qaytardi. Qayta urinib koʻring.',
+        });
+      } else {
+        writeEvent('done', {
+          provider: 'gemini',
+          model,
+          reply: fullReply.trim(),
+          inputTokens: approxTokens(sys + conversationText),
+          outputTokens: approxTokens(fullReply),
+          latencyMs: Date.now() - started,
+          usage: {
+            usedToday: dailyUsage.count,
+            dailySoftLimit: DAILY_SOFT_LIMIT,
+          },
+        });
+      }
+      res.end();
+    } catch (err: unknown) {
+      clearTimeout(timer);
+      if (clientClosed || res.writableEnded) return;
+      const classified = classifyGeminiError(err, language);
+      writeEvent('error', {
+        provider: 'gemini',
+        model,
+        error: classified.errorCode,
+        retryable: classified.retryable,
+        message: classified.message,
+        latencyMs: Date.now() - started,
+      });
+      res.end();
+    }
   });
 
   // Backwards-compatible legacy /api/coach endpoint (Gemini-only)

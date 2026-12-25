@@ -196,7 +196,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
             onClick={() => setViewMode('week')}
             className={`min-h-[36px] px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               viewMode === 'week'
-                ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm'
+                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -207,7 +207,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
             onClick={() => setViewMode('month')}
             className={`min-h-[36px] px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               viewMode === 'month'
-                ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm'
+                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -325,12 +325,12 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
                         onClick={() => toggleDate(habit.id, iso)}
                         className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-1 border transition-colors cursor-pointer ${
                           done
-                            ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
+                            ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
                             : isToday
                             ? 'bg-slate-50 dark:bg-white/5 border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-200'
                             : scheduled
-                            ? 'bg-white dark:bg-[#0E1116] border-slate-200 dark:border-[#262C36] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                            : 'bg-slate-50/50 dark:bg-transparent border-dashed border-slate-200 dark:border-[#262C36] text-slate-400'
+                            ? 'bg-white dark:bg-[#0B0D10] border-slate-200 dark:border-white/[0.09] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                            : 'bg-slate-50/50 dark:bg-transparent border-dashed border-slate-200 dark:border-white/[0.09] text-slate-400'
                         }`}
                       >
                         <span className="text-[10px] font-medium">{shortDayLabel(iso, lang)}</span>
@@ -379,7 +379,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => setMonthOffset((o) => o - 1)}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#262C36] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -389,7 +389,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => setMonthOffset((o) => o + 1)}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#262C36] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -417,10 +417,10 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
                       onClick={() => toggleDate(activeHabitForMonth.id, iso)}
                       className={`min-h-[44px] rounded-xl text-xs font-medium tabular-nums border transition-colors cursor-pointer ${
                         done
-                          ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
+                          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
                           : isToday
                           ? 'border-slate-900 dark:border-slate-200 text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-white/5'
-                          : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
+                          : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
                       }`}
                     >
                       {Number(iso.slice(8, 10))}
@@ -485,8 +485,8 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
                   onClick={() => setScheduleType(opt.id)}
                   className={`min-h-[40px] rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                     scheduleType === opt.id
-                      ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
-                      : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
+                      : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {lang === 'uz' ? opt.uz : opt.en}
@@ -522,8 +522,8 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
                       onClick={() => toggleDayOfWeek(dow)}
                       className={`min-h-[40px] rounded-lg text-xs font-medium border cursor-pointer ${
                         active
-                          ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
-                          : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
+                          : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       {weekdayShort[lang][dow]}

@@ -155,16 +155,16 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-start justify-center p-4 pt-12 sm:pt-16 animate-fade-in"
+      className="fixed inset-0 z-50 glass-scrim flex items-start justify-center p-4 pt-12 sm:pt-16 animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="w-full max-w-2xl max-h-[84dvh] flex flex-col rounded-2xl bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[84dvh] flex flex-col rounded-[24px] glass-elevated overflow-hidden animate-dialog-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-4 border-b border-slate-100 dark:border-[#262C36] space-y-3">
+        <div className="p-4 border-b border-[var(--lg-border)] space-y-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -217,7 +217,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
           <div className="flex items-center justify-end gap-2">
             <input
               type="date"
-              className="h-[30px] px-2 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] bg-transparent"
+              className="h-[30px] px-2 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] bg-transparent"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
             />
@@ -229,7 +229,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {suggestions.map((s) => (
-                  <button key={s} type="button" onClick={() => setQuery(s)} className="px-3 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer">
+                  <button key={s} type="button" onClick={() => setQuery(s)} className="px-3 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer">
                     {s}
                   </button>
                 ))}
@@ -257,7 +257,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
           {results.length === 0 ? (
             <p className="text-sm text-center text-slate-500 py-8">{lang === 'uz' ? 'Hech narsa topilmadi.' : 'No matching records.'}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {results.map((r) => (
                 <li key={`${r.cat}-${r.id}`}>
                   <button type="button" onClick={() => openResult(r)} className="w-full py-3 text-left hover:bg-slate-50 dark:hover:bg-white/[0.02] px-2 rounded-lg cursor-pointer">

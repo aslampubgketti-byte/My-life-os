@@ -246,7 +246,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
       </div>
 
       {notice && (
-        <div className="p-3 rounded-xl bg-[#14532D]/10 dark:bg-emerald-500/15 border border-[#14532D]/20 text-xs font-medium text-[#14532D] dark:text-emerald-300">
+        <div className="p-3 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-xs font-medium text-[var(--lg-accent)]">
           {notice}
         </div>
       )}
@@ -261,7 +261,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
               <p className="text-[11px] text-slate-500">{lang === 'uz' ? 'Boshlangʻich' : 'Initial'}</p>
             </div>
             <div>
-              <p className="text-lg font-bold tabular-nums text-[#14532D] dark:text-emerald-400">{summary.totalCompleted}</p>
+              <p className="text-lg font-bold tabular-nums text-[var(--lg-accent)]">{summary.totalCompleted}</p>
               <p className="text-[11px] text-slate-500">{lang === 'uz' ? 'Oʻqilgan' : 'Completed'}</p>
             </div>
             <div>
@@ -306,7 +306,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
             </div>
             <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all duration-300"
                 style={{width: `${p.percent}%`}}
               />
             </div>
@@ -316,7 +316,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
                 <p>{lang === 'uz' ? 'Jami' : 'Init'}</p>
               </div>
               <div>
-                <p className="font-semibold text-[#14532D] dark:text-emerald-400">{p.completed}</p>
+                <p className="font-semibold text-[var(--lg-accent)]">{p.completed}</p>
                 <p>{lang === 'uz' ? 'Bajar.' : 'Done'}</p>
               </div>
               <div>
@@ -328,14 +328,14 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => quickAdd(p.key, 1)}
-                className="flex-1 min-h-[38px] rounded-lg bg-[#14532D] dark:bg-emerald-600 text-white text-xs font-medium hover:opacity-90 cursor-pointer"
+                className="flex-1 min-h-[38px] rounded-lg bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-medium hover:opacity-90 cursor-pointer"
               >
                 +1
               </button>
               <button
                 type="button"
                 onClick={() => openLogNew(p.key)}
-                className="min-h-[38px] px-2.5 rounded-lg border border-slate-200 dark:border-[#262C36] text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                className="min-h-[38px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
               >
                 +N
               </button>
@@ -363,7 +363,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
                   <span className="text-[10px] text-slate-500 tabular-nums">{d.count > 0 ? d.count : ''}</span>
                   <div className="w-full max-w-[26px] h-16 bg-slate-100 dark:bg-white/5 rounded-md overflow-hidden flex items-end">
                     <div
-                      className={`w-full rounded-md ${d.iso === today ? 'bg-[#14532D] dark:bg-emerald-400' : 'bg-slate-400/70 dark:bg-slate-500/70'}`}
+                      className={`w-full rounded-md ${d.iso === today ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400' : 'bg-slate-400/70 dark:bg-slate-500/70'}`}
                       style={{height: `${heightPct}%`}}
                     />
                   </div>
@@ -379,7 +379,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {lang === 'uz' ? 'Ixtiyoriy shaxsiy maqsadlar' : 'Optional personal goals'}
             </h2>
-            <button type="button" onClick={addQazaReminder} className="text-xs font-medium text-[#14532D] dark:text-emerald-400 flex items-center gap-1 cursor-pointer">
+            <button type="button" onClick={addQazaReminder} className="text-xs font-medium text-[var(--lg-accent)] flex items-center gap-1 cursor-pointer">
               <Bell className="w-3.5 h-3.5" />
               {lang === 'uz' ? 'Eslatma' : 'Reminder'}
             </button>
@@ -457,14 +457,14 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* History */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#262C36] flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.09] flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {lang === 'uz' ? 'Qazo qaydlari tarixi' : 'Completion history'}
           </h2>
           <div className="flex items-center gap-2">
             {sortedLogs.length > 0 && (
               <>
-                <button type="button" onClick={undoLast} className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#262C36] text-xs font-medium inline-flex items-center gap-1 cursor-pointer">
+                <button type="button" onClick={undoLast} className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] text-xs font-medium inline-flex items-center gap-1 cursor-pointer">
                   <Undo2 className="w-3.5 h-3.5" />
                   {lang === 'uz' ? 'Bekor' : 'Undo'}
                 </button>
@@ -486,12 +486,12 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
             }
           />
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {sortedLogs.slice(0, 60).map((entry) => (
               <li key={entry.id} className="px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    {prayerName(entry.prayer)} · <span className="tabular-nums text-[#14532D] dark:text-emerald-400">+{entry.count}</span>
+                    {prayerName(entry.prayer)} · <span className="tabular-nums text-[var(--lg-accent)]">+{entry.count}</span>
                   </p>
                   <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">
                     {entry.date}

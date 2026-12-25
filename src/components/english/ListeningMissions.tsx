@@ -156,8 +156,8 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
             onClick={() => switchMission(m.id)}
             className={`p-3 rounded-xl border text-left cursor-pointer ${
               m.id === mission.id
-                ? 'border-[#14532D] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
-                : 'border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#161B22]'
+                ? 'border-[var(--lg-accent)] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
+                : 'border-slate-200 dark:border-white/[0.09] glass-surface'
             }`}
           >
             <p className="text-[11px] font-medium text-slate-500">
@@ -174,7 +174,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
       <Card className="p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-medium text-[var(--lg-accent)]">
               {mission.accentLabel} · {mission.genre}
             </p>
             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -190,7 +190,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
                 className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium tabular-nums border cursor-pointer ${
                   speed === sp
                     ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                    : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                    : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {sp}x
@@ -235,7 +235,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
         )}
 
         {submitted && showTranscript && (
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1116] border border-slate-200 dark:border-[#262C36] text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <p className="font-semibold text-slate-900 dark:text-slate-100 mb-1">Transcript</p>
             {mission.transcript}
           </div>
@@ -247,7 +247,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
         {mission.questions.map((q, idx) => {
           const ok = submitted && isCorrect(q.id, q.correctAnswer);
           return (
-            <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-[#262C36] last:border-0 last:pb-0">
+            <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-white/[0.09] last:border-0 last:pb-0">
               <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                 {idx + 1}. {q.prompt}
               </p>
@@ -268,7 +268,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
                             ? 'bg-red-50 dark:bg-red-500/15 border-red-400 text-red-800 dark:text-red-200'
                             : selected
                             ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                            : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                            : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {opt}
@@ -297,7 +297,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {submitted ? (
-            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#14532D] dark:text-emerald-400">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--lg-accent)]">
               <CheckCircle2 className="w-4 h-4" />
               {lang === 'uz'
                 ? `Natija: ${correctCount}/${mission.questions.length} (+35 XP)`

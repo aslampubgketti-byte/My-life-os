@@ -215,8 +215,8 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                     onClick={() => setSelectedId(sk.id)}
                     className={`px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
                       sk.id === selectedId
-                        ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                        : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-[#262C36]'
+                        ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                        : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.09]'
                     }`}
                   >
                     <p className="text-xs font-semibold whitespace-nowrap">{sk.name}</p>
@@ -233,7 +233,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-4 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 dark:border-[#262C36] text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-white/[0.09] text-xs font-semibold text-slate-600 dark:text-slate-400">
             {lang === 'uz' ? 'Barcha koʻnikmalar' : 'Skills'} ({state.skills.length})
           </div>
           {state.skills.length === 0 ? (
@@ -242,7 +242,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               description={lang === 'uz' ? 'Masalan: Dasturlash, Ingliz tili, Video montaj, Dizayn.' : 'e.g. Programming, English, Video editing.'}
             />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {state.skills.map((sk) => {
                 const p = progressFor(sk);
                 return (
@@ -251,7 +251,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                       type="button"
                       onClick={() => setSelectedId(sk.id)}
                       className={`w-full px-4 py-3 text-left cursor-pointer ${
-                        sk.id === selectedId ? 'bg-[#14532D]/10 dark:bg-emerald-500/15' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
+                        sk.id === selectedId ? 'bg-[var(--lg-accent-soft)]' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -296,7 +296,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               {selected.description && <p className="text-sm text-slate-600 dark:text-slate-300">{selected.description}</p>}
 
               <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500 transition-all" style={{width: `${progressFor(selected).pct}%`}} />
+                <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${progressFor(selected).pct}%`}} />
               </div>
 
               {/* Dependencies & Subskills */}
@@ -312,7 +312,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                     );
                   })}
                   {subskills.map((ss) => (
-                    <button key={ss.id} type="button" onClick={() => setSelectedId(ss.id)} className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-[#14532D] dark:text-emerald-300 cursor-pointer">
+                    <button key={ss.id} type="button" onClick={() => setSelectedId(ss.id)} className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-[var(--lg-accent)] cursor-pointer">
                       ↳ {ss.name} ({progressFor(ss).pct}%)
                     </button>
                   ))}
@@ -320,7 +320,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               )}
 
               {/* Stages Chain */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+              <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {lang === 'uz' ? 'Oʻrganish bosqichlari (Roadmap)' : 'Learning Stages'}
@@ -340,7 +340,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                           type="button"
                           onClick={() => toggleStage(selected.id, st.id)}
                           className={`mt-0.5 min-w-[26px] min-h-[26px] w-[26px] h-[26px] rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
-                            st.completed ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-300 dark:border-slate-600'
+                            st.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'
                           }`}
                         >
                           {st.completed && <Check className="w-3.5 h-3.5" />}
@@ -374,7 +374,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               </div>
 
               {/* Practice Log */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+              <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {lang === 'uz' ? 'Amaliyot yozuvlari' : 'Practice History'}
@@ -387,7 +387,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                 {selectedLogs.length === 0 ? (
                   <p className="text-xs text-slate-400">{t.noData}</p>
                 ) : (
-                  <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+                  <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
                     {selectedLogs.map((l) => (
                       <li key={l.id} className="py-2.5 text-xs space-y-0.5">
                         <div className="flex justify-between gap-2">
@@ -396,7 +396,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                         </div>
                         {l.difficulties && <p className="text-slate-500">{lang === 'uz' ? 'Qiyinchilik:' : 'Difficulties:'} {l.difficulties}</p>}
                         {l.lessons && <p className="text-slate-500">{lang === 'uz' ? 'Xulosa:' : 'Lesson:'} {l.lessons}</p>}
-                        {l.nextAction && <p className="text-[#14532D] dark:text-emerald-400">{lang === 'uz' ? 'Keyingi qadam:' : 'Next:'} {l.nextAction}</p>}
+                        {l.nextAction && <p className="text-[var(--lg-accent)]">{lang === 'uz' ? 'Keyingi qadam:' : 'Next:'} {l.nextAction}</p>}
                       </li>
                     ))}
                   </ul>
@@ -457,7 +457,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                       key={s.id}
                       type="button"
                       onClick={() => setDependsOnIds((p) => (on ? p.filter((x) => x !== s.id) : [...p, s.id]))}
-                      className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${on ? 'bg-[#14532D] border-[#14532D] text-white' : 'border-slate-200 dark:border-[#262C36]'}`}
+                      className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${on ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'}`}
                     >
                       {s.name}
                     </button>

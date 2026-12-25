@@ -1,10 +1,11 @@
 import {
+  AIAssistantMode,
   AITaskType,
   AppDataState,
   GeminiAIState,
   GeminiUsageLogEntry,
 } from '../types';
-import {genId, todayISO} from './utils';
+import {computeDailyProgress, computeOverallStreak, genId, todayISO} from './utils';
 
 export interface GeminiStatusResponse {
   provider: 'gemini';
@@ -53,6 +54,13 @@ export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> 
   }
 }
 
+export function buildMemoriesSummary(state: AppDataState, maxChars = 1000): string {
+  const approved = state.geminiAI.memories.filter((m) => m.approved);
+  if (approved.length === 0) return '';
+  const lines = approved.slice(0, 18).map((m) => `- [${m.category}] ${m.content.slice(0, 180)}`);
+  return lines.join('\n').slice(0, maxChars);
+}
+
 /**
  * Builds minimum-necessary context strictly respecting the user's approved areas
  * and Gemini context sharing toggle. Never includes passwords, PINs, Safe Mode logs,
@@ -60,17 +68,107 @@ export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> 
  */
 export function buildMinimizedContext(state: AppDataState, taskType: AITaskType): string {
   const ai = state.geminiAI;
+  if (taskType === 'fitness') {
+    if (!state.fitness.settings.aiDataPermission)
+      return `Language: ${state.settings.language}\nTaskType: fitness\nNote: User did not grant Fitness data access. Answer generally without assuming saved records.`;
+    const today = todayISO();
+    const recentLogs = state.workoutLogs
+      .filter((w) => w.completed)
+      .slice(0, 8)
+      .map((w) => `${w.date}:${w.title}(${w.durationMin}m,${w.exercises.length}ex)`)
+      .join('; ');
+    const plans = state.workoutPlans
+      .slice(0, 6)
+      .map((p) => `${p.name}[${p.exercises.length}ex,days:${p.daysOfWeek.join(',')}]`)
+      .join('; ');
+    const rec = state.fitness.recoveryLogs.find((r) => r.date === today);
+    const todayWater = state.waterLogs.find((w) => w.date === today)?.ml ?? 0;
+    const lines = [
+      `Language: ${state.settings.language}`,
+      `TaskType: fitness`,
+      `Completed workouts total: ${state.workoutLogs.filter((w) => w.completed).length}`,
+      `Recent sessions: ${recentLogs || 'none logged yet'}`,
+      `User plans: ${plans || 'none created yet'}`,
+      `Rest days configured: ${state.fitness.restDays.join(',') || 'none'}`,
+      `Today water logged: ${todayWater} ml`,
+    ];
+    if (rec) {
+      lines.push(
+        `Today recovery: sleep=${rec.sleepHours ?? 'n/a'}h, energy=${rec.energyLevel ?? 'n/a'}/5, restDay=${rec.isRestDay}, painFlag=${rec.painFlag}${rec.sorenessNote ? `, soreness=${rec.sorenessNote.slice(0, 60)}` : ''}`,
+      );
+    }
+    return lines.join('\n').slice(0, 1400);
+  }
+  if (taskType === 'arabic') {
+    const ar = state.arabicAcademy;
+    if (!ar.aiDataPermission) {
+      return `Language: ${state.settings.language}\nTaskType: arabic\nNote: User did not grant Arabic progress access. Answer in MSA (الفصحى) with Uzbek explanations generally without assuming saved progress.`;
+    }
+    const skillSummary = Object.entries(ar.skillStats)
+      .map(([sk, v]) => `${sk}(${v.level}, ${v.correct}/${v.total})`)
+      .join(', ');
+    const lines = [
+      `Language: ${state.settings.language}`,
+      `TaskType: arabic`,
+      `Current Arabic CEFR level: ${ar.currentLevel} (target: ${ar.plan.targetLevel})`,
+      `Learned letters: ${state.arabicLearnedLetters.length}/28`,
+      `Completed grammar topics: ${ar.completedGrammarIds.length}`,
+      `Completed readings: ${ar.completedReadingIds.length}`,
+      `Saved Arabic vocab: ${state.arabicVocab.length}`,
+      `Skills: ${skillSummary}`,
+    ];
+    return lines.join('\n').slice(0, 1400);
+  }
+  if (taskType === 'ilm') {
+    const ilm = state.ilmAcademy;
+    if (!ilm.aiDataPermission) {
+      return `Language: ${state.settings.language}\nTaskType: ilm\nNote: User did not grant ILM course/progress access. Give general educational explanations in Uzbek without assuming enrolled courses or scores.`;
+    }
+    const enrolled = ilm.courses.filter((c) => c.enrolled || c.isUserCreated).slice(0, 6);
+    const courseSummary = enrolled
+      .map((c) => `${c.title}(${c.category},${c.difficulty},${c.modules.length}mod)`)
+      .join('; ');
+    const attempts = ilm.exerciseAttempts.slice(-20);
+    const accPct =
+      attempts.length > 0
+        ? Math.round((attempts.filter((a) => a.correct).length / attempts.length) * 100)
+        : 0;
+    const lines = [
+      `Language: ${state.settings.language}`,
+      `TaskType: ilm`,
+      `Courses: ${courseSummary || 'none created yet'}`,
+      `Completed lessons: ${ilm.completedLessonIds.length}`,
+      `Recent exercise accuracy: ${attempts.length > 0 ? `${accPct}% (${attempts.length} attempts)` : 'no attempts yet'}`,
+      `Assessments taken: ${ilm.assessmentResults.length}`,
+      `SRS cards due: ${ilm.srsCards.filter((s) => s.nextReviewDate <= todayISO()).length}`,
+      `English Academy level: ${state.englishAcademy.currentLevel}`,
+      `Arabic Academy level: ${state.arabicAcademy.currentLevel}`,
+    ];
+    return lines.join('\n').slice(0, 1400);
+  }
   if (!ai.contextSharing) return '';
 
   const areas = ai.approvedContextAreas;
   const today = todayISO();
   const ea = state.englishAcademy;
-  const lines: string[] = [`Language: ${state.settings.language}`, `TaskType: ${taskType}`];
+  const lines: string[] = [`Today: ${today}`, `Language: ${state.settings.language}`, `TaskType: ${taskType}`];
 
+  if (areas.tasks && taskType === 'coach') {
+    const todayList = state.tasks.filter((t) => t.date === today);
+    const open = todayList.filter((t) => !t.completed);
+    const titles = open.slice(0, 6).map((t) => `${t.title.slice(0, 50)}${t.time ? `@${t.time}` : ''}`).join('; ');
+    lines.push(`Tasks today: ${todayList.length - open.length}/${todayList.length} done${titles ? ` | open: ${titles}` : ''}`);
+  }
+  if (areas.habits && taskType === 'coach') {
+    const doneCount = state.habits.filter((h) => h.completedDates.includes(today)).length;
+    lines.push(`Habits today: ${doneCount}/${state.habits.length} done`);
+  }
+  if (areas.goals && (taskType === 'coach' || taskType === 'study_plan')) {
+    const g = state.goals.slice(0, 5).map((x) => x.title.slice(0, 60)).join('; ');
+    if (g) lines.push(`Active goals: ${g}`);
+  }
   if (areas.learning) {
-    lines.push(
-      `English Academy: level=${ea.currentLevel}, target=${ea.targetLevel}, streak=${ea.streakDays}d, xp=${ea.xp}`,
-    );
+    lines.push(`English Academy: level=${ea.currentLevel}, target=${ea.targetLevel}, streak=${ea.streakDays}d, xp=${ea.xp}`);
     if (taskType === 'progress_analysis' || taskType === 'study_plan') {
       const statsLine = Object.entries(ea.skillStats)
         .map(([sk, v]) => `${sk}(${v.sessions}s/${v.minutes}m/${v.xp}xp)`)
@@ -78,33 +176,56 @@ export function buildMinimizedContext(state: AppDataState, taskType: AITaskType)
       lines.push(`SkillStats: ${statsLine}`);
     }
   }
+  if (areas.arabic && taskType === 'coach') {
+    lines.push(`Arabic Academy: level=${state.arabicAcademy.currentLevel}, letters=${state.arabicLearnedLetters.length}/28, xp=${state.arabicAcademy.xp}`);
+  }
+  if (areas.ilm && taskType === 'coach') {
+    lines.push(`ILM Academy: lessonsDone=${state.ilmAcademy.completedLessonIds.length}, totalMin=${state.ilmAcademy.totalStudyMin}, xp=${state.ilmAcademy.xp}`);
+  }
   if (areas.vocabulary && (taskType === 'vocabulary' || taskType === 'writing' || taskType === 'speaking' || taskType === 'coach' || taskType === 'progress_analysis')) {
     const due = state.englishVocab.filter((v) => !v.mastered && v.nextReviewDate <= today).length;
     const sample = state.englishVocab.slice(0, 6).map((v) => v.word).join(', ');
     lines.push(`Vocab: total=${state.englishVocab.length}, dueToday=${due}${sample ? `, recent=[${sample}]` : ''}`);
   }
-  if (areas.tasks && taskType === 'coach') {
-    const open = state.tasks.filter((t) => !t.completed && t.date === today);
-    const topTitles = open.slice(0, 5).map((t) => t.title.slice(0, 60)).join('; ');
-    lines.push(`Today tasks: ${open.length} remaining${topTitles ? ` (${topTitles})` : ''}`);
+  if (areas.books && taskType === 'coach') {
+    lines.push(`Books tracked: ${state.books.length}`);
   }
-  if (areas.goals && (taskType === 'coach' || taskType === 'study_plan')) {
-    const g = state.goals.slice(0, 4).map((x) => x.title.slice(0, 60)).join('; ');
-    if (g) lines.push(`Active goals: ${g}`);
+  if (areas.projects && taskType === 'coach') {
+    const active = state.projects.filter((p) => p.status === 'in_progress').slice(0, 4).map((p) => p.name.slice(0, 40)).join('; ');
+    lines.push(`Projects: ${state.projects.length}${active ? ` (${active})` : ''}`);
   }
   if (areas.schedule && (taskType === 'coach' || taskType === 'study_plan' || taskType === 'progress_analysis')) {
-    lines.push(
-      `Study time: dailyGoal=${ea.dailyStudyMin}m, targetExam=${ea.targetExamDate || 'not set'}`,
-    );
+    lines.push(`Study goal: ${ea.dailyStudyMin}m/d, targetExam=${ea.targetExamDate || 'not set'}`);
   }
   if (areas.fitness && taskType === 'coach') {
-    lines.push(`Workouts logged: ${state.workoutLogs.length}`);
+    lines.push(`Workouts completed: ${state.workoutLogs.filter((w) => w.completed).length}`);
+  }
+  if (areas.qaza && taskType === 'coach') {
+    const totalLeft = (['bomdod', 'peshin', 'asr', 'shom', 'xufton'] as const).reduce((acc, k) => {
+      const init = state.qaza.initialEstimates[k] ?? 0;
+      const done = state.qaza.logs.filter((l) => l.prayer === k).reduce((s, l) => s + l.count, 0);
+      return acc + Math.max(0, init - done);
+    }, 0);
+    lines.push(`Qaza prayers remaining total: ${totalLeft}`);
+  }
+  if (areas.statistics && taskType === 'coach') {
+    const dp = computeDailyProgress(state, today);
+    lines.push(`Overall stats today: ${dp.percent}%, focus=${dp.focusMin}m, learning=${dp.learningMin}m, streak=${computeOverallStreak(state)}d`);
+  }
+  if (areas.finance && taskType === 'coach') {
+    const month = today.slice(0, 7);
+    const inc = state.transactions.filter((t) => t.date.startsWith(month) && t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const exp = state.transactions.filter((t) => t.date.startsWith(month) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    lines.push(`Finance ${month}: income=${inc} UZS, expense=${exp} UZS`);
+  }
+  if (areas.journal && taskType === 'coach') {
+    lines.push(`Journal entries count: ${state.journalEntries.length}`);
   }
   if (areas.notes && taskType === 'coach') {
-    lines.push(`Brain notes count: ${state.brainNotes.length}, journal entries: ${state.journalEntries.length}`);
+    lines.push(`Brain notes count: ${state.brainNotes.length}`);
   }
 
-  return lines.join('\n').slice(0, 1400);
+  return lines.join('\n').slice(0, 2600);
 }
 
 export async function sendGeminiRequest(params: {
@@ -114,8 +235,11 @@ export async function sendGeminiRequest(params: {
   history?: {role: 'user' | 'assistant'; text: string}[];
   language?: 'uz' | 'en';
   skipContext?: boolean;
+  mode?: AIAssistantMode;
+  allowTools?: boolean;
+  signal?: AbortSignal;
 }): Promise<{ok: boolean; status: number; data: GeminiChatResponse}> {
-  const {state, taskType, question, history = [], skipContext = false} = params;
+  const {state, taskType, question, history = [], skipContext = false, mode, allowTools, signal} = params;
   const lang = params.language ?? state.settings.language;
 
   if (!state.geminiAI.enabled) {
@@ -129,8 +253,8 @@ export async function sendGeminiRequest(params: {
         retryable: false,
         message:
           lang === 'uz'
-            ? 'Gemini AI sozlamalarda vaqtincha oʻchirilgan. Gemini AI boʻlimidan qayta yoqing.'
-            : 'Gemini AI is currently paused in settings. Enable it in the Gemini AI hub.',
+            ? 'Gemini AI sozlamalarda vaqtincha oʻchirilgan. Sozlamalar boʻlimidan qayta yoqing.'
+            : 'Gemini AI is currently paused in settings.',
       },
     };
   }
@@ -147,29 +271,49 @@ export async function sendGeminiRequest(params: {
         retryable: false,
         message:
           lang === 'uz'
-            ? `Kunlik shaxsiy limitingizga yetdingiz (${usedToday}/${state.geminiAI.dailyLimit}). Oflayn mashqlardan foydalanishingiz yoki limitni Gemini AI > Kvota boʻlimida oʻzgartirishingiz mumkin.`
-            : `Daily personal limit reached (${usedToday}/${state.geminiAI.dailyLimit}). Continue offline or adjust your daily limit in Gemini AI > Quota.`,
+            ? `Kunlik shaxsiy limitingizga yetdingiz (${usedToday}/${state.geminiAI.dailyLimit}). Oflayn funksiyalar ishlaydi.`
+            : `Daily personal limit reached (${usedToday}/${state.geminiAI.dailyLimit}).`,
       },
     };
   }
 
   const contextSummary = skipContext ? '' : buildMinimizedContext(state, taskType);
+  const memoriesSummary = skipContext ? '' : buildMemoriesSummary(state);
 
   try {
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
+      signal,
       body: JSON.stringify({
         taskType,
+        mode,
+        allowTools,
+        fastMode: state.geminiAI.fastMode,
+        responseStyle: state.geminiAI.responseStyle,
         language: lang,
-        question: question.slice(0, 4000),
-        history: history.slice(-8).map((m) => ({role: m.role, text: m.text.slice(0, 1200)})),
+        question: question.slice(0, 6000),
+        history: history.slice(-14).map((m) => ({role: m.role, text: m.text.slice(0, 1600)})),
         contextSummary,
+        memoriesSummary,
       }),
     });
     const json = (await res.json()) as GeminiChatResponse;
     return {ok: res.ok && Boolean(json.ok), status: res.status, data: json};
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        ok: false,
+        status: 499,
+        data: {
+          provider: 'gemini',
+          ok: false,
+          error: 'ABORTED',
+          retryable: true,
+          message: lang === 'uz' ? 'Javob yaratish toʻxtatildi.' : 'Generation stopped.',
+        },
+      };
+    }
     return {
       ok: false,
       status: 0,
@@ -180,8 +324,199 @@ export async function sendGeminiRequest(params: {
         retryable: true,
         message:
           lang === 'uz'
-            ? 'Internet yoki server bilan aloqa yoʻq. Oflayn mashqlardan foydalanishda davom eting.'
-            : 'Network or server unreachable. You can continue using offline features.',
+            ? 'Internet yoki server bilan aloqa yoʻq. Oflayn buyruqlar ishlashda davom etadi.'
+            : 'Network or server unreachable. Offline commands remain available.',
+      },
+    };
+  }
+}
+
+export async function streamGeminiRequest(params: {
+  state: AppDataState;
+  taskType: AITaskType;
+  question: string;
+  history?: {role: 'user' | 'assistant'; text: string}[];
+  language?: 'uz' | 'en';
+  mode?: AIAssistantMode;
+  allowTools?: boolean;
+  signal?: AbortSignal;
+  onDelta: (chunk: string, accumulated: string) => void;
+}): Promise<{ok: boolean; data: GeminiChatResponse}> {
+  const {state, taskType, question, history = [], mode, allowTools, signal, onDelta} = params;
+  const lang = params.language ?? state.settings.language;
+
+  if (!state.geminiAI.enabled) {
+    return {
+      ok: false,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'DISABLED_BY_USER',
+        retryable: false,
+        message:
+          lang === 'uz'
+            ? 'Gemini AI vaqtincha oʻchirilgan. Maxfiylik va kvota boʻlimidan yoqing.'
+            : 'Gemini AI is currently paused in settings.',
+      },
+    };
+  }
+
+  const usedToday = getTodayUsageCount(state.geminiAI);
+  if (usedToday >= state.geminiAI.dailyLimit) {
+    return {
+      ok: false,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'USER_DAILY_LIMIT',
+        retryable: false,
+        message:
+          lang === 'uz'
+            ? `Kunlik shaxsiy limitingizga yetdingiz (${usedToday}/${state.geminiAI.dailyLimit}).`
+            : `Daily personal limit reached (${usedToday}/${state.geminiAI.dailyLimit}).`,
+      },
+    };
+  }
+
+  const contextSummary = buildMinimizedContext(state, taskType);
+  const memoriesSummary = buildMemoriesSummary(state);
+
+  try {
+    const res = await fetch('/api/ai/stream', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      signal,
+      body: JSON.stringify({
+        taskType,
+        mode,
+        allowTools,
+        fastMode: state.geminiAI.fastMode,
+        responseStyle: state.geminiAI.responseStyle,
+        language: lang,
+        question: question.slice(0, 6000),
+        history: history.slice(-14).map((m) => ({role: m.role, text: m.text.slice(0, 1600)})),
+        contextSummary,
+        memoriesSummary,
+      }),
+    });
+
+    if (!res.ok || !res.body) {
+      const json = (await res.json().catch(() => ({}))) as GeminiChatResponse;
+      return {
+        ok: false,
+        data: {
+          provider: 'gemini',
+          ok: false,
+          error: json.error || `HTTP_${res.status}`,
+          retryable: json.retryable ?? res.status >= 500,
+          message:
+            json.message ||
+            (lang === 'uz'
+              ? 'Serverdan javob olib boʻlmadi.'
+              : 'Could not connect to AI stream.'),
+        },
+      };
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let accumulated = '';
+    let finalData: GeminiChatResponse | null = null;
+    let streamError: GeminiChatResponse | null = null;
+
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+
+      const frames = buffer.split('\n\n');
+      buffer = frames.pop() ?? '';
+
+      for (const frame of frames) {
+        const lines = frame.split('\n');
+        let ev = 'message';
+        let dataLine = '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) ev = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        try {
+          const payload = JSON.parse(dataLine) as Record<string, unknown>;
+          if (ev === 'delta' && typeof payload.text === 'string') {
+            accumulated += payload.text;
+            onDelta(payload.text, accumulated);
+          } else if (ev === 'done') {
+            finalData = {
+              provider: 'gemini',
+              ok: true,
+              model: typeof payload.model === 'string' ? payload.model : 'gemini-helium',
+              reply: typeof payload.reply === 'string' ? payload.reply : accumulated,
+              inputTokens: Number(payload.inputTokens) || 0,
+              outputTokens: Number(payload.outputTokens) || 0,
+              latencyMs: Number(payload.latencyMs) || 0,
+              usage: payload.usage as GeminiChatResponse['usage'],
+            };
+          } else if (ev === 'error') {
+            streamError = {
+              provider: 'gemini',
+              ok: false,
+              model: typeof payload.model === 'string' ? payload.model : 'gemini-helium',
+              error: typeof payload.error === 'string' ? payload.error : 'STREAM_ERROR',
+              retryable: Boolean(payload.retryable ?? true),
+              message: typeof payload.message === 'string' ? payload.message : 'Xatolik yuz berdi.',
+              latencyMs: Number(payload.latencyMs) || 0,
+            };
+          }
+        } catch {
+          // Ignore malformed partial frame
+        }
+      }
+    }
+
+    if (streamError) return {ok: false, data: streamError};
+    if (finalData) return {ok: true, data: finalData};
+    if (accumulated.trim()) {
+      return {
+        ok: true,
+        data: {provider: 'gemini', ok: true, model: 'gemini-helium', reply: accumulated.trim()},
+      };
+    }
+    return {
+      ok: false,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'EMPTY_STREAM',
+        retryable: true,
+        message: lang === 'uz' ? 'Javob boʻsh qaytdi. Qayta urinib koʻring.' : 'Empty stream received.',
+      },
+    };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return {
+        ok: false,
+        data: {
+          provider: 'gemini',
+          ok: false,
+          error: 'ABORTED',
+          retryable: true,
+          message: lang === 'uz' ? 'Javob yaratish toʻxtatildi.' : 'Generation stopped.',
+        },
+      };
+    }
+    return {
+      ok: false,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'NETWORK_OFFLINE',
+        retryable: true,
+        message:
+          lang === 'uz'
+            ? 'Internet yoki server bilan aloqa yoʻq.'
+            : 'Network or server unreachable.',
       },
     };
   }

@@ -151,7 +151,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
       </div>
 
       {message && (
-        <div className="p-3.5 rounded-xl bg-[#14532D]/10 dark:bg-emerald-500/15 border border-[#14532D]/20 text-sm text-[#14532D] dark:text-emerald-300">
+        <div className="p-3.5 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-sm text-[var(--lg-accent)]">
           {message}
         </div>
       )}
@@ -168,8 +168,8 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
                 onClick={() => onUpdate((prev) => ({...prev, settings: {...prev.settings, language: id}}))}
                 className={`min-h-[44px] rounded-xl text-sm font-medium border cursor-pointer ${
                   state.settings.language === id
-                    ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                    : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                    ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                    : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {label}
@@ -188,8 +188,8 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
                 onClick={() => onUpdate((prev) => ({...prev, settings: {...prev.settings, theme: id}}))}
                 className={`min-h-[44px] rounded-xl text-sm font-medium border cursor-pointer ${
                   state.settings.theme === id
-                    ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                    : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                    ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                    : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {lang === 'uz' ? uz : en}
@@ -252,7 +252,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
           </div>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-[#262C36] text-sm">
+        <div className="divide-y divide-slate-100 dark:divide-white/[0.08] text-sm">
           {[
             {label: lang === 'uz' ? 'Bildirishnomalar' : 'Notifications', val: state.settings.notificationsEnabled, onToggle: () => void toggleNotifs()},
             {label: lang === 'uz' ? 'Tovush (Focus taymer)' : 'Sound alerts', val: state.settings.soundEnabled, onToggle: () => onUpdate((p) => ({...p, settings: {...p.settings, soundEnabled: !p.settings.soundEnabled}}))},
@@ -265,7 +265,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
                 role="switch"
                 aria-checked={row.val}
                 onClick={row.onToggle}
-                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${row.val ? 'bg-[#14532D] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${row.val ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
               >
                 <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${row.val ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
@@ -279,7 +279,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-[#14532D] dark:text-emerald-400" />
+              <Lock className="w-4 h-4 text-[var(--lg-accent)]" />
               {lang === 'uz' ? 'Ilova qulfi (PIN)' : 'Application Lock (PIN)'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -300,7 +300,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
         </div>
         {state.settings.lockEnabled && (
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button type="button" onClick={() => setPinSheet(true)} className="text-xs font-medium text-[#14532D] dark:text-emerald-400 underline cursor-pointer">
+            <button type="button" onClick={() => setPinSheet(true)} className="text-xs font-medium text-[var(--lg-accent)] underline cursor-pointer">
               {lang === 'uz' ? 'PIN kodni oʻzgartirish' : 'Change PIN'}
             </button>
             <select
@@ -344,7 +344,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImport} />
         </div>
 
-        <div className="pt-3 border-t border-slate-100 dark:border-[#262C36]">
+        <div className="pt-3 border-t border-slate-100 dark:border-white/[0.09]">
           <button
             type="button"
             onClick={() => setConfirmStep(1)}
@@ -359,7 +359,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
       {/* Install & Honest Native Android Info */}
       <Card className="p-5 space-y-3">
         <div className="flex items-start gap-3">
-          <Smartphone className="w-5 h-5 text-[#14532D] dark:text-emerald-400 mt-0.5 shrink-0" />
+          <Smartphone className="w-5 h-5 text-[var(--lg-accent)] mt-0.5 shrink-0" />
           <div className="space-y-1.5 flex-1">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {lang === 'uz' ? 'MY LIFE OS haqida (Poco X6 Pro / Android)' : 'About MY LIFE OS'}
@@ -392,23 +392,23 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
               {backupPreview.exportedAt ? `${lang === 'uz' ? 'Sana:' : 'Exported:'} ${backupPreview.exportedAt.slice(0, 16).replace('T', ' ')}` : 'MY LIFE OS JSON Backup'}
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Vazifalar:' : 'Tasks:'} <strong>{backupPreview.counts.tasks}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Odatlar:' : 'Habits:'} <strong>{backupPreview.counts.habits}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Mashgʻulot:' : 'Workouts:'} <strong>{backupPreview.counts.workouts}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Qayd / Kundalik:' : 'Notes/Journal:'} <strong>{backupPreview.counts.notesAndJournal}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Ilm:' : 'Learning:'} <strong>{backupPreview.counts.learningItems}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Moliya:' : 'Finance:'} <strong>{backupPreview.counts.transactions}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Maqsadlar:' : 'Goals:'} <strong>{backupPreview.counts.goals}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Fokus / Eslatma:' : 'Focus/Reminders:'} <strong>{backupPreview.counts.focusSessions + backupPreview.counts.reminders}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Ikkinchi miya:' : 'Second Brain:'} <strong>{backupPreview.counts.brainNotes}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Loyihalar:' : 'Projects:'} <strong>{backupPreview.counts.projects}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Koʻnikmalar:' : 'Skills:'} <strong>{backupPreview.counts.skills}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Qarorlar:' : 'Decisions:'} <strong>{backupPreview.counts.decisions}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Vaqt auditi:' : 'Time Records:'} <strong>{backupPreview.counts.timeRecords}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Aktiv / Arxiv / Tarix:' : 'Assets/Archive/Timeline:'} <strong>{backupPreview.counts.assets}/{backupPreview.counts.archiveFiles}/{backupPreview.counts.timelineEntries}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Xavfsiz rejim (qoida/hodisa):' : 'Safe Mode (rules/events):'} <strong>{backupPreview.counts.safeKeywords}/{backupPreview.counts.safeEvents}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116]">{lang === 'uz' ? 'Telefon ilova / Qazo qayd:' : 'Apps / Qaza logs:'} <strong>{backupPreview.counts.wellbeingApps}/{backupPreview.counts.qazaLogs}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1116] col-span-2">{lang === 'uz' ? 'Ingliz akademiyasi qoralamalari:' : 'English Academy drafts:'} <strong>{backupPreview.counts.academyDrafts}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Vazifalar:' : 'Tasks:'} <strong>{backupPreview.counts.tasks}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Odatlar:' : 'Habits:'} <strong>{backupPreview.counts.habits}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Mashgʻulot:' : 'Workouts:'} <strong>{backupPreview.counts.workouts}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Qayd / Kundalik:' : 'Notes/Journal:'} <strong>{backupPreview.counts.notesAndJournal}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Ilm:' : 'Learning:'} <strong>{backupPreview.counts.learningItems}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Moliya:' : 'Finance:'} <strong>{backupPreview.counts.transactions}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Maqsadlar:' : 'Goals:'} <strong>{backupPreview.counts.goals}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Fokus / Eslatma:' : 'Focus/Reminders:'} <strong>{backupPreview.counts.focusSessions + backupPreview.counts.reminders}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Ikkinchi miya:' : 'Second Brain:'} <strong>{backupPreview.counts.brainNotes}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Loyihalar:' : 'Projects:'} <strong>{backupPreview.counts.projects}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Koʻnikmalar:' : 'Skills:'} <strong>{backupPreview.counts.skills}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Qarorlar:' : 'Decisions:'} <strong>{backupPreview.counts.decisions}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Vaqt auditi:' : 'Time Records:'} <strong>{backupPreview.counts.timeRecords}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Aktiv / Arxiv / Tarix:' : 'Assets/Archive/Timeline:'} <strong>{backupPreview.counts.assets}/{backupPreview.counts.archiveFiles}/{backupPreview.counts.timelineEntries}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Xavfsiz rejim (qoida/hodisa):' : 'Safe Mode (rules/events):'} <strong>{backupPreview.counts.safeKeywords}/{backupPreview.counts.safeEvents}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Telefon ilova / Qazo qayd:' : 'Apps / Qaza logs:'} <strong>{backupPreview.counts.wellbeingApps}/{backupPreview.counts.qazaLogs}</strong></div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] col-span-2">{lang === 'uz' ? 'Ingliz akademiyasi qoralamalari:' : 'English Academy drafts:'} <strong>{backupPreview.counts.academyDrafts}</strong></div>
             </div>
             <p className="text-xs text-slate-500">
               {lang === 'uz'

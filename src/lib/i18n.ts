@@ -12,6 +12,7 @@ export const navLabels: Record<
     learning: string;
     brain: string;
     reading: string;
+    media: string;
     skills: string;
     projects: string;
     decisions: string;
@@ -28,6 +29,8 @@ export const navLabels: Record<
     stats: string;
     coach: string;
     englishAcademy: string;
+    arabicAcademy: string;
+    ilmAcademy: string;
     safeMode: string;
     wellbeing: string;
     qaza: string;
@@ -45,6 +48,7 @@ export const navLabels: Record<
     learning: 'Ilm',
     brain: 'Ikkinchi miya',
     reading: 'Kitoblar',
+    media: 'Media markazi',
     skills: 'Koʻnikmalar',
     projects: 'Loyihalar',
     decisions: 'Qarorlar',
@@ -61,6 +65,8 @@ export const navLabels: Record<
     stats: 'Statistika',
     coach: 'Gemini AI',
     englishAcademy: 'Ingliz akademiyasi',
+    arabicAcademy: 'Arab akademiyasi',
+    ilmAcademy: 'Ilm akademiyasi',
     safeMode: 'Xavfsiz rejim',
     wellbeing: 'Raqamli farovonlik',
     qaza: 'Qazo namozlar',
@@ -77,6 +83,7 @@ export const navLabels: Record<
     learning: 'Learning',
     brain: 'Second Brain',
     reading: 'Reading',
+    media: 'Media Center',
     skills: 'Skill Tree',
     projects: 'Projects',
     decisions: 'Decisions',
@@ -93,6 +100,8 @@ export const navLabels: Record<
     stats: 'Analytics',
     coach: 'Gemini AI',
     englishAcademy: 'English Academy',
+    arabicAcademy: 'Arabic Academy',
+    ilmAcademy: 'ILM Academy',
     safeMode: 'Safe Mode',
     wellbeing: 'Digital Wellbeing',
     qaza: 'Qaza Tracker',
@@ -160,8 +169,11 @@ export const exerciseCategoryLabels: Record<Language, Record<ExerciseCategory, s
     arms: 'Qoʻllar',
     legs: 'Oyoqlar',
     core: 'Pres / Kor',
+    full_body: 'Butun tana',
+    mobility: 'Mobillik',
     neck: 'Boʻyin',
     calisthenics: 'Kalistenika',
+    bodyweight: 'Oʻz vazni',
     cardio: 'Kardio',
   },
   en: {
@@ -171,8 +183,11 @@ export const exerciseCategoryLabels: Record<Language, Record<ExerciseCategory, s
     arms: 'Arms',
     legs: 'Legs',
     core: 'Core',
+    full_body: 'Full body',
+    mobility: 'Mobility',
     neck: 'Neck',
     calisthenics: 'Calisthenics',
+    bodyweight: 'Bodyweight',
     cardio: 'Cardio',
   },
 };

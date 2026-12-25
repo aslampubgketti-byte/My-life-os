@@ -289,8 +289,8 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                 onClick={() => setSelectedId(p.id)}
                 className={`min-w-[180px] p-3.5 rounded-2xl border text-left shrink-0 cursor-pointer transition-colors ${
                   p.id === selectedId
-                    ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                    : 'bg-white dark:bg-[#161B22] border-slate-200 dark:border-[#262C36]'
+                    ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                    : 'glass-surface border-slate-200 dark:border-white/[0.09]'
                 }`}
               >
                 <p className="text-sm font-semibold truncate">{p.name}</p>
@@ -327,7 +327,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                 <button type="button" onClick={saveAsTemplate} className={secondaryBtnCls} title="Save as template">
                   <Copy className="w-4 h-4" />
                 </button>
-                <button type="button" onClick={() => setDeleteId(selected.id)} className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#262C36] text-slate-400 hover:text-red-700 cursor-pointer">
+                <button type="button" onClick={() => setDeleteId(selected.id)} className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] text-slate-400 hover:text-red-700 cursor-pointer">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -376,7 +376,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                     <p className="text-xs text-slate-400 py-4 text-center">—</p>
                   ) : (
                     items.map((tk) => (
-                      <div key={tk.id} className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-[#262C36] space-y-2">
+                      <div key={tk.id} className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.09] space-y-2">
                         <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{tk.title}</p>
                         <p className="text-[11px] text-slate-500 tabular-nums">
                           {priorityLabels[lang][tk.priority]} · {tk.estimatedMin} {t.minutesShort}
@@ -385,12 +385,12 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                         <div className="flex items-center justify-between gap-1 pt-1">
                           <div className="flex items-center gap-1">
                             {colIdx > 0 && (
-                              <button type="button" onClick={() => moveTaskColumn(tk, -1)} className="p-1.5 rounded-lg bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] cursor-pointer" title="Move left">
+                              <button type="button" onClick={() => moveTaskColumn(tk, -1)} className="p-1.5 rounded-lg glass-card cursor-pointer" title="Move left">
                                 <ArrowLeft className="w-3.5 h-3.5" />
                               </button>
                             )}
                             {colIdx < 2 && (
-                              <button type="button" onClick={() => moveTaskColumn(tk, 1)} className="p-1.5 rounded-lg bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] cursor-pointer" title="Move right">
+                              <button type="button" onClick={() => moveTaskColumn(tk, 1)} className="p-1.5 rounded-lg glass-card cursor-pointer" title="Move right">
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </button>
                             )}
@@ -399,7 +399,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                             <button
                               type="button"
                               onClick={() => sendToPlanner(tk)}
-                              className="px-2 py-1 rounded-lg text-[10px] font-medium bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] cursor-pointer"
+                              className="px-2 py-1 rounded-lg text-[10px] font-medium glass-card cursor-pointer"
                             >
                               + {lang === 'uz' ? 'Kunlik' : 'Plan'}
                             </button>
@@ -439,7 +439,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                       }))
                     }
                     className={`min-w-[24px] min-h-[24px] w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
-                      m.completed ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-300 dark:border-slate-600'
+                      m.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'
                     }`}
                   >
                     {m.completed && <Check className="w-3.5 h-3.5" />}

@@ -180,7 +180,7 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
       </div>
 
       {doneBanner && (
-        <div className="p-4 rounded-2xl bg-[#14532D]/10 dark:bg-emerald-500/15 border border-[#14532D]/20 text-sm text-[#14532D] dark:text-emerald-300">
+        <div className="p-4 rounded-2xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-sm text-[var(--lg-accent)]">
           {doneBanner}
         </div>
       )}
@@ -208,8 +208,8 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
               }}
               className={`min-h-[44px] rounded-xl text-sm font-medium tabular-nums border cursor-pointer ${
                 durationMin === m
-                  ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                  : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                  ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                  : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
               }`}
             >
               {m} {t.minutesShort}
@@ -241,7 +241,7 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
         </div>
 
         <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-          <input type="checkbox" checked={breakReminder} onChange={(e) => setBreakReminder(e.target.checked)} className="w-4 h-4 accent-[#14532D]" />
+          <input type="checkbox" checked={breakReminder} onChange={(e) => setBreakReminder(e.target.checked)} className="w-4 h-4 accent-[var(--lg-accent)]" />
           {lang === 'uz' ? 'Tugaganda tanaffus eslatmasini koʻrsatish' : 'Show break reminder when finished'}
         </label>
 
@@ -258,7 +258,7 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
         {state.focusSessions.length === 0 ? (
           <EmptyState title={t.noData} />
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {state.focusSessions.slice(0, 15).map((f) => (
               <li key={f.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
                 <div className="min-w-0">

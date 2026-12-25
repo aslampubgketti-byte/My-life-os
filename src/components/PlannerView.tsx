@@ -212,7 +212,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
           onClick={() => toggleTask(tk.id)}
           className={`mt-0.5 min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
             tk.completed
-              ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600 dark:border-emerald-600'
+              ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
               : 'border-slate-300 dark:border-slate-600'
           }`}
         >
@@ -256,7 +256,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             <button
               type="button"
               onClick={() => onStartFocus(tk.title)}
-              className="min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-[#14532D] dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-[var(--lg-accent)] hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
             >
               {lang === 'uz' ? 'Fokus' : 'Focus'}
             </button>
@@ -294,8 +294,8 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             onClick={() => setSelectedDate(iso)}
             className={`min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
               iso === selectedDate
-                ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                : 'bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                : 'glass-card text-slate-700 dark:text-slate-300'
             }`}
           >
             <span className="text-[10px] font-medium">{shortDayLabel(iso, lang)}</span>
@@ -323,7 +323,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
         </div>
         <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all ${overloaded ? 'bg-red-600' : 'bg-[#14532D] dark:bg-emerald-500'}`}
+            className={`h-full rounded-full transition-all ${overloaded ? 'bg-red-600' : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'}`}
             style={{width: `${Math.min(100, Math.round((scheduledMin / availableMin) * 100))}%`}}
           />
         </div>
@@ -351,7 +351,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
               {lang === 'uz' ? `Oldingi kunlardan qolgan (${unfinishedPrevious.length})` : `Unfinished from earlier (${unfinishedPrevious.length})`}
             </h2>
           </div>
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {unfinishedPrevious.slice(0, 6).map((tk) => (
               <li key={tk.id} className="py-2 flex items-center justify-between gap-2 text-sm">
                 <div className="min-w-0">
@@ -378,7 +378,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             type="button"
             onClick={() => setViewMode('priority')}
             className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-              viewMode === 'priority' ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+              viewMode === 'priority' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             {lang === 'uz' ? 'Muhimlik boʻyicha' : 'By Priority'}
@@ -387,7 +387,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             type="button"
             onClick={() => setViewMode('timeline')}
             className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-              viewMode === 'timeline' ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+              viewMode === 'timeline' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             {lang === 'uz' ? 'Vaqt jadvali' : 'Timeline'}
@@ -434,7 +434,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
         </Card>
       ) : viewMode === 'timeline' ? (
         <Card className="overflow-hidden">
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">{dayTasks.map(renderTaskRow)}</ul>
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">{dayTasks.map(renderTaskRow)}</ul>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -443,11 +443,11 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             if (!list.length) return null;
             return (
               <Card key={tr} className="overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-slate-100 dark:border-[#262C36] flex items-center justify-between text-xs">
+                <div className="px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.09] flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-800 dark:text-slate-200">{taskTierLabels[lang][tr]}</span>
                   <span className="text-slate-500 tabular-nums">{list.length}</span>
                 </div>
-                <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">{list.map(renderTaskRow)}</ul>
+                <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">{list.map(renderTaskRow)}</ul>
               </Card>
             );
           })}
@@ -465,7 +465,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
           </div>
 
           {voicePreview && (
-            <div className="p-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-[#262C36] space-y-2 text-xs">
+            <div className="p-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/[0.09] space-y-2 text-xs">
               <p className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Wand2 className="w-3.5 h-3.5" />
                 {lang === 'uz' ? 'Tushunilgan matn — tasdiqlang:' : 'Recognized — please confirm:'}
@@ -477,7 +477,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
                 {voicePreview.estimatedMin ? ` · ${voicePreview.estimatedMin} ${t.minutesShort}` : ''}
               </p>
               <div className="flex gap-2">
-                <button type="button" onClick={applyVoicePreview} className="min-h-[32px] px-3 rounded-lg bg-[#14532D] text-white dark:bg-emerald-600 font-medium cursor-pointer">
+                <button type="button" onClick={applyVoicePreview} className="min-h-[32px] px-3 rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] font-medium cursor-pointer">
                   {lang === 'uz' ? 'Qoʻllash' : 'Apply'}
                 </button>
                 <button type="button" onClick={() => setVoicePreview(null)} className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-slate-600 cursor-pointer">
@@ -526,7 +526,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
               type="checkbox"
               checked={isRecurringDaily}
               onChange={(e) => setIsRecurringDaily(e.target.checked)}
-              className="w-4 h-4 rounded accent-[#14532D]"
+              className="w-4 h-4 rounded accent-[var(--lg-accent)]"
             />
             {lang === 'uz' ? 'Har kuni avtomatik qayta yaratish (Daily Reset)' : 'Repeat automatically every day'}
           </label>

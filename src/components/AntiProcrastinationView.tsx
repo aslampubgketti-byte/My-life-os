@@ -278,7 +278,7 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => completeStep(item.id, s.id, false)}
-                        className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 cursor-pointer ${s.completed ? 'bg-[#14532D] border-[#14532D] text-white' : 'border-slate-300 dark:border-slate-600'}`}
+                        className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 cursor-pointer ${s.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'}`}
                       >
                         {s.completed && <Check className="w-3 h-3" />}
                       </button>
@@ -291,7 +291,7 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   type="button"
                   onClick={() => addFirstStep(item.id, lang === 'uz' ? 'Faqat 1 daqiqa ochib koʻrish' : 'Open it for 1 minute')}
-                  className="text-xs text-[#14532D] dark:text-emerald-400 font-medium cursor-pointer"
+                  className="text-xs text-[var(--lg-accent)] font-medium cursor-pointer"
                 >
                   + {lang === 'uz' ? 'Yana ham oson birinchi qadam qoʻshish' : 'Add easier first step'}
                 </button>

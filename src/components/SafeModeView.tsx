@@ -200,7 +200,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
           onClick={() => onUpdate((prev) => ({...prev, safeMode: {...prev.safeMode, enabled: !prev.safeMode.enabled}}))}
           className={`min-h-[44px] px-4 rounded-xl text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
             sm.enabled
-              ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+              ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
               : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -277,8 +277,8 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                 onClick={() => onUpdate((prev) => ({...prev, safeMode: {...prev.safeMode, sensitivity: opt.id}}))}
                 className={`min-h-[54px] p-2 rounded-xl border text-center cursor-pointer transition-colors ${
                   sm.sensitivity === opt.id
-                    ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600'
-                    : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                    ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
+                    : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                 }`}
               >
                 <p className="text-xs font-semibold">{lang === 'uz' ? opt.uz : opt.en}</p>
@@ -319,7 +319,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
             </div>
           </form>
           {checkStatus && (
-            <p className="text-xs text-[#14532D] dark:text-emerald-400 flex items-center gap-1.5">
+            <p className="text-xs text-[var(--lg-accent)] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               {checkStatus}
             </p>
@@ -346,7 +346,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
           </form>
         </div>
 
-        <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+        <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
           {sm.keywords.map((kw) => (
             <li key={kw.id} className="py-2.5 flex items-center justify-between gap-3">
               <span className={`text-sm font-medium ${kw.enabled ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 line-through'}`}>
@@ -367,7 +367,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                     }))
                   }
                   className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
-                    kw.enabled ? 'bg-[#14532D] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    kw.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${kw.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -468,7 +468,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
 
       {/* Event History (Metadata only) */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-[#262C36] flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.09] flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {lang === 'uz' ? 'Hodisalar tarixi (faqat metamaʼlumot)' : 'Event history (metadata only)'}
@@ -486,7 +486,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
         {sm.events.length === 0 ? (
           <EmptyState title={lang === 'uz' ? 'Hodisalar qayd etilmagan' : 'No events logged'} />
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
             {sm.events.slice(0, 50).map((ev) => (
               <li key={ev.id} className="px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -503,7 +503,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                   className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
                     ev.falsePositive
                       ? 'border-emerald-300 text-emerald-700 dark:text-emerald-400'
-                      : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                      : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {ev.falsePositive ? (lang === 'uz' ? 'Notoʻgʻri belgi' : 'False positive') : (lang === 'uz' ? 'Xato?' : 'False?')}
@@ -521,7 +521,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
           role="alertdialog"
           aria-modal="true"
         >
-          <div className="max-w-md w-full rounded-2xl bg-[#161B22] border border-slate-700 p-6 space-y-5 text-center">
+          <div className="max-w-md w-full rounded-2xl glass-elevated border border-slate-700 p-6 space-y-5 text-center">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 flex items-center justify-center">
               <ShieldAlert className="w-7 h-7 text-amber-400" />
             </div>

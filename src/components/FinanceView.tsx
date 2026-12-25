@@ -229,7 +229,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
           <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oylik daromad' : 'Monthly income'}</p>
-          <p className="text-base sm:text-lg font-bold tabular-nums text-[#14532D] dark:text-emerald-400 mt-1">{formatUZS(summaryUZS.income)}</p>
+          <p className="text-base sm:text-lg font-bold tabular-nums text-[var(--lg-accent)] mt-1">{formatUZS(summaryUZS.income)}</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oylik xarajat' : 'Monthly expenses'}</p>
@@ -266,7 +266,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
               type="button"
               onClick={() => setTab(item.id)}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
-                tab === item.id ? 'bg-white dark:bg-[#161B22] text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+                tab === item.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               {lang === 'uz' ? item.uz : item.en}
@@ -284,7 +284,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
           {monthTx.length === 0 ? (
             <EmptyState title={lang === 'uz' ? 'Ushbu oyda yozuvlar yoʻq' : 'No transactions for this month'} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {monthTx.map((x) => (
                 <li key={x.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -292,7 +292,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                     <p className="text-xs text-slate-500 tabular-nums">{typeText(x.type)} · {x.category} · {x.date}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-sm font-semibold tabular-nums ${x.type === 'income' ? 'text-[#14532D] dark:text-emerald-400' : x.type === 'expense' || x.type === 'withdrawal' ? 'text-red-700 dark:text-red-400' : 'text-slate-700 dark:text-slate-300'}`}>
+                    <span className={`text-sm font-semibold tabular-nums ${x.type === 'income' ? 'text-[var(--lg-accent)]' : x.type === 'expense' || x.type === 'withdrawal' ? 'text-red-700 dark:text-red-400' : 'text-slate-700 dark:text-slate-300'}`}>
                       {x.type === 'income' ? '+' : x.type === 'expense' || x.type === 'withdrawal' ? '-' : ''}{formatMoney(x.amount, x.currency ?? 'UZS')}
                     </span>
                     <button type="button" onClick={() => onUpdate((prev) => ({...prev, transactions: prev.transactions.filter((i) => i.id !== x.id)}))} className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
@@ -309,7 +309,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
           {state.assets.length === 0 ? (
             <EmptyState title={lang === 'uz' ? 'Aktivlar kiritilmagan' : 'No assets recorded yet'} description={lang === 'uz' ? 'Naqd pul, jamgʻarma va shaxsiy mulkingizni yozib boring.' : 'Track cash, savings, and personal property locally.'} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {state.assets.map((a) => (
                 <li key={a.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -346,7 +346,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                     <button type="button" onClick={() => onUpdate((prev) => ({...prev, financialGoals: prev.financialGoals.filter((x) => x.id !== g.id)}))} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -357,7 +357,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                           financialGoals: prev.financialGoals.map((x) => (x.id === g.id ? {...x, currentAmount: x.currentAmount + (cur === 'UZS' ? 100000 : 10)} : x)),
                         }))
                       }
-                      className="min-h-[32px] px-3 rounded-lg text-xs border border-slate-200 dark:border-[#262C36] tabular-nums cursor-pointer"
+                      className="min-h-[32px] px-3 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] tabular-nums cursor-pointer"
                     >
                       +{cur === 'UZS' ? '100 000 soʻm' : `10 ${cur}`}
                     </button>
@@ -375,7 +375,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
           {state.workSkillLogs.length === 0 ? (
             <EmptyState title={t.noData} />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {state.workSkillLogs.map((w) => (
                 <li key={w.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -387,7 +387,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => onUpdate((prev) => ({...prev, workSkillLogs: prev.workSkillLogs.map((x) => (x.id === w.id ? {...x, completed: !x.completed} : x))}))}
-                        className={`min-w-[32px] min-h-[32px] rounded-lg border flex items-center justify-center cursor-pointer ${w.completed ? 'bg-[#14532D] border-[#14532D] text-white' : 'border-slate-300'}`}
+                        className={`min-w-[32px] min-h-[32px] rounded-lg border flex items-center justify-center cursor-pointer ${w.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300'}`}
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
@@ -406,7 +406,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
         <form onSubmit={saveTx} className="space-y-3.5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['income', 'expense', 'saving', 'withdrawal'] as FinanceTxType[]).map((tp) => (
-              <button key={tp} type="button" onClick={() => setTxType(tp)} className={`min-h-[38px] rounded-xl text-xs font-medium border cursor-pointer ${txType === tp ? 'bg-[#14532D] border-[#14532D] text-white dark:bg-emerald-600' : 'border-slate-200 dark:border-[#262C36]'}`}>
+              <button key={tp} type="button" onClick={() => setTxType(tp)} className={`min-h-[38px] rounded-xl text-xs font-medium border cursor-pointer ${txType === tp ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'}`}>
                 {typeText(tp)}
               </button>
             ))}
@@ -469,7 +469,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
         <form onSubmit={saveSkillLog} className="space-y-4">
           <div className="grid grid-cols-3 gap-2">
             {([{id: 'skill', uz: 'Koʻnikma', en: 'Skill'}, {id: 'project', uz: 'Loyiha', en: 'Project'}, {id: 'work_hours', uz: 'Ish soati', en: 'Work hrs'}] as const).map((k) => (
-              <button key={k.id} type="button" onClick={() => setSKind(k.id)} className={`min-h-[38px] rounded-xl text-xs font-medium border cursor-pointer ${sKind === k.id ? 'bg-[#14532D] border-[#14532D] text-white' : 'border-slate-200 dark:border-[#262C36]'}`}>
+              <button key={k.id} type="button" onClick={() => setSKind(k.id)} className={`min-h-[38px] rounded-xl text-xs font-medium border cursor-pointer ${sKind === k.id ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-200 dark:border-white/[0.09]'}`}>
                 {lang === 'uz' ? k.uz : k.en}
               </button>
             ))}

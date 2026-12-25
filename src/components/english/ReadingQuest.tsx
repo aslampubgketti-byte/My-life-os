@@ -140,8 +140,8 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
               onClick={() => selectPassage(p.id)}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium border cursor-pointer ${
                 p.id === passage.id
-                  ? 'border-[#14532D] bg-emerald-50/70 dark:bg-emerald-500/10 text-[#14532D] dark:text-emerald-300'
-                  : 'border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#161B22] text-slate-700 dark:text-slate-300'
+                  ? 'border-[var(--lg-accent)] bg-emerald-50/70 dark:bg-emerald-500/10 text-[var(--lg-accent)]'
+                  : 'border-slate-200 dark:border-white/[0.09] glass-surface text-slate-700 dark:text-slate-300'
               }`}
             >
               {p.level} · {lang === 'uz' ? p.titleUz : p.title}
@@ -154,7 +154,7 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
           className={`min-h-[38px] px-3 rounded-xl text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer tabular-nums ${
             timedMode
               ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-              : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+              : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400'
           }`}
         >
           <Clock className="w-3.5 h-3.5" />
@@ -171,7 +171,7 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
         <div className="space-y-3 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
           {passage.paragraphs.map((para) => (
             <p key={para.label}>
-              <span className="font-bold text-[#14532D] dark:text-emerald-400 mr-2">{para.label}.</span>
+              <span className="font-bold text-[var(--lg-accent)] mr-2">{para.label}.</span>
               {para.text}
             </p>
           ))}
@@ -183,7 +183,7 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
         {passage.questions.map((q, idx) => {
           const ok = submitted && answers[q.id] === q.correctAnswer;
           return (
-            <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-[#262C36] last:border-0 last:pb-0">
+            <div key={q.id} className="space-y-2 pb-3 border-b border-slate-100 dark:border-white/[0.09] last:border-0 last:pb-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{q.type}</p>
               <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                 {idx + 1}. {q.prompt}
@@ -204,7 +204,7 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
                           ? 'bg-red-50 dark:bg-red-500/15 border-red-400 text-red-800 dark:text-red-200'
                           : sel
                           ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                          : 'border-slate-200 dark:border-[#262C36] text-slate-700 dark:text-slate-300'
+                          : 'border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {opt}
@@ -224,7 +224,7 @@ export const ReadingQuest: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {submitted ? (
-            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#14532D] dark:text-emerald-400">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--lg-accent)]">
               <CheckCircle2 className="w-4 h-4" />
               {score}/{passage.questions.length} (+35 XP)
             </div>

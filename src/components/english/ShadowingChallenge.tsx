@@ -189,8 +189,8 @@ export const ShadowingChallenge: React.FC<Props> = ({state, onUpdate, aiStatus})
             }}
             className={`p-3 rounded-xl border text-left cursor-pointer ${
               s.id === script.id
-                ? 'border-[#14532D] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
-                : 'border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#161B22]'
+                ? 'border-[var(--lg-accent)] bg-emerald-50/70 dark:bg-emerald-500/10 dark:border-emerald-500/40'
+                : 'border-slate-200 dark:border-white/[0.09] glass-surface'
             }`}
           >
             <p className="text-[11px] text-slate-500">{s.level} · {s.accent}</p>
@@ -214,8 +214,8 @@ export const ShadowingChallenge: React.FC<Props> = ({state, onUpdate, aiStatus})
                 }}
                 className={`min-w-[36px] min-h-[36px] rounded-lg text-xs font-semibold tabular-nums border cursor-pointer ${
                   i === sentenceIdx
-                    ? 'bg-[#14532D] text-white border-[#14532D] dark:bg-emerald-600'
-                    : 'border-slate-200 dark:border-[#262C36] text-slate-600 dark:text-slate-400'
+                    ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] border-[var(--lg-accent)] dark:bg-emerald-600'
+                    : 'border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {i + 1}
@@ -228,11 +228,11 @@ export const ShadowingChallenge: React.FC<Props> = ({state, onUpdate, aiStatus})
           </span>
         </div>
 
-        <p className="text-xs text-[#14532D] dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-500/10 p-3 rounded-xl">
+        <p className="text-xs text-[var(--lg-accent)] bg-emerald-50/70 dark:bg-emerald-500/10 p-3 rounded-xl">
           {script.focusTipUz}
         </p>
 
-        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0E1116] border border-slate-200 dark:border-[#262C36] text-center min-h-[84px] flex items-center justify-center">
+        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-center min-h-[84px] flex items-center justify-center">
           {revealed ? (
             <p className="text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
               {currentSentence}
@@ -274,7 +274,7 @@ export const ShadowingChallenge: React.FC<Props> = ({state, onUpdate, aiStatus})
         {recError && <p className="text-xs text-amber-700 dark:text-amber-300">{recError}</p>}
         {audioUrl && <audio controls src={audioUrl} className="h-10 w-full max-w-md" />}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#262C36]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
           <button type="button" onClick={() => void generateScript()} disabled={loadingAI} className={`${secondaryBtnCls} disabled:opacity-50`}>
             <Sparkles className="w-4 h-4" />
             {loadingAI ? (lang === 'uz' ? 'Yaratilmoqda...' : 'Generating...') : lang === 'uz' ? 'AI yangi matn' : 'AI new script'}

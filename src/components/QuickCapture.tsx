@@ -137,12 +137,12 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
     <>
       {menuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+          className="fixed inset-0 z-40 glass-scrim animate-fade-in"
           onClick={() => setMenuOpen(false)}
         />
       )}
 
-      <div className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2">
+      <div className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2 pb-safe">
         {menuOpen && (
           <div className="flex flex-col items-end gap-2 animate-sheet-up">
             {[
@@ -158,10 +158,10 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
                   key={item.id}
                   type="button"
                   onClick={() => openMode(item.id)}
-                  className="min-h-[42px] px-4 rounded-xl bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#262C36] shadow-lg text-sm font-medium text-slate-900 dark:text-slate-100 inline-flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5"
+                  className="min-h-[44px] px-4 rounded-[16px] glass-elevated text-sm font-medium text-[var(--lg-text)] inline-flex items-center gap-2.5 cursor-pointer transition-transform active:scale-[0.98]"
                 >
                   <span>{lang === 'uz' ? item.uz : item.en}</span>
-                  <Icon className="w-4 h-4 text-[#14532D] dark:text-emerald-400" />
+                  <Icon className="w-4 h-4 text-[var(--lg-accent)]" />
                 </button>
               );
             })}
@@ -172,7 +172,7 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
           aria-label="Quick capture"
-          className="w-13 h-13 rounded-2xl bg-[#14532D] hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-lg flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+          className="w-13 h-13 rounded-[18px] glass-btn-primary flex items-center justify-center cursor-pointer"
         >
           {menuOpen ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
         </button>
@@ -252,14 +252,14 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
   if (sorted.length === 0) return null;
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#161B22] border border-slate-200/90 dark:border-[#262C36] p-4 space-y-2.5">
+    <div className="glass-card p-4 space-y-2.5">
       <div className="flex items-center justify-between text-xs">
-        <h2 className="font-semibold text-slate-900 dark:text-slate-100">
+        <h2 className="font-semibold text-[var(--lg-text)]">
           {lang === 'uz' ? 'Tezkor qaydlar va gʻoyalar' : 'Quick Notes & Ideas'}
         </h2>
-        <span className="text-slate-500 tabular-nums">{sorted.length}</span>
+        <span className="text-[var(--lg-text-secondary)] tabular-nums">{sorted.length}</span>
       </div>
-      <ul className="divide-y divide-slate-100 dark:divide-[#262C36]">
+      <ul className="divide-y divide-[var(--lg-border)]">
         {sorted.slice(0, 5).map((item) => (
           <li key={item.id} className="py-2 flex items-start justify-between gap-2 text-xs">
             <div className="min-w-0">
@@ -283,7 +283,7 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
                     quickCaptures: prev.quickCaptures.map((q) => (q.id === item.id ? {...q, pinned: !q.pinned} : q)),
                   }))
                 }
-                className={`p-1.5 rounded-lg cursor-pointer ${item.pinned ? 'text-[#14532D] dark:text-emerald-400' : 'text-slate-400'}`}
+                className={`p-1.5 rounded-lg cursor-pointer ${item.pinned ? 'text-[var(--lg-accent)]' : 'text-slate-400'}`}
                 aria-label="Pin"
               >
                 <Pin className="w-3.5 h-3.5" />

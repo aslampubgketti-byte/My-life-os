@@ -10,6 +10,7 @@ export type NavSection =
   | 'learning'
   | 'brain'
   | 'reading'
+  | 'media'
   | 'skills'
   | 'projects'
   | 'decisions'
@@ -26,6 +27,8 @@ export type NavSection =
   | 'stats'
   | 'coach'
   | 'englishAcademy'
+  | 'arabicAcademy'
+  | 'ilmAcademy'
   | 'safeMode'
   | 'wellbeing'
   | 'qaza'
@@ -90,9 +93,14 @@ export type ExerciseCategory =
   | 'arms'
   | 'legs'
   | 'core'
+  | 'full_body'
+  | 'mobility'
   | 'neck'
   | 'calisthenics'
+  | 'bodyweight'
   | 'cardio';
+
+export type ExerciseDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
 export interface ExerciseItem {
   id: string;
@@ -103,6 +111,16 @@ export interface ExerciseItem {
   defaultRestSec: number;
   notes?: string;
   isCustom?: boolean;
+  // Extended library metadata (optional for backwards compatibility)
+  muscleGroups?: string[];
+  equipment?: string;
+  difficulty?: ExerciseDifficulty;
+  instructions?: string;
+  technique?: string;
+  commonMistakes?: string;
+  safety?: string;
+  mediaUrl?: string;
+  updatedAt?: string;
 }
 
 export interface WorkoutPlanExercise {
@@ -110,26 +128,34 @@ export interface WorkoutPlanExercise {
   sets: number;
   reps: string;
   restSec: number;
+  targetWeightKg?: number;
+  notes?: string;
 }
 
 export interface WorkoutPlan {
   id: string;
   name: string;
+  description?: string;
   daysOfWeek: number[];
+  isRestDay?: boolean;
   exercises: WorkoutPlanExercise[];
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface LoggedSet {
   reps: number;
   weightKg: number;
   completed: boolean;
+  skipped?: boolean;
 }
 
 export interface WorkoutLogExercise {
   exerciseId: string;
   exerciseName: string;
+  restSec?: number;
+  notes?: string;
   sets: LoggedSet[];
 }
 
@@ -143,6 +169,7 @@ export interface WorkoutLog {
   notes?: string;
   completed: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface BodyWeightEntry {
@@ -152,20 +179,125 @@ export interface BodyWeightEntry {
   notes?: string;
 }
 
+export type MealSlotType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export interface MealFoodItem {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: 'g' | 'portion' | 'ml' | 'piece';
+  kcal?: number;
+  proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
+  isEstimate?: boolean;
+}
+
 export interface MealEntry {
   id: string;
   date: string;
   time: string;
   mealName: string;
+  mealType?: MealSlotType;
   foods: string;
   portion: string;
+  items?: MealFoodItem[];
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SavedMealTemplate {
+  id: string;
+  name: string;
+  mealType: MealSlotType;
+  foods: string;
+  portion: string;
+  items: MealFoodItem[];
+  notes?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface WaterIntakeEntry {
+  id: string;
+  date: string;
+  time: string;
+  ml: number;
+  label?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface WaterDayLog {
   date: string;
   ml: number;
+}
+
+export interface ActiveWorkoutSession {
+  id: string;
+  planId?: string;
+  title: string;
+  date: string;
+  startedAt: string;
+  pausedAt?: string;
+  totalPausedSec: number;
+  exercises: WorkoutLogExercise[];
+  notes: string;
+  restTimerEndAt?: number;
+  restDurationSec: number;
+  restPausedRemainingSec?: number;
+  updatedAt: string;
+}
+
+export interface RecoveryLogEntry {
+  id: string;
+  date: string;
+  isRestDay: boolean;
+  sleepHours?: number;
+  energyLevel?: number; // 1..5
+  sorenessNote?: string;
+  mobilityDone: boolean;
+  painFlag: boolean;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface FitnessCoachMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  model?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  latencyMs?: number;
+  source: 'gemini' | 'local' | 'error';
+  createdAt: string;
+}
+
+export interface FitnessSettings {
+  unit: 'kg' | 'lb';
+  defaultRestSec: number;
+  waterServingPresetsMl: number[];
+  showEstimatedNutrition: boolean;
+  aiDataPermission: boolean;
+  workoutRemindersEnabled: boolean;
+  restRemindersEnabled: boolean;
+  hydrationRemindersEnabled: boolean;
+  reviewRemindersEnabled: boolean;
+  activityRemindersEnabled: boolean;
+  updatedAt?: string;
+}
+
+export interface FitnessModuleState {
+  activeSession: ActiveWorkoutSession | null;
+  restDays: number[]; // 0=Sun..6=Sat
+  savedMeals: SavedMealTemplate[];
+  waterEntries: WaterIntakeEntry[];
+  recoveryLogs: RecoveryLogEntry[];
+  coachMessages: FitnessCoachMessage[];
+  settings: FitnessSettings;
+  syncedAt?: string;
 }
 
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
@@ -257,6 +389,37 @@ export interface ReadingBook {
   reflections?: string;
   references?: string;
   linkedNoteIds?: string[];
+  // Digital Library & Audiobook extended fields (optional for backwards compatibility)
+  description?: string;
+  categoryKey?: BookCategoryKey;
+  language?: string; // e.g. 'uz', 'en', 'ar', 'ru'
+  publicationYear?: string;
+  publisher?: string;
+  isbn?: string;
+  format?: BookFormat;
+  hasEbook?: boolean;
+  hasAudio?: boolean;
+  estimatedMin?: number;
+  favorite?: boolean;
+  inLibrary?: boolean; // false preserves reading history when removed from active shelf
+  removedFromActiveAt?: string;
+  source?: 'manual' | 'imported_epub' | 'imported_pdf' | 'imported_audio' | 'catalog';
+  importedFileId?: string;
+  importedFileName?: string;
+  importedFileSize?: number;
+  importedMimeType?: string;
+  audioFileId?: string;
+  audioUrl?: string; // Only authorized external stream URLs
+  audioDurationSec?: number;
+  audioChapters?: AudioChapter[];
+  readingPosition?: BookReadingPosition;
+  listeningPosition?: BookListeningPosition;
+  chapterSyncMapped?: boolean; // Only sync ebook & audio when true
+  collections?: string[];
+  addedAt?: string;
+  openCount?: number;
+  readingTimeMin?: number;
+  listeningTimeMin?: number;
 }
 
 export interface ReadingSession {
@@ -275,6 +438,12 @@ export interface ReadingGoals {
   annualBooksGoal: number;
   monthlyBooksGoal: number;
   dailyPagesGoal: number;
+  dailyMinutesGoal?: number;
+  dailySessionsGoal?: number;
+  reminderEnabled?: boolean;
+  reminderTime?: string;
+  listeningReminderEnabled?: boolean;
+  listeningReminderTime?: string;
 }
 
 export interface StudySessionLog {
@@ -950,6 +1119,9 @@ export interface NotificationCenterState {
 
 export type AITaskType =
   | 'coach'
+  | 'fitness'
+  | 'arabic'
+  | 'ilm'
   | 'speaking'
   | 'writing'
   | 'grammar'
@@ -963,23 +1135,111 @@ export type AITaskType =
 export type ContextAreaKey =
   | 'goals'
   | 'tasks'
+  | 'habits'
   | 'learning'
+  | 'arabic'
+  | 'ilm'
   | 'vocabulary'
+  | 'books'
   | 'schedule'
   | 'fitness'
+  | 'finance'
+  | 'journal'
+  | 'qaza'
+  | 'projects'
+  | 'statistics'
   | 'notes';
+
+export type AIAssistantMode = 'general' | 'coach' | 'learning';
+
+export type AIMemoryCategory =
+  | 'goal'
+  | 'preference'
+  | 'project'
+  | 'routine'
+  | 'progress'
+  | 'fact';
+
+export interface AIMemoryItem {
+  id: string;
+  category: AIMemoryCategory;
+  content: string;
+  approved: boolean;
+  source: 'user' | 'assistant_proposed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AIToolName =
+  | 'get_today_tasks'
+  | 'get_habits_summary'
+  | 'get_goals_summary'
+  | 'get_weekly_progress'
+  | 'get_learning_progress'
+  | 'get_fitness_summary'
+  | 'get_qaza_remaining'
+  | 'get_books_summary'
+  | 'get_projects_summary'
+  | 'get_finance_summary'
+  | 'get_journal_summary'
+  | 'search_notes'
+  | 'get_statistics'
+  | 'create_task'
+  | 'complete_task'
+  | 'delete_task'
+  | 'create_reminder'
+  | 'create_habit'
+  | 'create_goal'
+  | 'add_note'
+  | 'log_qaza'
+  | 'save_memory';
+
+export interface AIToolActionProposal {
+  id: string;
+  tool: AIToolName;
+  label: string;
+  summary: string;
+  args: Record<string, unknown>;
+  requiresConfirmation: boolean;
+  status: 'pending' | 'executed' | 'cancelled' | 'failed';
+  resultMessage?: string;
+  executedAt?: string;
+}
+
+export interface GeminiAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  kind: 'text' | 'note_ref' | 'book_ref';
+  previewText: string;
+}
 
 export interface GeminiMessage {
   id: string;
   role: 'user' | 'assistant';
   taskType: AITaskType;
+  mode?: AIAssistantMode;
+  intentKind?: 'answer' | 'retrieve' | 'propose' | 'execute';
   text: string;
   model?: string;
   errorCode?: string;
   retryable?: boolean;
   latencyMs?: number;
   source: 'gemini' | 'local' | 'error';
+  toolProposal?: AIToolActionProposal;
+  attachments?: GeminiAttachment[];
   createdAt: string;
+}
+
+export interface AiConversation {
+  id: string;
+  title: string;
+  mode: AIAssistantMode;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  messages: GeminiMessage[];
 }
 
 export interface GeminiUsageLogEntry {
@@ -996,8 +1256,16 @@ export interface GeminiAIState {
   contextSharing: boolean;
   dailyLimit: number;
   approvedContextAreas: Record<ContextAreaKey, boolean>;
-  messages: GeminiMessage[];
+  messages: GeminiMessage[]; // Legacy mirror kept for backwards compatibility
+  conversations: AiConversation[];
+  activeConversationId: string | null;
+  memories: AIMemoryItem[];
   usageLog: GeminiUsageLogEntry[];
+  streamEnabled: boolean;
+  fastMode: boolean;
+  voiceLang: 'uz-UZ' | 'en-US' | 'ar-SA';
+  autoSpeak: boolean;
+  responseStyle: 'concise' | 'balanced' | 'detailed';
 }
 
 // =========================================================================
@@ -1191,4 +1459,726 @@ export interface AppDataState {
   // Gemini AI Hub & Multilevel English Academy
   geminiAI: GeminiAIState;
   englishAcademy: EnglishAcademyState;
+  // Extended Fitness & Recovery Module
+  fitness: FitnessModuleState;
+  // Arabic Academy Module (MSA / الفصحى A1-C2)
+  arabicAcademy: ArabicAcademyState;
+  // ILM Education Academy Module
+  ilmAcademy: IlmAcademyState;
+  // Digital Library & Audiobook Module (Books)
+  library: LibraryModuleState;
+  // Media Center Module (Video, Music, Quran)
+  mediaCenter: MediaCenterState;
 }
+
+// =========================================================================
+// MODULE 18: ARABIC ACADEMY (MSA / الفصحى, A1–C2, Uzbek Explanations)
+// =========================================================================
+export type ArabicLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type ArabicSkill =
+  | 'alphabet'
+  | 'vocabulary'
+  | 'grammar'
+  | 'reading'
+  | 'listening'
+  | 'speaking'
+  | 'writing';
+
+export interface ArabicVocabCardMeta {
+  level: ArabicLevel;
+  topic: string;
+  collection?: string;
+  favorite?: boolean;
+  exampleAr?: string;
+  exampleTranslit?: string;
+  exampleUz?: string;
+  synonyms?: string;
+  antonyms?: string;
+  box: number; // Leitner box 1..5
+  ease: number;
+  intervalDays: number;
+  nextReviewDate: string; // YYYY-MM-DD
+  reviews: number;
+  correct: number;
+  lapses: number;
+  mastered?: boolean;
+}
+
+export interface ArabicSkillStats {
+  level: ArabicLevel;
+  sessions: number;
+  minutes: number;
+  correct: number;
+  total: number;
+  xp: number;
+}
+
+export interface ArabicReadingHighlight {
+  id: string;
+  passageId: string;
+  text: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface ArabicSpeakingRecord {
+  id: string;
+  taskId: string;
+  level: ArabicLevel;
+  mode: 'pronunciation' | 'dialogue' | 'roleplay' | 'discussion';
+  promptAr: string;
+  transcript: string;
+  inputKind: 'speech_api' | 'text_fallback';
+  aiFeedback?: string;
+  date: string;
+  createdAt: string;
+}
+
+export interface ArabicWritingSubmission {
+  id: string;
+  taskId: string;
+  title: string;
+  level: ArabicLevel;
+  originalText: string;
+  wordCount: number;
+  aiCorrection?: string;
+  aiExplanation?: string;
+  date: string;
+  createdAt: string;
+}
+
+export interface ArabicExerciseAttempt {
+  id: string;
+  exerciseId: string;
+  type:
+    | 'mcq'
+    | 'fill_blank'
+    | 'matching'
+    | 'ordering'
+    | 'translation'
+    | 'grammar_fix'
+    | 'vocab_recall'
+    | 'reading'
+    | 'listening';
+  level: ArabicLevel;
+  skill: ArabicSkill;
+  correct: boolean;
+  date: string;
+  createdAt: string;
+}
+
+export interface ArabicAssessmentResult {
+  id: string;
+  assessmentId: string;
+  kind: 'placement' | 'unit' | 'skill' | 'level_exam' | 'weekly';
+  level: ArabicLevel;
+  skill?: ArabicSkill;
+  score: number;
+  total: number;
+  pct: number;
+  passed: boolean;
+  recommendedLevel?: ArabicLevel;
+  date: string;
+  createdAt: string;
+}
+
+export interface ArabicCoachMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  lessonContext?: string;
+  model?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  source: 'gemini' | 'local' | 'error';
+  createdAt: string;
+}
+
+export interface ArabicCertificateRecord {
+  id: string;
+  level: ArabicLevel;
+  issuedAt: string;
+  assessmentIds: string[];
+  note: string;
+}
+
+export interface ArabicStudyPlanSettings {
+  targetLevel: ArabicLevel;
+  dailyStudyMin: number;
+  priorities: ArabicSkill[];
+  studyDays: number[]; // 0=Sun..6=Sat
+  preferredTime: string; // HH:MM
+}
+
+export interface ArabicAcademyState {
+  currentLevel: ArabicLevel;
+  placementCompleted: boolean;
+  placementScore?: number;
+  currentLessonId: string;
+  xp: number;
+  streakDays: number;
+  lastStudyDate?: string;
+  totalStudyMin: number;
+  dailyActivity: Record<string, {minutes: number; xp: number; exercises: number}>;
+  completedRuleIds: string[]; // harakat / reading rule lessons
+  completedGrammarIds: string[];
+  completedLessonIds: string[];
+  completedReadingIds: string[];
+  bookmarkedReadingIds: string[];
+  completedListeningIds: string[];
+  readingHighlights: ArabicReadingHighlight[];
+  vocabMeta: Record<string, ArabicVocabCardMeta>; // keyed by ArabicVocabItem.id or bank id
+  vocabCollections: string[];
+  personalNotes: Record<string, string>;
+  speakingRecords: ArabicSpeakingRecord[];
+  writingSubmissions: ArabicWritingSubmission[];
+  exerciseAttempts: ArabicExerciseAttempt[];
+  assessmentResults: ArabicAssessmentResult[];
+  certificates: ArabicCertificateRecord[];
+  achievements: string[];
+  coachMessages: ArabicCoachMessage[];
+  aiDataPermission: boolean;
+  plan: ArabicStudyPlanSettings;
+  skillStats: Record<ArabicSkill, ArabicSkillStats>;
+  syncedAt?: string;
+}
+
+// =========================================================================
+// MODULE 19: ILM EDUCATION ACADEMY (Multi-Subject Learning Platform)
+// =========================================================================
+export type IlmCategory =
+  | 'languages'
+  | 'islamic_studies'
+  | 'mathematics'
+  | 'science'
+  | 'history'
+  | 'geography'
+  | 'technology'
+  | 'programming'
+  | 'general_knowledge'
+  | 'personal_development'
+  | 'other';
+
+export type IlmDifficulty = 'beginner' | 'elementary' | 'intermediate' | 'upper_intermediate' | 'advanced';
+
+export type IlmExerciseType =
+  | 'mcq'
+  | 'true_false'
+  | 'fill_blank'
+  | 'matching'
+  | 'ordering'
+  | 'short_answer'
+  | 'translation'
+  | 'flashcard'
+  | 'listening'
+  | 'reading'
+  | 'problem_solving';
+
+export interface IlmResourceRef {
+  id: string;
+  kind: 'book' | 'archive_file' | 'external_link' | 'download_note';
+  title: string;
+  refId?: string; // ReadingBook.id or ArchiveFileRecord.id (no file duplication)
+  url?: string;
+  format?: 'pdf' | 'epub' | 'video' | 'audio' | 'doc' | 'link';
+  permissionNote?: string;
+  createdAt: string;
+}
+
+export interface IlmExercise {
+  id: string;
+  courseId?: string;
+  lessonId?: string;
+  topic: string;
+  category: IlmCategory;
+  difficulty: IlmDifficulty;
+  type: IlmExerciseType;
+  prompt: string;
+  passage?: string; // for reading / listening transcript
+  mediaUrl?: string; // optional safe audio/image URL
+  options?: string[];
+  pairs?: {left: string; right: string}[]; // matching
+  tokens?: string[]; // ordering
+  correctAnswer: string; // required for auto-validation (except flashcard self-grade)
+  acceptableAnswers?: string[]; // aliases for fill_blank / short_answer / translation
+  explanation: string;
+  createdAt: string;
+}
+
+export interface IlmLesson {
+  id: string;
+  title: string;
+  estimatedMin: number;
+  explanation: string;
+  videoUrl?: string;
+  audioUrl?: string;
+  illustrationUrl?: string;
+  examples: string[];
+  resources: IlmResourceRef[];
+  exerciseIds: string[];
+  order: number;
+}
+
+export interface IlmUnit {
+  id: string;
+  title: string;
+  lessons: IlmLesson[];
+}
+
+export interface IlmModule {
+  id: string;
+  title: string;
+  units: IlmUnit[];
+}
+
+export interface IlmCourse {
+  id: string;
+  title: string;
+  description: string;
+  category: IlmCategory;
+  difficulty: IlmDifficulty;
+  objectives: string[];
+  estimatedMin: number;
+  status: 'draft' | 'published';
+  enrolled: boolean;
+  bookmarked: boolean;
+  isUserCreated: boolean;
+  sourceNote?: string; // e.g. user-authored or external syllabus reference
+  linkedAcademy?: 'english' | 'arabic'; // bridge to specialized academy without duplicating content
+  modules: IlmModule[];
+  resources: IlmResourceRef[];
+  lastLessonId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IlmExerciseAttempt {
+  id: string;
+  exerciseId: string;
+  courseId?: string;
+  lessonId?: string;
+  topic: string;
+  category: IlmCategory;
+  difficulty: IlmDifficulty;
+  type: IlmExerciseType;
+  userAnswer: string;
+  correct: boolean;
+  date: string;
+  createdAt: string;
+}
+
+export type IlmAssessmentKind =
+  | 'lesson_quiz'
+  | 'module_assessment'
+  | 'course_exam'
+  | 'weekly_test'
+  | 'final_assessment'
+  | 'custom_practice';
+
+export interface IlmAssessmentQuestionResult {
+  exerciseId: string;
+  prompt: string;
+  userAnswer: string;
+  correctAnswer: string;
+  correct: boolean;
+  explanation: string;
+}
+
+export interface IlmAssessmentResult {
+  id: string;
+  kind: IlmAssessmentKind;
+  title: string;
+  courseId?: string;
+  category?: IlmCategory;
+  timeLimitMin?: number;
+  elapsedSec?: number;
+  passPct: number;
+  score: number;
+  total: number;
+  pct: number;
+  passed: boolean;
+  details: IlmAssessmentQuestionResult[];
+  date: string;
+  createdAt: string;
+}
+
+export interface IlmLearningPathMilestone {
+  id: string;
+  title: string;
+  courseId?: string;
+  linkedAcademy?: 'english' | 'arabic';
+  requiredLessons?: number;
+  targetAssessmentPct?: number;
+}
+
+export interface IlmLearningPath {
+  id: string;
+  title: string;
+  description: string;
+  startLevel: IlmDifficulty;
+  targetLevel: IlmDifficulty;
+  objectives: string[];
+  orderedCourseIds: string[];
+  linkedAcademies: ('english' | 'arabic')[];
+  milestones: IlmLearningPathMilestone[];
+  isCustom: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IlmSRSCard {
+  id: string;
+  front: string;
+  back: string;
+  topic: string;
+  category: IlmCategory;
+  courseId?: string;
+  lessonId?: string;
+  sourceKind: 'concept' | 'difficult_question' | 'flashcard' | 'review';
+  box: number; // Leitner 1..5
+  ease: number; // SM-2 ease >= 1.3
+  intervalDays: number;
+  nextReviewDate: string; // YYYY-MM-DD
+  reviews: number;
+  correct: number;
+  lapses: number;
+  createdAt: string;
+}
+
+export interface IlmLessonNote {
+  id: string;
+  courseId?: string;
+  lessonId?: string;
+  bookId?: string;
+  title: string;
+  content: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface IlmCoachMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  contextLabel?: string;
+  model?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  source: 'gemini' | 'local' | 'error';
+  createdAt: string;
+}
+
+export interface IlmReminderConfig {
+  dailyLearningEnabled: boolean;
+  dailyLearningTime: string; // HH:MM
+  unfinishedLessonEnabled: boolean;
+  revisionEnabled: boolean;
+  revisionTime: string; // HH:MM
+  assessmentEnabled: boolean;
+  weeklyReviewEnabled: boolean;
+  weeklyReviewDay: number; // 0=Sun..6=Sat
+}
+
+export interface IlmGamificationPrefs {
+  leaderboardOptIn: boolean;
+  displayName: string;
+  dailyGoalMin: number;
+}
+
+export interface IlmDailyActivity {
+  minutes: number;
+  xp: number;
+  lessons: number;
+  exercises: number;
+  byCategory?: Partial<Record<IlmCategory, number>>;
+}
+
+export interface IlmAcademyState {
+  courses: IlmCourse[];
+  exercises: IlmExercise[];
+  completedLessonIds: string[];
+  exerciseAttempts: IlmExerciseAttempt[];
+  assessmentResults: IlmAssessmentResult[];
+  learningPaths: IlmLearningPath[];
+  srsCards: IlmSRSCard[];
+  lessonNotes: IlmLessonNote[];
+  bookmarkedResourceIds: string[];
+  dailyActivity: Record<string, IlmDailyActivity>;
+  xp: number;
+  streakDays: number;
+  lastStudyDate?: string;
+  totalStudyMin: number;
+  lastCourseId?: string;
+  lastLessonId?: string;
+  achievements: string[];
+  coachMessages: IlmCoachMessage[];
+  aiDataPermission: boolean;
+  reminders: IlmReminderConfig;
+  gamification: IlmGamificationPrefs;
+  syncedAt?: string;
+}
+
+// =========================================================================
+// MODULE 20: DIGITAL LIBRARY & AUDIOBOOKS (BOOKS)
+// =========================================================================
+export type BookCategoryKey =
+  | 'fiction'
+  | 'nonfiction'
+  | 'history'
+  | 'science'
+  | 'psychology'
+  | 'philosophy'
+  | 'islamic'
+  | 'education'
+  | 'personal_dev'
+  | 'biography'
+  | 'literature'
+  | 'other';
+
+export type BookFormat = 'physical' | 'epub' | 'pdf' | 'audiobook' | 'ebook_audio';
+
+export interface AudioChapter {
+  id: string;
+  title: string;
+  startSec: number;
+  durationSec?: number;
+  fileId?: string; // If user imported separate chapter audio files
+  mappedEbookChapterIdx?: number; // Enables reliable cross-format sync
+}
+
+export interface BookReadingPosition {
+  chapterIndex: number;
+  chapterTitle?: string;
+  pageNumber: number; // 1-indexed for PDF / virtual page for EPUB
+  scrollFraction: number; // 0..1 inside chapter
+  percent: number; // 0..100 overall
+  updatedAt: string;
+}
+
+export interface BookListeningPosition {
+  chapterIndex: number;
+  seconds: number;
+  durationSec: number;
+  percent: number; // 0..100
+  playbackRate: number;
+  updatedAt: string;
+}
+
+export interface BookCollection {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookBookmark {
+  id: string;
+  bookId: string;
+  kind: 'reading' | 'listening';
+  label: string;
+  chapterIndex?: number;
+  pageNumber?: number;
+  positionSec?: number;
+  snippet?: string;
+  createdAt: string;
+}
+
+export interface BookHighlight {
+  id: string;
+  bookId: string;
+  chapterIndex: number;
+  pageNumber?: number;
+  quote: string;
+  note?: string;
+  color: 'amber' | 'emerald' | 'sky' | 'rose';
+  createdAt: string;
+}
+
+export interface BookNoteItem {
+  id: string;
+  bookId: string;
+  kind: 'note' | 'quote';
+  content: string;
+  sourceRef?: string; // e.g. "Ch. 3 · p. 42"
+  tags: string[];
+  linkedBrainNoteId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListeningSession {
+  id: string;
+  bookId: string;
+  date: string; // YYYY-MM-DD
+  durationSec: number;
+  startSec: number;
+  endSec: number;
+  chapterTitle?: string;
+  createdAt: string;
+}
+
+export interface ReaderPreferences {
+  fontSize: number; // 14..26
+  fontFamily: 'sans' | 'serif' | 'mono';
+  lineHeight: number; // 1.4..2.2
+  textAlign: 'left' | 'justify';
+  theme: 'light' | 'sepia' | 'dark';
+  fullscreenDefault: boolean;
+}
+
+export interface LibraryRecommendationPrefs {
+  enabled: boolean;
+  interests: BookCategoryKey[];
+}
+
+export interface LibraryModuleState {
+  collections: BookCollection[];
+  bookmarks: BookBookmark[];
+  highlights: BookHighlight[];
+  bookNotes: BookNoteItem[];
+  listeningSessions: ListeningSession[];
+  archivedBookHistory: {
+    bookId: string;
+    title: string;
+    author: string;
+    status: BookStatus;
+    pagesRead: number;
+    totalPages: number;
+    readingTimeMin: number;
+    listeningTimeMin: number;
+    removedAt: string;
+  }[];
+  readerPrefs: ReaderPreferences;
+  recommendationPrefs: LibraryRecommendationPrefs;
+  lastReadBookId?: string;
+  lastListenedBookId?: string;
+  syncedAt?: string;
+}
+
+// =========================================================================
+// MODULE 21: MEDIA CENTER (VIDEO, MUSIC, QURAN)
+// =========================================================================
+export type MediaKind = 'video' | 'music' | 'quran';
+
+export interface MediaItem {
+  id: string;
+  kind: 'video' | 'music';
+  title: string;
+  artist?: string;
+  album?: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number;
+  fileId: string; // Stored strictly in local IndexedDB (my_life_os_media_files)
+  artworkDataUrl?: string;
+  subtitleFileId?: string;
+  subtitleLabel?: string;
+  favorite: boolean;
+  playCount: number;
+  lastPositionSec: number;
+  lastPlayedAt?: string;
+  addedAt: string;
+}
+
+export interface MediaPlaylist {
+  id: string;
+  kind: 'video' | 'music';
+  name: string;
+  itemIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaHistoryEntry {
+  id: string;
+  kind: MediaKind;
+  itemId: string; // media item id OR "surah:N:ayah:M"
+  title: string;
+  subtitle?: string;
+  positionSec: number;
+  playedAt: string;
+}
+
+export type QuranReciterId =
+  | 'ar.alafasy'
+  | 'ar.husary'
+  | 'ar.abdulbasitmurattal'
+  | 'ar.abdullahbasfar';
+
+export type QuranTranslationId = 'uz.sodik' | 'en.sahih' | 'none';
+
+export interface QuranBookmark {
+  id: string;
+  surahNumber: number;
+  ayahNumberInSurah: number;
+  surahName: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface QuranNote {
+  id: string;
+  surahNumber: number;
+  ayahNumberInSurah: number;
+  surahName: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuranMemorizationItem {
+  id: string;
+  surahNumber: number;
+  surahName: string;
+  fromAyah: number;
+  toAyah: number;
+  targetRepeats: number;
+  completedRepeats: number;
+  memorized: boolean;
+  updatedAt: string;
+}
+
+export interface MediaCenterState {
+  items: MediaItem[];
+  playlists: MediaPlaylist[];
+  history: MediaHistoryEntry[];
+  musicQueue: string[];
+  musicPrefs: {
+    shuffle: boolean;
+    repeat: 'off' | 'all' | 'one';
+    playbackRate: number;
+    sleepMin: number;
+    lastItemId?: string;
+    eqEnabled: boolean;
+    eqBass: number; // -10..10 dB
+    eqMid: number; // -10..10 dB
+    eqTreble: number; // -10..10 dB
+  };
+  videoPrefs: {
+    playbackRate: number;
+    subtitleSyncOffsetSec: number;
+    subtitleEnabled: boolean;
+    lastItemId?: string;
+  };
+  quranPrefs: {
+    reciter: QuranReciterId;
+    translation: QuranTranslationId;
+    showTranslation: boolean;
+    repeatMode: 'off' | 'ayah' | 'range' | 'surah';
+    rangeFrom: number;
+    rangeTo: number;
+    playbackRate: number;
+    sleepMin: number;
+    arabicFontSize: number; // 22..40
+    lastSurah: number;
+    lastAyah: number;
+  };
+  quranBookmarks: QuranBookmark[];
+  quranNotes: QuranNote[];
+  quranMemorization: QuranMemorizationItem[];
+  downloadedSurahs: {surahNumber: number; reciter: QuranReciterId; ayahCount: number; savedAt: string}[];
+  syncedAt?: string;
+}
+
