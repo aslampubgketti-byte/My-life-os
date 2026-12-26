@@ -224,7 +224,7 @@ export const IlmResources: React.FC<Props> = ({state, onUpdate, onNavigateApp}) 
         {/* Connected Archive Files */}
         <Card className="p-5 space-y-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <FolderArchive className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <FolderArchive className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz'
               ? `Arxiv hujjatlari (${state.archiveFiles.length})`
               : `Archive Files (${state.archiveFiles.length})`}
@@ -332,7 +332,7 @@ export const IlmResources: React.FC<Props> = ({state, onUpdate, onNavigateApp}) 
                     </button>
                   </div>
                   {(linkedCourse || linkedBook) && (
-                    <p className="text-[11px] text-sky-700 dark:text-sky-300">
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                       {[linkedCourse, linkedBook].filter(Boolean).join(' · ')}
                     </p>
                   )}

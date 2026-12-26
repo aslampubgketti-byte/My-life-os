@@ -189,7 +189,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {lang === 'uz' ? 'Maxfiylikka asoslangan mahalliy himoya' : 'Privacy-first local content guard'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Xavfsiz rejim' : 'Safe Mode'}
           </h1>
         </div>
@@ -367,7 +367,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                     }))
                   }
                   className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
-                    kw.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    kw.enabled ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${kw.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -517,7 +517,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
       {/* Dedicated Fullscreen Protection Warning Screen */}
       {warningEventId && (
         <div
-          className="fixed inset-0 z-50 bg-[#0E1116]/95 text-white flex items-center justify-center p-6"
+          className="fixed inset-0 z-50 bg-[#080B0A]/95 text-[#F5F7F5] flex items-center justify-center p-6"
           role="alertdialog"
           aria-modal="true"
         >

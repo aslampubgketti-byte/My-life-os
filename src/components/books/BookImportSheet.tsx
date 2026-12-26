@@ -224,7 +224,7 @@ export const BookImportSheet: React.FC<BookImportSheetProps> = ({
 
         <div className="grid grid-cols-2 gap-2.5 text-[11px] text-slate-500 dark:text-slate-400">
           <div className="rounded-xl bg-slate-100 dark:bg-white/[0.04] p-3 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-sky-500 shrink-0" />
+            <FileText className="w-4 h-4 text-emerald-500 shrink-0" />
             <span>EPUB, PDF (max 60 MB)</span>
           </div>
           <div className="rounded-xl bg-slate-100 dark:bg-white/[0.04] p-3 flex items-center gap-2">

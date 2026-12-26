@@ -349,7 +349,7 @@ export const ArabicAlphabet: React.FC<Props> = ({state, onUpdate}) => {
                     className={`min-h-[42px] px-3 rounded-xl text-xs font-medium border cursor-pointer ${
                       pickedOpt === idx
                         ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
-                        : 'bg-white dark:bg-[#0B0D10] border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
+                        : 'bg-white dark:bg-[#080B0A] border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {opt}

@@ -126,7 +126,7 @@ export const FitnessRecovery: React.FC<Props> = ({state, onUpdate}) => {
             type="date"
             value={selectedDate}
             onChange={(e) => loadDate(e.target.value)}
-            className="min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+            className="min-h-[40px] px-3 rounded-xl glass-input text-xs tabular-nums"
           />
         </div>
 

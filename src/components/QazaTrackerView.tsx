@@ -15,6 +15,7 @@ import {
   primaryBtnCls,
   secondaryBtnCls,
 } from './ui';
+import {GlassVisualHero} from './visuals';
 
 interface Props {
   state: AppDataState;
@@ -216,34 +217,34 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Shaxsiy hisob va xolis kuzatuv' : 'Respectful personal tracking'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Qazo namozlar hisobi' : 'Qaza Prayer Tracker'}
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setDraftEstimates(state.qaza.initialEstimates);
-              setEstimatesOpen(true);
-            }}
-            className={secondaryBtnCls}
-          >
-            <Pencil className="w-4 h-4" />
-            {lang === 'uz' ? 'Boshlangʻich son' : 'Initial counts'}
-          </button>
-          <button type="button" onClick={() => openLogNew('bomdod')} className={primaryBtnCls}>
-            <Plus className="w-4 h-4" />
-            {lang === 'uz' ? 'Qayd qoʻshish' : 'Log Qaza'}
-          </button>
-        </div>
-      </div>
+      {/* Serene Header */}
+      <GlassVisualHero
+        asset="mosque"
+        pattern
+        compact
+        lang={lang}
+        eyebrow={lang === 'uz' ? 'Shaxsiy hisob va xolis kuzatuv' : 'Respectful personal tracking'}
+        title={lang === 'uz' ? 'Qazo namozlar hisobi' : 'Qaza Prayer Tracker'}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftEstimates(state.qaza.initialEstimates);
+                setEstimatesOpen(true);
+              }}
+              className="min-h-[42px] px-3.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+              {lang === 'uz' ? 'Boshlangʻich son' : 'Initial counts'}
+            </button>
+            <button type="button" onClick={() => openLogNew('bomdod')} className={primaryBtnCls}>
+              <Plus className="w-4 h-4" />
+              {lang === 'uz' ? 'Qayd qoʻshish' : 'Log Qaza'}
+            </button>
+          </>
+        }
+      />
 
       {notice && (
         <div className="p-3 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-xs font-medium text-[var(--lg-accent)]">
@@ -306,7 +307,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
             </div>
             <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-[var(--lg-accent)] transition-all duration-300"
                 style={{width: `${p.percent}%`}}
               />
             </div>
@@ -328,7 +329,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => quickAdd(p.key, 1)}
-                className="flex-1 min-h-[38px] rounded-lg bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-medium hover:opacity-90 cursor-pointer"
+                className="flex-1 min-h-[38px] rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-medium hover:opacity-90 cursor-pointer"
               >
                 +1
               </button>
@@ -363,7 +364,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
                   <span className="text-[10px] text-slate-500 tabular-nums">{d.count > 0 ? d.count : ''}</span>
                   <div className="w-full max-w-[26px] h-16 bg-slate-100 dark:bg-white/5 rounded-md overflow-hidden flex items-end">
                     <div
-                      className={`w-full rounded-md ${d.iso === today ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400' : 'bg-slate-400/70 dark:bg-slate-500/70'}`}
+                      className={`w-full rounded-md ${d.iso === today ? 'bg-[var(--lg-accent)]' : 'bg-slate-400/70 dark:bg-slate-500/70'}`}
                       style={{height: `${heightPct}%`}}
                     />
                   </div>
@@ -478,6 +479,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
         </div>
         {sortedLogs.length === 0 ? (
           <EmptyState
+            illustration="quran"
             title={t.noData}
             description={
               lang === 'uz'

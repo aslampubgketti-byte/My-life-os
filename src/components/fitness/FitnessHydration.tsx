@@ -94,7 +94,7 @@ export const FitnessHydration: React.FC<Props> = ({state, onUpdate, onOpenSettin
       <div className="fitness-hero-ambient rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-sky-800 dark:text-sky-300/90 inline-flex items-center gap-1.5">
+            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300/90 inline-flex items-center gap-1.5">
               <Droplets className="w-4 h-4" />
               {selectedDate === today
                 ? lang === 'uz'
@@ -115,7 +115,7 @@ export const FitnessHydration: React.FC<Props> = ({state, onUpdate, onOpenSettin
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="min-h-[40px] px-3 rounded-xl bg-white/70 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+            className="min-h-[40px] px-3 rounded-xl glass-input text-xs tabular-nums"
           />
         </div>
 
@@ -126,9 +126,9 @@ export const FitnessHydration: React.FC<Props> = ({state, onUpdate, onOpenSettin
               key={ml}
               type="button"
               onClick={() => addWater(ml)}
-              className="min-h-[44px] px-4 rounded-2xl bg-white/80 dark:bg-white/[0.08] border border-sky-500/25 hover:bg-sky-500/15 text-sm font-semibold tabular-nums text-slate-900 dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-2xl bg-white/80 dark:bg-white/[0.08] border border-emerald-500/25 hover:bg-emerald-500/15 text-sm font-semibold tabular-nums text-slate-900 dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-sky-600 dark:text-sky-300" />
+              <Plus className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
               {ml} ml
             </button>
           ))}
@@ -199,9 +199,9 @@ export const FitnessHydration: React.FC<Props> = ({state, onUpdate, onOpenSettin
                   <div
                     className={`w-full rounded-t-xl transition-all duration-300 ${
                       d.date === selectedDate
-                        ? 'bg-sky-600 dark:bg-sky-400'
+                        ? 'bg-emerald-600 dark:bg-emerald-400'
                         : d.ml > 0
-                        ? 'bg-sky-500/45 dark:bg-sky-400/50'
+                        ? 'bg-emerald-500/45 dark:bg-emerald-400/50'
                         : 'bg-slate-200/70 dark:bg-white/[0.08]'
                     }`}
                     style={{height: `${hPct}%`}}

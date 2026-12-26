@@ -32,7 +32,7 @@ const CodeBlock: React.FC<{lang: string; code: string}> = ({lang, code}) => {
           onClick={copy}
           className="inline-flex items-center gap-1 hover:text-white cursor-pointer"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-[var(--lg-accent-text)]" /> : <Copy className="w-3.5 h-3.5" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
@@ -81,7 +81,7 @@ function renderInline(line: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <span
           key={k}
-          className="px-1 py-0.5 rounded bg-sky-500/10 text-sky-900 dark:text-sky-200 font-serif italic"
+          className="px-1 py-0.5 rounded bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-serif italic"
         >
           {token.slice(1, -1)}
         </span>,
@@ -95,7 +95,7 @@ function renderInline(line: string, keyPrefix: string): React.ReactNode[] {
             href={lm[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sky-700 dark:text-sky-300 underline hover:opacity-80"
+            className="text-emerald-700 dark:text-emerald-300 underline hover:opacity-80"
           >
             {lm[1]}
           </a>,
@@ -152,7 +152,7 @@ export const MarkdownMessage: React.FC<Props> = ({text, streaming}) => {
       blocks.push(
         <div
           key={`math-${i}`}
-          className="my-2 px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/20 font-serif italic text-sm text-center overflow-x-auto"
+          className="my-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 font-serif italic text-sm text-center overflow-x-auto"
         >
           {mathLines.join('\n')}
         </div>,

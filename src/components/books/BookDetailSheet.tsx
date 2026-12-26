@@ -168,7 +168,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAI(book)}
-                className="px-3 py-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1"
+                className="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 AI
@@ -205,7 +205,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
             <button
               type="button"
               onClick={() => onOpenAudio(book)}
-              className="min-h-[46px] px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-2"
+              className="min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2"
             >
               <Headphones className="w-4 h-4" />
               {listenPct > 0
@@ -262,7 +262,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                <div className="h-full bg-sky-500" style={{width: `${listenPct}%`}} />
+                <div className="h-full bg-emerald-500" style={{width: `${listenPct}%`}} />
               </div>
               <label className="flex items-center gap-2 pt-1.5 text-[11px] text-slate-500 cursor-pointer">
                 <input
@@ -282,7 +282,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
           <button
             type="button"
             onClick={() => onLogSession(book)}
-            className="text-xs font-medium text-indigo-500 hover:underline flex items-center gap-1 pt-1"
+            className="text-xs font-medium text-emerald-500 hover:underline flex items-center gap-1 pt-1"
           >
             <Plus className="w-3.5 h-3.5" />
             {lang === 'uz' ? 'Qoʻlda oʻqish sessiyasi qoʻshish' : 'Log manual reading session'}
@@ -319,7 +319,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
                     onClick={() => onToggleCollection(book.id, col.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       active
-                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
                     }`}
                   >

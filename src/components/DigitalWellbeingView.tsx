@@ -293,7 +293,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {lang === 'uz' ? 'Ekran vaqti va ilova limitlari nazorati' : 'Screen time & daily app limits'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Raqamli farovonlik' : 'Digital Wellbeing'}
           </h1>
         </div>
@@ -398,7 +398,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                 ? 'bg-amber-600'
                 : overallPct >= 75
                 ? 'bg-amber-500'
-                : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'
+                : 'bg-[var(--lg-accent)]'
             }`}
             style={{width: `${overallPct}%`}}
           />
@@ -428,7 +428,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                       d.minutes > dw.dailyPhoneLimitMin
                         ? 'bg-red-500'
                         : d.iso === today
-                        ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400'
+                        ? 'bg-[var(--lg-accent)]'
                         : 'bg-slate-400/70 dark:bg-slate-500/70'
                     }`}
                     style={{height: `${pct}%`}}
@@ -539,7 +539,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                   <div className="space-y-1">
                     <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${limitPct >= 100 ? 'bg-red-600' : limitPct >= 75 ? 'bg-amber-500' : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'}`}
+                        className={`h-full rounded-full ${limitPct >= 100 ? 'bg-red-600' : limitPct >= 75 ? 'bg-amber-500' : 'bg-[var(--lg-accent)]'}`}
                         style={{width: `${limitPct}%`}}
                       />
                     </div>

@@ -238,7 +238,7 @@ export const FitnessHistory: React.FC<Props> = ({state, onUpdate}) => {
                     onClick={() => toggleCompare(log.id)}
                     className={`min-h-[38px] px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white'
+                        ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                         : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200'
                     }`}
                   >
@@ -414,7 +414,7 @@ export const FitnessHistory: React.FC<Props> = ({state, onUpdate}) => {
                           );
                           setEditing({...editing, exercises: nextEx});
                         }}
-                        className="min-h-[38px] px-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+                        className="min-h-[38px] px-2.5 rounded-xl glass-input text-xs tabular-nums"
                       />
                       <input
                         type="number"
@@ -435,7 +435,7 @@ export const FitnessHistory: React.FC<Props> = ({state, onUpdate}) => {
                           );
                           setEditing({...editing, exercises: nextEx});
                         }}
-                        className="min-h-[38px] px-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+                        className="min-h-[38px] px-2.5 rounded-xl glass-input text-xs tabular-nums"
                       />
                     </div>
                   ))}

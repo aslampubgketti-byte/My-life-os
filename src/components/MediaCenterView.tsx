@@ -20,6 +20,8 @@ import {Card, ConfirmDialog, EmptyState, inputCls, labelCls, primaryBtnCls, Shee
 import {VideoPlayerView} from './media/VideoPlayerView';
 import {MusicPlayerView} from './media/MusicPlayerView';
 import {QuranPlayerView} from './media/QuranPlayerView';
+import {IslamicPatternOverlay, SmartImage} from './visuals';
+import {VISUAL_ASSETS} from '../lib/visualAssets';
 
 interface MediaCenterViewProps {
   state: AppDataState;
@@ -186,7 +188,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
               ? 'Oflayn-birinchi · 3 ta mustaqil pleyer · Yagona audio fokus'
               : 'Offline-first · 3 independent players · Shared audio focus'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Media markazi' : 'Media Center'}
           </h1>
         </div>
@@ -204,7 +206,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
               onClick={() => setTab(t.id)}
               className={`min-h-[42px] px-4 rounded-xl flex items-center gap-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                 active
-                  ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white'
+                  ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                   : 'glass-card text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
               }`}
             >
@@ -223,18 +225,18 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
             <button
               type="button"
               onClick={() => setTab('video')}
-              className="text-left p-5 rounded-2xl bg-gradient-to-br from-sky-950/80 via-[#121923] to-[#0D1118] border border-sky-500/25 hover:border-sky-400/50 transition-all text-white space-y-3"
+              className="text-left p-5 rounded-2xl glass-card glass-card-interactive border-[var(--lg-border)] hover:border-[var(--lg-accent-border)] text-[var(--lg-text)] space-y-3 cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent-text)] flex items-center justify-center">
                 <Film className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-base font-bold">{lang === 'uz' ? 'Video pleyer' : 'Video Player'}</h2>
-                <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
+                <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5 tabular-nums">
                   {videos.length} {lang === 'uz' ? 'ta mahalliy video' : 'local videos'}
                 </p>
               </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-sky-300">
+              <div className="flex items-center gap-1 text-xs font-medium text-[var(--lg-accent-text)]">
                 <span>{lang === 'uz' ? 'Ochish' : 'Open'}</span>
                 <ChevronRight className="w-4 h-4" />
               </div>
@@ -243,19 +245,19 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
             <button
               type="button"
               onClick={() => setTab('music')}
-              className="text-left p-5 rounded-2xl bg-gradient-to-br from-violet-950/80 via-[#151423] to-[#0D1118] border border-violet-500/25 hover:border-violet-400/50 transition-all text-white space-y-3"
+              className="text-left p-5 rounded-2xl glass-card glass-card-interactive border-[var(--lg-border)] hover:border-[var(--lg-accent-border)] text-[var(--lg-text)] space-y-3 cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent-text)] flex items-center justify-center">
                 <Music className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-base font-bold">{lang === 'uz' ? 'Musiqa pleyer' : 'Music Player'}</h2>
-                <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
+                <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5 tabular-nums">
                   {music.length} {lang === 'uz' ? 'ta trek' : 'tracks'} · {mc.playlists.filter((p) => p.kind === 'music').length}{' '}
                   {lang === 'uz' ? 'pleylist' : 'lists'}
                 </p>
               </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-violet-300">
+              <div className="flex items-center gap-1 text-xs font-medium text-[var(--lg-accent-text)]">
                 <span>{lang === 'uz' ? 'Ochish' : 'Open'}</span>
                 <ChevronRight className="w-4 h-4" />
               </div>
@@ -264,18 +266,30 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
             <button
               type="button"
               onClick={() => setTab('quran')}
-              className="text-left p-5 rounded-2xl bg-gradient-to-br from-emerald-950/90 via-[#0E1E19] to-[#0C1216] border border-emerald-500/25 hover:border-emerald-400/50 transition-all text-white space-y-3"
+              className="relative overflow-hidden text-left p-5 rounded-2xl border border-[#10B981]/40 hover:border-[#34D399]/70 text-[#F5F7F5] space-y-3 cursor-pointer transition-all active:scale-[0.99] bg-[#080B0A]"
             >
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+              <SmartImage
+                src={VISUAL_ASSETS.mosque.src}
+                alt={lang === 'uz' ? VISUAL_ASSETS.mosque.altUz : VISUAL_ASSETS.mosque.altEn}
+                objectPosition="center 45%"
+                className="!absolute inset-0 w-full h-full"
+                imgClassName="scale-[1.03]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#080B0A]/88 via-[#0A1712]/78 to-[#064E3B]/55"
+              />
+              <IslamicPatternOverlay opacity={0.11} />
+              <div className="relative z-10 w-11 h-11 rounded-xl bg-white/[0.12] backdrop-blur-md border border-[#34D399]/35 text-[#34D399] flex items-center justify-center">
                 <BookOpen className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-base font-bold">{lang === 'uz' ? 'Qurʼon pleyer' : 'Quran Player'}</h2>
-                <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
+              <div className="relative z-10">
+                <h2 className="text-base font-bold text-[#F5F7F5]">{lang === 'uz' ? 'Qurʼon pleyer' : 'Quran Player'}</h2>
+                <p className="text-xs text-[#DCE5DF]/80 mt-0.5 tabular-nums">
                   114 sura · {mc.downloadedSurahs.length} {lang === 'uz' ? 'oflayn' : 'offline'}
                 </p>
               </div>
-              <div className="flex items-center gap-1 text-xs font-medium text-emerald-300">
+              <div className="relative z-10 flex items-center gap-1 text-xs font-medium text-[#34D399]">
                 <span>
                   {lastSurahMeta.number}. {lastSurahMeta.nameEn} ({mc.quranPrefs.lastAyah || 1})
                 </span>
@@ -289,7 +303,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
             <Card className="p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Film className="w-4 h-4 text-sky-400" />
+                  <Film className="w-4 h-4 text-[var(--lg-accent-text)]" />
                   {lang === 'uz' ? 'Tomoshani davom ettirish' : 'Continue Watching'}
                 </h3>
               </div>
@@ -304,7 +318,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                       key={v.id}
                       type="button"
                       onClick={() => openMediaItem(v)}
-                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-sky-500/10 text-left"
+                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-emerald-500/10 text-left"
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{v.title}</p>
@@ -312,7 +326,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                           {formatMediaClock(v.lastPositionSec)} / {formatMediaClock(v.durationSec)}
                         </p>
                       </div>
-                      <Play className="w-4 h-4 text-sky-400 shrink-0" />
+                      <Play className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -321,7 +335,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
 
             <Card className="p-4 space-y-3">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <Clock className="w-4 h-4 text-violet-400" />
+                <Clock className="w-4 h-4 text-[var(--lg-accent-text)]" />
                 {lang === 'uz' ? 'Tinglashni davom ettirish' : 'Continue Listening'}
               </h3>
               <button
@@ -340,20 +354,20 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                     {mc.quranPrefs.lastAyah || 1}-{lang === 'uz' ? 'oyat' : 'ayah'}
                   </p>
                 </div>
-                <Play className="w-4 h-4 text-emerald-400 shrink-0" />
+                <Play className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
               </button>
               {continueListening.map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => openMediaItem(m)}
-                  className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-violet-500/10 text-left"
+                  className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-emerald-500/10 text-left"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold truncate">{m.title}</p>
                     <p className="text-[11px] text-slate-500 truncate">{m.artist || formatMediaClock(m.durationSec)}</p>
                   </div>
-                  <Play className="w-4 h-4 text-violet-400 shrink-0" />
+                  <Play className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
                 </button>
               ))}
             </Card>
@@ -439,7 +453,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                   >
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                        item.kind === 'video' ? 'bg-sky-500/20 text-sky-400' : 'bg-violet-500/20 text-violet-400'
+                        item.kind === 'video' ? 'bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent-text)]' : 'bg-[var(--lg-surface-subtle)] border border-[var(--lg-border)] text-[var(--lg-accent-text)]'
                       }`}
                     >
                       {item.kind === 'video' ? <Film className="w-4 h-4" /> : <Music className="w-4 h-4" />}
@@ -523,6 +537,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
           {filteredLibrary.length === 0 ? (
             <Card className="p-6">
               <EmptyState
+                illustration="media"
                 title={lang === 'uz' ? 'Media topilmadi' : 'No media found'}
                 description={
                   lang === 'uz'
@@ -547,7 +562,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                   >
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        item.kind === 'video' ? 'bg-sky-500/20 text-sky-400' : 'bg-violet-500/20 text-violet-400'
+                        item.kind === 'video' ? 'bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent-text)]' : 'bg-[var(--lg-surface-subtle)] border border-[var(--lg-border)] text-[var(--lg-accent-text)]'
                       }`}
                     >
                       {item.kind === 'video' ? <Film className="w-4 h-4" /> : <Music className="w-4 h-4" />}

@@ -486,7 +486,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
               return (
                 <div
                   key={`${pe.exerciseId}-${idx}`}
-                  className="p-3 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-2"
+                  className="p-3 rounded-2xl glass-surface-subtle space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">

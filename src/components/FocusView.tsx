@@ -130,15 +130,15 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
     const mm = String(Math.floor(remainingSec / 60)).padStart(2, '0');
     const ss = String(remainingSec % 60).padStart(2, '0');
     return (
-      <div className="fixed inset-0 z-50 bg-[#0E1116] text-slate-100 flex flex-col items-center justify-center p-6 gap-8">
-        <p className="text-sm font-medium text-slate-400 text-center max-w-sm">
+      <div className="fixed inset-0 z-50 bg-[#080B0A] text-[#F5F7F5] flex flex-col items-center justify-center p-6 gap-8">
+        <p className="text-sm font-medium text-[#A7B3AC] text-center max-w-sm">
           {label.trim() || (lang === 'uz' ? 'Chuqur diqqat sessiyasi' : 'Deep Focus Session')}
         </p>
 
         <div className="relative flex items-center justify-center">
           <ProgressRing percent={pct} size={220} stroke={10} />
-          <div className="absolute inset-0 flex items-center justify-center bg-[#0E1116]/90 rounded-full m-4">
-            <span className="font-mono text-5xl font-semibold tabular-nums tracking-tight text-white">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#080B0A]/90 rounded-full m-4">
+            <span className="font-mono text-5xl font-semibold tabular-nums tracking-tight text-[#F5F7F5]">
               {mm}:{ss}
             </span>
           </div>
@@ -174,7 +174,7 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
             ? 'Chalgʻimasdan ishlash taymeri · Boshqa ilovalarni bloklamaydi (Android ruxsati talab qiladi)'
             : 'Distraction-free timer · Does not block other Android apps natively'}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+        <h1 className="os-page-title mt-0.5">
           {lang === 'uz' ? 'Chuqur diqqat (Deep Focus)' : 'Deep Focus Mode'}
         </h1>
       </div>

@@ -232,7 +232,7 @@ export const ShadowingChallenge: React.FC<Props> = ({state, onUpdate, aiStatus})
           {script.focusTipUz}
         </p>
 
-        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-center min-h-[84px] flex items-center justify-center">
+        <div className="p-5 rounded-2xl glass-surface-subtle text-center min-h-[84px] flex items-center justify-center">
           {revealed ? (
             <p className="text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
               {currentSentence}

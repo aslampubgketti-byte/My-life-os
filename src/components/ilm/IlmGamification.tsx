@@ -84,7 +84,7 @@ export const IlmGamification: React.FC<Props> = ({state, onUpdate}) => {
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
               {lang === 'uz' ? 'Gamifikatsiya va ragʻbat' : 'Gamification & Rewards'}
             </p>
@@ -116,7 +116,7 @@ export const IlmGamification: React.FC<Props> = ({state, onUpdate}) => {
             </span>
           </div>
           <div className="h-2.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-            <div className="h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{width: `${lvl.pct}%`}} />
+            <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style={{width: `${lvl.pct}%`}} />
           </div>
         </div>
 
@@ -190,7 +190,7 @@ export const IlmGamification: React.FC<Props> = ({state, onUpdate}) => {
                   </div>
                   <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-sky-600 dark:bg-sky-400'}`}
+                      className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-emerald-600 dark:bg-emerald-400'}`}
                       style={{width: `${pct}%`}}
                     />
                   </div>
@@ -324,7 +324,7 @@ export const IlmGamification: React.FC<Props> = ({state, onUpdate}) => {
               <span className="font-semibold text-slate-900 dark:text-slate-100">
                 #1 · {ilm.gamification.displayName.trim() || (lang === 'uz' ? 'Siz' : 'You')}
               </span>
-              <span className="text-sky-700 dark:text-sky-300 font-bold">
+              <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                 {weeklyStats.xp} XP · {weeklyStats.minutes} {lang === 'uz' ? 'daq' : 'min'}
               </span>
             </div>

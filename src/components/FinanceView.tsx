@@ -11,7 +11,18 @@ import {
 } from '../types';
 import {formatUZS, genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
-import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  EmptyState,
+  GlassPageHeader,
+  GlassStatTile,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -210,69 +221,41 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz'
-              ? 'Faqat qurilmada saqlanadi · Banklarga ulanmaydi · Valyuta kurslari taxmin qilinmaydi'
-              : 'Local-only privacy · No bank sync · No invented offline exchange rates'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Moliya, aktivlar va jamgʻarma' : 'Assets, Savings & Finance'}
-          </h1>
-        </div>
-        <input type="month" className={`${inputCls} w-auto`} value={month} onChange={(e) => setMonth(e.target.value)} />
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={
+          lang === 'uz'
+            ? 'Shaxsiy moliyangiz · Banklarga ulanmaydi · Valyuta kurslari taxmin qilinmaydi'
+            : 'Personal privacy · No bank sync · No invented offline exchange rates'
+        }
+        title={lang === 'uz' ? 'Moliya, aktivlar va jamgʻarma' : 'Assets, Savings & Finance'}
+        actions={<input type="month" className={`${inputCls} w-auto`} value={month} onChange={(e) => setMonth(e.target.value)} />}
+      />
 
       {/* Financial Dashboard Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oylik daromad' : 'Monthly income'}</p>
-          <p className="text-base sm:text-lg font-bold tabular-nums text-[var(--lg-accent)] mt-1">{formatUZS(summaryUZS.income)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Oylik xarajat' : 'Monthly expenses'}</p>
-          <p className="text-base sm:text-lg font-bold tabular-nums mt-1">{formatUZS(summaryUZS.expense)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Jami jamgʻarma' : 'Recorded savings'}</p>
-          <p className="text-base sm:text-lg font-bold tabular-nums mt-1">{formatUZS(summaryUZS.totalGoalSavedUZS)}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">{lang === 'uz' ? 'Jami aktivlar (UZS)' : 'Total assets (UZS)'}</p>
-          <p className="text-base sm:text-lg font-bold tabular-nums mt-1">{formatUZS(summaryUZS.totalAssetsUZS)}</p>
-          {otherCurrencyAssets.length > 0 && (
-            <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-              {otherCurrencyAssets.map(([cur, val]) => formatMoney(val, cur)).join(' · ')}
-            </p>
-          )}
-        </Card>
+        <GlassStatTile label={lang === 'uz' ? 'Oylik daromad' : 'Monthly income'} value={formatUZS(summaryUZS.income)} accent />
+        <GlassStatTile label={lang === 'uz' ? 'Oylik xarajat' : 'Monthly expenses'} value={formatUZS(summaryUZS.expense)} />
+        <GlassStatTile label={lang === 'uz' ? 'Jami jamgʻarma' : 'Recorded savings'} value={formatUZS(summaryUZS.totalGoalSavedUZS)} />
+        <GlassStatTile
+          label={lang === 'uz' ? 'Jami aktivlar (UZS)' : 'Total assets (UZS)'}
+          value={formatUZS(summaryUZS.totalAssetsUZS)}
+          sub={otherCurrencyAssets.length > 0 ? otherCurrencyAssets.map(([cur, val]) => formatMoney(val, cur)).join(' · ') : undefined}
+        />
       </div>
 
       {/* Sub-tabs */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5 overflow-x-auto">
-          {(
-            [
-              {id: 'tx', uz: 'Amaliyotlar', en: 'Transactions'},
-              {id: 'assets', uz: 'Aktivlar', en: 'Assets'},
-              {id: 'goals', uz: 'Jamgʻarma maqsad', en: 'Savings Goals'},
-              {id: 'skills', uz: `Ish (${totalWorkHoursMonth.toFixed(1)}s)`, en: 'Work & Skills'},
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
-                tab === item.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {lang === 'uz' ? item.uz : item.en}
-            </button>
-          ))}
-        </div>
+        <GlassTabBar
+          tabs={[
+            {id: 'tx', label: lang === 'uz' ? 'Amaliyotlar' : 'Transactions'},
+            {id: 'assets', label: lang === 'uz' ? 'Aktivlar' : 'Assets'},
+            {id: 'goals', label: lang === 'uz' ? 'Jamgʻarma maqsad' : 'Savings Goals'},
+            {id: 'skills', label: lang === 'uz' ? `Ish (${totalWorkHoursMonth.toFixed(1)}s)` : 'Work & Skills'},
+          ]}
+          activeId={tab}
+          onChange={(id) => setTab(id as typeof tab)}
+        />
         {tab === 'tx' && <button type="button" onClick={() => setTxSheet(true)} className={primaryBtnCls}><Plus className="w-4 h-4" />{lang === 'uz' ? 'Yozish' : 'Add entry'}</button>}
         {tab === 'assets' && <button type="button" onClick={() => setAssetSheet(true)} className={primaryBtnCls}><Plus className="w-4 h-4" />{lang === 'uz' ? 'Aktiv qoʻshish' : 'Add asset'}</button>}
         {tab === 'goals' && <button type="button" onClick={() => setGoalSheet(true)} className={primaryBtnCls}><Plus className="w-4 h-4" />{lang === 'uz' ? 'Maqsad qoʻshish' : 'Add goal'}</button>}
@@ -282,7 +265,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
       {tab === 'tx' && (
         <Card className="overflow-hidden">
           {monthTx.length === 0 ? (
-            <EmptyState title={lang === 'uz' ? 'Ushbu oyda yozuvlar yoʻq' : 'No transactions for this month'} />
+            <EmptyState illustration="finance" title={lang === 'uz' ? 'Ushbu oyda yozuvlar yoʻq' : 'No transactions for this month'} />
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {monthTx.map((x) => (
@@ -346,7 +329,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                     <button type="button" onClick={() => onUpdate((prev) => ({...prev, financialGoals: prev.financialGoals.filter((x) => x.id !== g.id)}))} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                    <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${pct}%`}} />
                   </div>
                   <div className="flex items-center gap-2">
                     <button

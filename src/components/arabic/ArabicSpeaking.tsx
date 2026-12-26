@@ -249,8 +249,8 @@ export const ArabicSpeaking: React.FC<Props> = ({state, onUpdate}) => {
               }}
               className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#159B73]/10 dark:bg-[#36C99A]/10 border-[var(--lg-accent)] dark:bg-emerald-500/15 dark:border-emerald-500'
-                  : 'bg-white/80 dark:bg-[#11151B]/85/80 border-slate-200 dark:border-white/[0.09]'
+                  ? 'bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)]'
+                  : 'glass-surface-subtle'
               }`}
             >
               <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -377,7 +377,7 @@ export const ArabicSpeaking: React.FC<Props> = ({state, onUpdate}) => {
 
         {latestFeedback && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-1">
+            <div className="p-3.5 rounded-xl glass-surface-subtle space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {lang === 'uz' ? 'Asl javobingiz' : 'Your original text'}
               </p>

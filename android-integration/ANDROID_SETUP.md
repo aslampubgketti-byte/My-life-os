@@ -48,3 +48,42 @@ Yopiq ilovada eslatmalar kechikmasligi uchun:
 - **Sozlamalar → Ilovalar → MY LIFE OS → Batareya tejash → Cheklovsiz (No restrictions)**
 - **Avto-ishga tushirish (Autostart)** → Yoqish
 - Oxirgi ilovalar (Recents) oynasida ilovani qulflash (Lock)
+
+---
+
+## 5. Firebase Authentication & Bulut Sinxronizatsiyasi (Web + Android Capacitor)
+- **Web Loyiha:** `primeval-math-9bcxw`
+- **Firestore Enterprise Database ID:** `ai-studio-mylifeos-d677791a-90fa-4d50-bf7a-2ac797ccc401`
+- **Email/Parol kirishni yoqish:** Firebase Console → **Authentication → Sign-in method → Email/Password → Enable**.
+- **Authorized Domains:** Firebase Console → **Authentication → Settings → Authorized domains** roʻyxatiga ishlab chiqarish (production) domeningizni qoʻshing.
+- **Native Android (Capacitor APK) Google Sign-In:**
+  1. Firebase Console → **Project Settings → Add app → Android** (`uz.mylifeos.app`).
+  2. Debug va Release keystore **SHA-1** va **SHA-256** barmoq izlarini (`./gradlew signingReport`) qoʻshing.
+  3. `google-services.json` faylini `android/app/` papkasiga joylashtiring.
+  4. Native Google Credential Manager / `@capacitor-firebase/authentication` plaginidan foydalaning (WebView ichidagi `signInWithPopup` Google OAuth siyosati tufayli native APKda cheklanishi mumkin).
+- **Xarajat va Bepul Kvota (Enterprise Spark bepul reja):** Kuniga **50,000 read units**, **40,000 write units**, **50,000 real-time update units** (Tinch okeani yarim tunda yangilanadi). Katta video/audio/PDF fayllar Firestorega yuklanmaydi.
+
+---
+
+## 6. Fondagi Audio Ijro Tizimi (AndroidX Media3 Foreground Service — Issue #14)
+Qurʼon va Musiqa ijrosi ekran almashganda, bosh ekranga chiqqanda, boshqa ilova ochilganda yoki ekran qulflanganda uzluksiz davom etishi uchun `android-integration/kotlin/uz/mylifeos/app/media/` ichida toʻliq native stek qoʻshilgan:
+- `PlaybackService.kt` — `MediaSessionService` + `ExoPlayer` + `DefaultMediaNotificationProvider` + `AudioAttributes` (`handleAudioFocus = true`) + `setHandleAudioBecomingNoisy(true)` + `C.WAKE_MODE_NETWORK` + avtomatik qayta ulanish (3 urinish).
+- `PlaybackStateStore.kt` — Qurʼon va Musiqa navbatlarini alohida-alohida `SharedPreferences` da saqlaydi (sovuq ishga tushganda avtomatik ijroni boshlamaydi).
+- `MediaPlaybackPlugin.kt` — `MediaController` orqali Capacitor Web UI (`src/lib/playback/nativeAudioBridge.ts`) ni `PlaybackService` ga ulaydi.
+
+### Qoʻshimcha qadamlar (`MainActivity.kt` va `AndroidManifest.xml`):
+1. `android-integration/kotlin/uz/mylifeos/app/media/*.kt` fayllarini `android/app/src/main/java/uz/mylifeos/app/media/` ga koʻchiring.
+2. `android-integration/build.gradle.kts` dagi `media3-*` va `kotlinx-coroutines-android` kutubxonalarini `android/app/build.gradle.kts` ga qoʻshing.
+3. `android-integration/AndroidManifest.xml` dagi `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, `INTERNET`, `ACCESS_NETWORK_STATE`, `BLUETOOTH_CONNECT`, `.media.PlaybackService` va `MediaButtonReceiver` qismlarini koʻchiring.
+4. `MainActivity.kt` ichida `super.onCreate(savedInstanceState)` dan **oldin** plagini roʻyxatdan oʻtkazing:
+   ```kotlin
+   import uz.mylifeos.app.media.MediaPlaybackPlugin
+
+   class MainActivity : BridgeActivity() {
+       override fun onCreate(savedInstanceState: Bundle?) {
+           registerPlugin(MediaPlaybackPlugin::class.java)
+           super.onCreate(savedInstanceState)
+       }
+   }
+   ```
+5. Android 13+ da birinchi marta audio yoqilganda `POST_NOTIFICATIONS` ruxsatini bering va **HyperOS 3** uchun **Batareya tejash → Cheklovsiz** rejimini yoqing.

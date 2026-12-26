@@ -2,7 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {Clock, Search, X} from 'lucide-react';
 import {AppDataState, NavSection} from '../types';
 import {formatUZS} from '../lib/utils';
-import {inputCls} from './ui';
+import {GlassIconButton, inputCls, usePresence} from './ui';
 
 interface Props {
   open: boolean;
@@ -47,6 +47,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<SearchCat>('all');
   const [dateFilter, setDateFilter] = useState('');
+  const {rendered, closing} = usePresence(open, 170);
 
   const allItems = useMemo<SearchResult[]>(() => {
     const out: SearchResult[] = [];
@@ -134,7 +135,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
       .slice(0, 50);
   }, [allItems, query, cat, dateFilter]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const commitRecent = (text: string) => {
     const trimmed = text.trim();
@@ -155,19 +156,24 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
 
   return (
     <div
-      className="fixed inset-0 z-50 glass-scrim flex items-start justify-center p-4 pt-12 sm:pt-16 animate-fade-in"
+      className={`fixed inset-0 z-50 glass-scrim flex items-start justify-center p-4 pt-12 sm:pt-16 ${
+        closing ? 'animate-fade-out' : 'animate-fade-in'
+      }`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
+      aria-label={lang === 'uz' ? 'Global qidiruv' : 'Global search'}
     >
       <div
-        className="w-full max-w-2xl max-h-[84dvh] flex flex-col rounded-[24px] glass-elevated overflow-hidden animate-dialog-in"
+        className={`w-full max-w-2xl max-h-[84dvh] flex flex-col rounded-[24px] glass-elevated overflow-hidden ${
+          closing ? 'animate-dialog-out' : 'animate-dialog-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b border-[var(--lg-border)] space-y-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--lg-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 className={`${inputCls} pl-10`}
                 value={query}
@@ -176,9 +182,13 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
                 autoFocus
               />
             </div>
-            <button type="button" onClick={onClose} className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+            <GlassIconButton
+              size="md"
+              label={lang === 'uz' ? 'Yopish' : 'Close'}
+              onClick={onClose}
+            >
               <X className="w-5 h-5" />
-            </button>
+            </GlassIconButton>
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {(
@@ -206,8 +216,10 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
                 key={id}
                 type="button"
                 onClick={() => setCat(id)}
-                className={`min-h-[30px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                  cat === id ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400'
+                className={`min-h-[30px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all active:scale-95 cursor-pointer ${
+                  cat === id
+                    ? 'glass-btn-primary border border-[var(--lg-accent-border)]'
+                    : 'glass-surface-subtle text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
                 }`}
               >
                 {label}

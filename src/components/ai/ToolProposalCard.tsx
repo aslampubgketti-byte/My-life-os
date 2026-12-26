@@ -38,14 +38,14 @@ export function ToolProposalCard({proposal, lang, onConfirm, onCancel}: ToolProp
       ? 'border-slate-500/30 bg-slate-500/10 opacity-75'
       : isDestructive
       ? 'border-amber-500/40 bg-amber-500/10'
-      : 'border-indigo-400/35 bg-indigo-500/10';
+      : 'border-emerald-400/35 bg-emerald-500/10';
 
   return (
     <div className={`mt-2.5 rounded-2xl border p-3.5 text-xs space-y-2.5 ${statusStyles}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {proposal.status === 'executed' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
           ) : proposal.status === 'failed' ? (
             <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
           ) : proposal.status === 'cancelled' ? (
@@ -53,7 +53,7 @@ export function ToolProposalCard({proposal, lang, onConfirm, onCancel}: ToolProp
           ) : isDestructive ? (
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
           ) : (
-            <Zap className="w-4 h-4 text-indigo-300 shrink-0" />
+            <Zap className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
           )}
           <div className="min-w-0">
             <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -133,7 +133,7 @@ export function ToolProposalCard({proposal, lang, onConfirm, onCancel}: ToolProp
             className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
               isDestructive
                 ? 'bg-amber-600 hover:bg-amber-500 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
             }`}
           >
             {lang === 'uz' ? 'Tasdiqlash va bajarish' : 'Confirm & execute'}

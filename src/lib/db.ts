@@ -29,12 +29,12 @@ const LS_FALLBACK_KEY = 'my_life_os_state_v1';
 
 export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetId[] = [
   'overviewStats',
+  'checklist',
+  'weeklyChart',
   'disciplineSummary',
   'smartInsights',
   'priorityOverview',
   'lifeAreas',
-  'weeklyChart',
-  'checklist',
   'quickNotes',
   'shortcuts',
 ];

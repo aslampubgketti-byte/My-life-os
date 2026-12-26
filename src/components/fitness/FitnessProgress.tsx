@@ -191,7 +191,7 @@ export const FitnessProgress: React.FC<Props> = ({state, onUpdate}) => {
                   <div
                     className={`w-full rounded-t-xl transition-all duration-300 ${
                       wk.count > 0
-                        ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400'
+                        ? 'bg-[var(--lg-accent)]'
                         : 'bg-slate-200/80 dark:bg-white/[0.08]'
                     }`}
                     style={{height: `${hPct}%`}}
@@ -216,7 +216,7 @@ export const FitnessProgress: React.FC<Props> = ({state, onUpdate}) => {
             <select
               value={activeExId}
               onChange={(e) => setSelectedExId(e.target.value)}
-              className="min-h-[38px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200"
+              className="min-h-[38px] px-3 rounded-xl glass-input text-xs text-slate-800 dark:text-slate-200"
             >
               {loggedExercises.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -246,7 +246,7 @@ export const FitnessProgress: React.FC<Props> = ({state, onUpdate}) => {
                   <span className="tabular-nums text-slate-500 dark:text-slate-400">{h.date}</span>
                   <div className="h-2.5 rounded-full bg-slate-200/70 dark:bg-white/[0.08] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400"
+                      className="h-full rounded-full bg-[var(--lg-accent)]"
                       style={{width: `${pct}%`}}
                     />
                   </div>

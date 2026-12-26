@@ -124,7 +124,7 @@ export const BooksStatsPanel: React.FC<BooksStatsPanelProps> = ({
               return (
                 <div key={d.date} className="flex flex-col items-center gap-1 h-full justify-end">
                   <div className="w-full max-w-[30px] h-20 bg-slate-100 dark:bg-white/5 rounded-lg overflow-hidden flex flex-col justify-end">
-                    {lH > 0 && <div className="w-full bg-sky-500" style={{height: `${lH}%`}} title={`Audio: ${d.listenMin}m`} />}
+                    {lH > 0 && <div className="w-full bg-emerald-500" style={{height: `${lH}%`}} title={`Audio: ${d.listenMin}m`} />}
                     {rH > 0 && <div className="w-full bg-emerald-500" style={{height: `${rH}%`}} title={`Read: ${d.readMin}m`} />}
                   </div>
                   <span className="text-[10px] text-slate-500 tabular-nums">{d.label}</span>
@@ -143,7 +143,7 @@ export const BooksStatsPanel: React.FC<BooksStatsPanelProps> = ({
               <div key={m.ym} className="flex flex-col items-center gap-1 h-full justify-end">
                 <div className="w-full max-w-[34px] h-20 bg-slate-100 dark:bg-white/5 rounded-lg overflow-hidden flex items-end">
                   <div
-                    className="w-full bg-indigo-500 rounded-md"
+                    className="w-full bg-emerald-500 rounded-md"
                     style={{height: `${m.pages > 0 ? Math.max(10, Math.round((m.pages / maxMonthPages) * 100)) : 3}%`}}
                     title={`${m.ym}: ${m.pages} pages`}
                   />
@@ -191,7 +191,7 @@ export const BooksStatsPanel: React.FC<BooksStatsPanelProps> = ({
               </span>
             </div>
             <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-              <div className="h-full bg-sky-500 transition-all" style={{width: `${minGoalPct}%`}} />
+              <div className="h-full bg-emerald-500 transition-all" style={{width: `${minGoalPct}%`}} />
             </div>
           </div>
         </div>
@@ -238,7 +238,7 @@ export const BooksStatsPanel: React.FC<BooksStatsPanelProps> = ({
             </label>
             <label className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 text-xs">
               <span className="flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-sky-500" />
+                <Clock className="w-3.5 h-3.5 text-emerald-500" />
                 {lang === 'uz' ? 'Tinglash eslatmasi' : 'Listening reminder'}
               </span>
               <div className="flex items-center gap-2">

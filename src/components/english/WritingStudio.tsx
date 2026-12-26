@@ -266,7 +266,7 @@ NEVER invent an official Multilevel/CEFR exam score. Write explanations in ${lan
         {compareMode && existingDraft && existingDraft.versions.length >= 2 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
             {existingDraft.versions.slice(0, 2).map((ver, i) => (
-              <div key={ver.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-1.5">
+              <div key={ver.id} className="p-3 rounded-xl glass-surface-subtle space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
                   {i === 0 ? (lang === 'uz' ? 'Oxirgi versiya' : 'Latest version') : lang === 'uz' ? 'Oldingi versiya' : 'Previous version'} · {ver.wordCount}w
                 </p>

@@ -502,7 +502,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
               type="button"
               onClick={() => setAiOpen(true)}
               title={lang === 'uz' ? 'AI yordamchi' : 'AI assistant'}
-              className="p-2 rounded-lg text-indigo-400 hover:bg-indigo-500/15"
+              className="p-2 rounded-lg text-[var(--lg-accent-text)] hover:bg-emerald-500/15"
             >
               <Sparkles className="w-4 h-4" />
             </button>
@@ -553,7 +553,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                         onClick={() => onUpdatePrefs({theme: th})}
                         className={`px-3 py-1.5 rounded-lg border font-medium ${
                           prefs.theme === th
-                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
                             : 'border-current/20 opacity-80'
                         }`}
                       >
@@ -583,7 +583,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                         max={26}
                         value={prefs.fontSize}
                         onChange={(e) => onUpdatePrefs({fontSize: Number(e.target.value)})}
-                        className="w-44 accent-indigo-500"
+                        className="w-44 accent-emerald-500"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-3">
@@ -597,7 +597,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                         step={0.05}
                         value={prefs.lineHeight}
                         onChange={(e) => onUpdatePrefs({lineHeight: Number(e.target.value)})}
-                        className="w-44 accent-indigo-500"
+                        className="w-44 accent-emerald-500"
                       />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -608,7 +608,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                             type="button"
                             onClick={() => onUpdatePrefs({fontFamily: ff})}
                             className={`px-3 py-1 rounded-lg border ${
-                              prefs.fontFamily === ff ? 'bg-indigo-600 text-white border-indigo-600' : 'border-current/20'
+                              prefs.fontFamily === ff ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'
                             }`}
                           >
                             {ff === 'serif' ? 'Serif' : ff === 'sans' ? 'Sans' : 'Mono'}
@@ -619,14 +619,14 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                         <button
                           type="button"
                           onClick={() => onUpdatePrefs({textAlign: 'left'})}
-                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'left' ? 'bg-indigo-600 text-white border-indigo-600' : 'border-current/20'}`}
+                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'left' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
                         >
                           <AlignLeft className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onUpdatePrefs({textAlign: 'justify'})}
-                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'justify' ? 'bg-indigo-600 text-white border-indigo-600' : 'border-current/20'}`}
+                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'justify' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
                         >
                           <AlignJustify className="w-4 h-4" />
                         </button>
@@ -666,7 +666,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDrawer('bookmarks')}
-                    className="text-indigo-400 hover:underline"
+                    className="text-[var(--lg-accent-text)] hover:underline"
                   >
                     {lang === 'uz' ? `Xatchoʻplar (${bookBookmarks.length})` : `Bookmarks (${bookBookmarks.length})`}
                   </button>
@@ -682,7 +682,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                             setDrawer('none');
                           }}
                           className={`w-full text-left py-2 px-2 rounded-lg ${
-                            ch.index === chapterIdx ? 'bg-indigo-500/20 font-semibold' : 'hover:bg-current/5'
+                            ch.index === chapterIdx ? 'bg-emerald-500/20 font-semibold' : 'hover:bg-current/5'
                           }`}
                         >
                           {ch.title}
@@ -718,7 +718,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">{lang === 'uz' ? 'Xatchoʻplar' : 'Bookmarks'}</span>
-                  <button type="button" onClick={() => setDrawer('toc')} className="text-indigo-400 hover:underline">
+                  <button type="button" onClick={() => setDrawer('toc')} className="text-[var(--lg-accent-text)] hover:underline">
                     {lang === 'uz' ? 'Mundarija' : 'Contents'}
                   </button>
                 </div>
@@ -757,7 +757,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                     placeholder={lang === 'uz' ? 'Kitob ichidan qidirish…' : 'Search inside book…'}
                     className="flex-1 px-3 py-2 rounded-xl bg-black/10 dark:bg-white/10 border border-current/15 focus:outline-none"
                   />
-                  <button type="submit" disabled={searching} className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-medium">
+                  <button type="submit" disabled={searching} className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-medium">
                     {searching ? '…' : lang === 'uz' ? 'Top' : 'Find'}
                   </button>
                 </form>
@@ -798,7 +798,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
           <div className="max-w-md mx-auto mt-16 p-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-center space-y-3 text-sm">
             <p className="font-semibold">{lang === 'uz' ? 'Kitobni ochib boʻlmadi' : 'Could not open book'}</p>
             <p className="text-xs opacity-85">{errorMsg}</p>
-            <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-medium">
+            <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-medium">
               {lang === 'uz' ? 'Kutubxonaga qaytish' : 'Return to Library'}
             </button>
           </div>
@@ -828,7 +828,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                       matchedHl?.color === 'emerald'
                         ? 'bg-emerald-500/20 px-2 py-1 rounded-lg'
                         : matchedHl?.color === 'sky'
-                        ? 'bg-sky-500/20 px-2 py-1 rounded-lg'
+                        ? 'bg-emerald-500/20 px-2 py-1 rounded-lg'
                         : matchedHl?.color === 'rose'
                         ? 'bg-rose-500/20 px-2 py-1 rounded-lg'
                         : matchedHl
@@ -957,7 +957,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                       : col === 'emerald'
                       ? 'bg-emerald-400'
                       : col === 'sky'
-                      ? 'bg-sky-400'
+                      ? 'bg-emerald-400'
                       : 'bg-rose-400'
                   } ${hlColor === col ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}`}
                 />
@@ -983,7 +983,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
               <button
                 type="button"
                 onClick={saveHighlightAndNote}
-                className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
               >
                 {lang === 'uz' ? 'Saqlash' : 'Save'}
               </button>
@@ -992,7 +992,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                 onClick={() => {
                   setAiOpen(true);
                 }}
-                className="px-3.5 py-2.5 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1"
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 AI

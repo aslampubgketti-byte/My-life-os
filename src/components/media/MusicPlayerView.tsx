@@ -29,11 +29,12 @@ import {
   deleteMediaBlob,
   formatMediaClock,
   formatMediaSize,
-  getMediaBlob,
   probeMediaDuration,
   saveMediaBlob,
 } from '../../lib/mediaFiles';
-import {registerMediaChannel, releaseAudioFocus, requestAudioFocus} from '../../lib/mediaCoordinator';
+import {playbackService} from '../../lib/playback/playbackService';
+import {usePlayback} from '../../lib/playback/usePlayback';
+import {MusicQueueEntry} from '../../lib/playback/playbackRepository';
 import {Card, ConfirmDialog, EmptyState, inputCls, labelCls, primaryBtnCls, secondaryBtnCls, Sheet} from '../ui';
 
 interface MusicPlayerViewProps {
@@ -57,38 +58,48 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
   const lang = state.settings.language;
   const mc = state.mediaCenter;
   const prefs = mc.musicPrefs;
+  const pb = usePlayback();
 
   const tracks = useMemo(() => mc.items.filter((i) => i.kind === 'music'), [mc.items]);
   const playlists = useMemo(() => mc.playlists.filter((p) => p.kind === 'music'), [mc.playlists]);
 
-  const activeTrack = useMemo(
-    () => tracks.find((t) => t.id === (selectedItemId || prefs.lastItemId)) ?? tracks[0] ?? null,
-    [prefs.lastItemId, selectedItemId, tracks],
+  const queueItems = useMemo(() => {
+    const mapped = mc.musicQueue
+      .map((id) => tracks.find((t) => t.id === id))
+      .filter(Boolean) as MediaItem[];
+    return mapped.length > 0 ? mapped : tracks;
+  }, [mc.musicQueue, tracks]);
+
+  const toQueueEntry = useCallback(
+    (item: MediaItem): MusicQueueEntry => ({
+      id: item.id,
+      title: item.title,
+      artist: item.artist,
+      album: item.album,
+      fileId: item.fileId,
+      durationSec: item.durationSec,
+      artworkDataUrl: item.artworkDataUrl,
+      lastPositionSec: item.lastPositionSec,
+    }),
+    [],
   );
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeTrack = useMemo(
+    () =>
+      tracks.find(
+        (t) => t.id === (pb.activeType === 'music' ? pb.music.currentItemId : selectedItemId || pb.music.currentItemId || prefs.lastItemId),
+      ) ??
+      tracks[0] ??
+      null,
+    [pb.activeType, pb.music.currentItemId, prefs.lastItemId, selectedItemId, tracks],
+  );
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const artInputRef = useRef<HTMLInputElement | null>(null);
-  const objectUrlRef = useRef<string | null>(null);
-  const lastSavedRef = useRef<number>(0);
+  const lastHandledSelectedRef = useRef<string | null>(null);
 
-  // Real Web Audio API 3-band EQ nodes
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const eqSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const bassFilterRef = useRef<BiquadFilterNode | null>(null);
-  const midFilterRef = useRef<BiquadFilterNode | null>(null);
-  const trebleFilterRef = useRef<BiquadFilterNode | null>(null);
-
-  const [audioSrc, setAudioSrc] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [currentSec, setCurrentSec] = useState(0);
-  const [durationSec, setDurationSec] = useState(0);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [eqError, setEqError] = useState<string | null>(null);
-  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
-  const [sleepRemainingSec, setSleepRemainingSec] = useState(0);
+  const [localErrorMsg, setLocalErrorMsg] = useState<string | null>(null);
   const [browseTab, setBrowseTab] = useState<BrowseTab>('tracks');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'date' | 'name' | 'duration'>('date');
@@ -99,266 +110,91 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{type: 'track' | 'playlist'; id: string; label: string} | null>(null);
 
-  // Register music player with shared audio focus coordinator
+  const isMusicActive = pb.activeType === 'music';
+  const playing = isMusicActive && pb.isPlaying;
+  const loading = isMusicActive && (pb.isLoading || pb.isBuffering);
+  const currentSec = isMusicActive ? pb.currentSec : activeTrack?.lastPositionSec ?? pb.music.positionSec ?? 0;
+  const durationSec = isMusicActive ? pb.durationSec : activeTrack?.durationSec ?? pb.music.durationSec ?? 0;
+  const errorMsg = localErrorMsg || (isMusicActive ? pb.errorMsg : null);
+  const eqError = pb.music.eqError;
+  const sleepRemainingSec = isMusicActive ? pb.sleepRemainingSec : 0;
+
+  // Keep independent Music Queue synced into centralized playbackService
   useEffect(() => {
-    return registerMediaChannel('music', () => {
-      audioRef.current?.pause();
+    const entries = queueItems.map(toQueueEntry);
+    playbackService.syncMusicQueue(entries, {
+      shuffle: prefs.shuffle,
+      repeat: prefs.repeat,
+      playbackRate: prefs.playbackRate,
+      eqEnabled: prefs.eqEnabled,
+      eqBass: prefs.eqBass,
+      eqMid: prefs.eqMid,
+      eqTreble: prefs.eqTreble,
     });
-  }, []);
+  }, [
+    prefs.eqBass,
+    prefs.eqEnabled,
+    prefs.eqMid,
+    prefs.eqTreble,
+    prefs.playbackRate,
+    prefs.repeat,
+    prefs.shuffle,
+    queueItems,
+    toQueueEntry,
+  ]);
 
-  // Initialize Web Audio 3-band EQ lazily on user gesture
-  const ensureEqGraph = useCallback(() => {
-    if (!audioRef.current || eqSourceRef.current) return true;
-    try {
-      const AudioCtx = window.AudioContext || (window as Window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
-      if (!AudioCtx) {
-        setEqError(lang === 'uz' ? 'Brauzer Web Audio API ekvalayzerini qoʻllab-quvvatlamaydi.' : 'Web Audio API unavailable.');
-        return false;
-      }
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audioRef.current);
-      const bass = ctx.createBiquadFilter();
-      bass.type = 'lowshelf';
-      bass.frequency.value = 120;
-      const mid = ctx.createBiquadFilter();
-      mid.type = 'peaking';
-      mid.frequency.value = 1000;
-      mid.Q.value = 1;
-      const treble = ctx.createBiquadFilter();
-      treble.type = 'highshelf';
-      treble.frequency.value = 8000;
-
-      source.connect(bass);
-      bass.connect(mid);
-      mid.connect(treble);
-      treble.connect(ctx.destination);
-
-      audioCtxRef.current = ctx;
-      eqSourceRef.current = source;
-      bassFilterRef.current = bass;
-      midFilterRef.current = mid;
-      trebleFilterRef.current = treble;
-      setEqError(null);
-      return true;
-    } catch {
-      setEqError(lang === 'uz' ? 'Ekvalayzerni ishga tushirib boʻlmadi.' : 'Could not initialize equalizer.');
-      return false;
-    }
-  }, [lang]);
-
-  // Apply EQ filter gains whenever EQ prefs change
+  // Honor explicit external track selection (e.g., from Media Center dashboard)
   useEffect(() => {
-    if (!bassFilterRef.current || !midFilterRef.current || !trebleFilterRef.current) return;
-    if (prefs.eqEnabled) {
-      bassFilterRef.current.gain.value = prefs.eqBass;
-      midFilterRef.current.gain.value = prefs.eqMid;
-      trebleFilterRef.current.gain.value = prefs.eqTreble;
-      if (audioCtxRef.current?.state === 'suspended') {
-        void audioCtxRef.current.resume().catch(() => {});
-      }
-    } else {
-      bassFilterRef.current.gain.value = 0;
-      midFilterRef.current.gain.value = 0;
-      trebleFilterRef.current.gain.value = 0;
-    }
-  }, [prefs.eqBass, prefs.eqEnabled, prefs.eqMid, prefs.eqTreble]);
-
-  const persistProgress = useCallback(
-    (item: MediaItem, sec: number, dur: number, recordHistory = false) => {
-      const safeSec = Math.max(0, Math.floor(sec));
-      const safeDur = Math.max(item.durationSec, Math.floor(dur));
-      const nowIso = new Date().toISOString();
-      onUpdate((prev) => ({
-        ...prev,
-        mediaCenter: {
-          ...prev.mediaCenter,
-          items: prev.mediaCenter.items.map((x) =>
-            x.id === item.id
-              ? {
-                  ...x,
-                  lastPositionSec: safeSec,
-                  durationSec: safeDur || x.durationSec,
-                  lastPlayedAt: nowIso,
-                  playCount: recordHistory ? x.playCount + 1 : x.playCount,
-                }
-              : x,
-          ),
-          history: recordHistory
-            ? [
-                {
-                  id: genId('mh'),
-                  kind: 'music' as const,
-                  itemId: item.id,
-                  title: item.title,
-                  subtitle: item.artist || item.album,
-                  positionSec: safeSec,
-                  playedAt: nowIso,
-                },
-                ...prev.mediaCenter.history.filter((h) => !(h.kind === 'music' && h.itemId === item.id)),
-              ].slice(0, 60)
-            : prev.mediaCenter.history,
-          musicPrefs: {...prev.mediaCenter.musicPrefs, lastItemId: item.id},
-        },
-      }));
-    },
-    [onUpdate],
-  );
-
-  // Load audio blob from IndexedDB
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-      setErrorMsg(null);
-      if (!activeTrack) {
-        setAudioSrc(null);
-        setCurrentSec(0);
-        setDurationSec(0);
-        return;
-      }
-      setLoading(true);
-      try {
-        const rec = await getMediaBlob(activeTrack.fileId);
-        if (cancelled) return;
-        if (!rec) {
-          setAudioSrc(null);
-          setErrorMsg(
-            lang === 'uz'
-              ? 'Audio fayl qurilma xotirasida topilmadi. Qayta import qiling.'
-              : 'Audio file not found on this device. Please re-import it.',
-          );
-          return;
-        }
-        const url = URL.createObjectURL(rec.blob);
-        objectUrlRef.current = url;
-        setAudioSrc(url);
-        setCurrentSec(activeTrack.lastPositionSec || 0);
-        setDurationSec(activeTrack.durationSec || 0);
-      } catch {
-        if (!cancelled) {
-          setErrorMsg(lang === 'uz' ? 'Audioni ochishda xatolik.' : 'Could not open audio file.');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTrack?.id]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-      if (audioCtxRef.current) void audioCtxRef.current.close().catch(() => {});
-    };
-  }, []);
-
-  // Playback rate
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.playbackRate = prefs.playbackRate || 1;
-  }, [prefs.playbackRate, audioSrc]);
-
-  // Sleep timer tick
-  useEffect(() => {
-    if (!sleepEndsAt) {
-      setSleepRemainingSec(0);
+    if (!selectedItemId || selectedItemId === lastHandledSelectedRef.current) return;
+    const target = tracks.find((t) => t.id === selectedItemId);
+    if (!target) return;
+    lastHandledSelectedRef.current = selectedItemId;
+    if (pb.activeType === 'music' && pb.music.currentItemId === target.id && pb.isPlaying) {
       return;
     }
-    const id = window.setInterval(() => {
-      const rem = Math.max(0, Math.round((sleepEndsAt - Date.now()) / 1000));
-      setSleepRemainingSec(rem);
-      if (rem <= 0) {
-        audioRef.current?.pause();
-        setSleepEndsAt(null);
-        onUpdate((prev) => ({
-          ...prev,
-          mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, sleepMin: 0}},
-        }));
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [onUpdate, sleepEndsAt]);
+    setLocalErrorMsg(null);
+    void playbackService.playMusicTrack(toQueueEntry(target), true);
+  }, [pb.activeType, pb.isPlaying, pb.music.currentItemId, selectedItemId, toQueueEntry, tracks]);
 
-  const queueItems = useMemo(() => {
-    const mapped = mc.musicQueue.map((id) => tracks.find((t) => t.id === id)).filter(Boolean) as MediaItem[];
-    return mapped.length > 0 ? mapped : tracks;
-  }, [mc.musicQueue, tracks]);
+  const handlePlayTrack = useCallback(
+    (item: MediaItem, autoPlay = true) => {
+      setLocalErrorMsg(null);
+      lastHandledSelectedRef.current = item.id;
+      onSelectItemId(item.id);
+      void playbackService.playMusicTrack(toQueueEntry(item), autoPlay);
+    },
+    [onSelectItemId, toQueueEntry],
+  );
 
   const playNext = useCallback(
     (auto = false) => {
+      if (pb.activeType === 'music') {
+        void playbackService.next(auto);
+        return;
+      }
       if (queueItems.length === 0) return;
-      if (prefs.repeat === 'one' && auto && audioRef.current) {
-        audioRef.current.currentTime = 0;
-        void audioRef.current.play().catch(() => {});
-        return;
-      }
-      if (prefs.shuffle && queueItems.length > 1) {
-        const candidates = queueItems.filter((t) => t.id !== activeTrack?.id);
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
-        if (pick) onSelectItemId(pick.id);
-        return;
-      }
       const idx = queueItems.findIndex((t) => t.id === activeTrack?.id);
-      const nextIdx = idx + 1;
-      if (nextIdx < queueItems.length) {
-        onSelectItemId(queueItems[nextIdx].id);
-      } else if (prefs.repeat === 'all') {
-        onSelectItemId(queueItems[0].id);
-      }
+      const nextItem = queueItems[(idx + 1) % queueItems.length];
+      if (nextItem) handlePlayTrack(nextItem, true);
     },
-    [activeTrack?.id, onSelectItemId, prefs.repeat, prefs.shuffle, queueItems],
+    [activeTrack?.id, handlePlayTrack, pb.activeType, queueItems],
   );
 
   const playPrev = useCallback(() => {
-    if (audioRef.current && audioRef.current.currentTime > 4) {
-      audioRef.current.currentTime = 0;
-      setCurrentSec(0);
+    if (pb.activeType === 'music') {
+      void playbackService.previous();
       return;
     }
     if (queueItems.length === 0) return;
     const idx = queueItems.findIndex((t) => t.id === activeTrack?.id);
     const prevIdx = idx > 0 ? idx - 1 : queueItems.length - 1;
-    onSelectItemId(queueItems[prevIdx].id);
-  }, [activeTrack?.id, onSelectItemId, queueItems]);
-
-  // Configure MediaSession lock-screen & notification controls
-  useEffect(() => {
-    if (!activeTrack || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: activeTrack.title,
-        artist: activeTrack.artist || (lang === 'uz' ? 'Nomaʼlum ijrochi' : 'Unknown artist'),
-        album: activeTrack.album || 'MY LIFE OS',
-        artwork: activeTrack.artworkDataUrl ? [{src: activeTrack.artworkDataUrl, sizes: '256x256'}] : [],
-      });
-      navigator.mediaSession.setActionHandler('play', () => void audioRef.current?.play());
-      navigator.mediaSession.setActionHandler('pause', () => audioRef.current?.pause());
-      navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
-      navigator.mediaSession.setActionHandler('nexttrack', () => playNext(false));
-      navigator.mediaSession.setActionHandler('seekbackward', () => {
-        if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
-      });
-      navigator.mediaSession.setActionHandler('seekforward', () => {
-        if (audioRef.current) {
-          audioRef.current.currentTime = Math.min(audioRef.current.duration || 0, audioRef.current.currentTime + 10);
-        }
-      });
-    } catch {
-      // Safe ignore
-    }
-  }, [activeTrack, lang, playNext, playPrev]);
+    handlePlayTrack(queueItems[prevIdx], true);
+  }, [activeTrack?.id, handlePlayTrack, pb.activeType, queueItems]);
 
   const handleImportAudio = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setImporting(true);
-    setErrorMsg(null);
+    setLocalErrorMsg(null);
     const added: MediaItem[] = [];
     try {
       for (const file of Array.from(files)) {
@@ -407,7 +243,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
         if (!activeTrack) onSelectItemId(added[0].id);
       }
     } catch {
-      setErrorMsg(lang === 'uz' ? 'Musiqa faylini saqlab boʻlmadi.' : 'Could not save audio file locally.');
+      setLocalErrorMsg(lang === 'uz' ? 'Musiqa faylini saqlab boʻlmadi.' : 'Could not save audio file locally.');
     } finally {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -417,7 +253,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
   const handleUploadArtwork = (file: File | null) => {
     if (!file || !activeTrack) return;
     if (file.size > 2 * 1024 * 1024) {
-      setErrorMsg(lang === 'uz' ? 'Muqova rasmi 2 MB dan kichik boʻlishi kerak.' : 'Artwork must be under 2 MB.');
+      setLocalErrorMsg(lang === 'uz' ? 'Muqova rasmi 2 MB dan kichik boʻlishi kerak.' : 'Artwork must be under 2 MB.');
       return;
     }
     const reader = new FileReader();
@@ -437,15 +273,11 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
   };
 
   const togglePlay = () => {
-    const el = audioRef.current;
-    if (!el || !audioSrc) return;
-    if (el.paused) {
-      if (prefs.eqEnabled) ensureEqGraph();
-      void el.play().catch(() => {
-        setErrorMsg(lang === 'uz' ? 'Brauzer audioni boshlashga ruxsat bermadi.' : 'Playback blocked by browser.');
-      });
+    if (!activeTrack) return;
+    if (pb.activeType === 'music' && pb.music.currentItemId === activeTrack.id) {
+      void playbackService.togglePlay();
     } else {
-      el.pause();
+      handlePlayTrack(activeTrack, true);
     }
   };
 
@@ -456,7 +288,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
       ...prev,
       mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, sleepMin: next}},
     }));
-    setSleepEndsAt(next > 0 ? Date.now() + next * 60_000 : null);
+    playbackService.setSleepMinutes(next);
   };
 
   const toggleFavorite = (id: string) => {
@@ -616,66 +448,11 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
         onChange={(e) => handleUploadArtwork(e.target.files?.[0] ?? null)}
       />
 
-      {audioSrc && (
-        <audio
-          ref={audioRef}
-          src={audioSrc}
-          preload="metadata"
-          onLoadedMetadata={(e) => {
-            const el = e.currentTarget;
-            if (Number.isFinite(el.duration) && el.duration > 0) {
-              setDurationSec(el.duration);
-              if (activeTrack && activeTrack.lastPositionSec > 2 && activeTrack.lastPositionSec < el.duration - 3) {
-                el.currentTime = activeTrack.lastPositionSec;
-                setCurrentSec(activeTrack.lastPositionSec);
-              }
-            }
-            el.playbackRate = prefs.playbackRate || 1;
-          }}
-          onPlay={() => {
-            requestAudioFocus('music');
-            setPlaying(true);
-            if (activeTrack) {
-              persistProgress(activeTrack, audioRef.current?.currentTime ?? 0, audioRef.current?.duration || durationSec, true);
-            }
-          }}
-          onPause={() => {
-            releaseAudioFocus('music');
-            setPlaying(false);
-            if (activeTrack && audioRef.current) {
-              persistProgress(activeTrack, audioRef.current.currentTime, audioRef.current.duration || durationSec, false);
-            }
-          }}
-          onTimeUpdate={(e) => {
-            const el = e.currentTarget;
-            setCurrentSec(el.currentTime);
-            if (activeTrack && Date.now() - lastSavedRef.current > 6000) {
-              lastSavedRef.current = Date.now();
-              persistProgress(activeTrack, el.currentTime, el.duration || durationSec, false);
-            }
-          }}
-          onEnded={() => {
-            releaseAudioFocus('music');
-            setPlaying(false);
-            if (activeTrack) persistProgress(activeTrack, 0, durationSec, false);
-            playNext(true);
-          }}
-          onError={() => {
-            setPlaying(false);
-            setErrorMsg(
-              lang === 'uz'
-                ? 'Audio format qoʻllab-quvvatlanmadi yoki fayl shikastlangan.'
-                : 'Audio format unsupported or file corrupted.',
-            );
-          }}
-        />
-      )}
-
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Music className="w-5 h-5 text-violet-400" />
+            <Music className="w-5 h-5 text-emerald-400" />
             {lang === 'uz' ? 'Musiqa pleyer' : 'Music Player'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -713,14 +490,14 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
           />
         </Card>
       ) : (
-        <Card className="p-5 bg-gradient-to-br from-[#161224] via-[#121722] to-[#0D1119] border-white/10 text-white space-y-5">
+        <Card className="p-5 bg-gradient-to-br from-[#151D19] via-[#101613] to-[#080B0A] border border-white/10 text-[#F5F7F5] space-y-5">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             {/* Artwork */}
-            <div className="relative w-32 h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-violet-600/40 to-fuchsia-500/20 border border-white/15 shrink-0 flex items-center justify-center shadow-2xl">
+            <div className="relative w-32 h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-[#064E3B]/70 to-[#10B981]/20 border border-white/15 shrink-0 flex items-center justify-center shadow-2xl">
               {activeTrack.artworkDataUrl ? (
                 <img src={activeTrack.artworkDataUrl} alt={activeTrack.title} className="w-full h-full object-cover" />
               ) : (
-                <Disc3 className={`w-14 h-14 text-violet-200 ${playing ? 'animate-spin' : ''}`} style={{animationDuration: '8s'}} />
+                <Disc3 className={`w-14 h-14 text-emerald-200 ${playing ? 'animate-spin' : ''}`} style={{animationDuration: '8s'}} />
               )}
               <button
                 type="button"
@@ -733,7 +510,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
             </div>
 
             <div className="flex-1 min-w-0 text-center sm:text-left space-y-1">
-              <p className="text-[11px] uppercase tracking-wider text-violet-300 font-semibold">
+              <p className="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">
                 {activeTrack.album || (lang === 'uz' ? 'Mahalliy audio' : 'Local audio')}
               </p>
               <h3 className="text-xl font-bold truncate">{activeTrack.title}</h3>
@@ -770,14 +547,19 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               type="range"
               min={0}
               max={Math.max(1, durationSec)}
-              value={currentSec}
+              value={Math.min(currentSec, Math.max(1, durationSec))}
               onChange={(e) => {
                 const v = Number(e.target.value);
-                setCurrentSec(v);
-                if (audioRef.current) audioRef.current.currentTime = v;
+                if (isMusicActive) {
+                  playbackService.seekTo(v);
+                } else if (activeTrack) {
+                  lastHandledSelectedRef.current = activeTrack.id;
+                  onSelectItemId(activeTrack.id);
+                  void playbackService.playMusicTrack(toQueueEntry(activeTrack), false, v);
+                }
               }}
-              disabled={!audioSrc || durationSec <= 0}
-              className="w-full accent-violet-400 cursor-pointer"
+              disabled={!activeTrack || durationSec <= 0}
+              className="w-full glass-range accent-[var(--lg-accent)] cursor-pointer"
             />
             <div className="flex justify-between text-xs text-slate-400 tabular-nums">
               <span>{formatMediaClock(currentSec)}</span>
@@ -789,44 +571,46 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
           <div className="flex items-center justify-center gap-3 sm:gap-5">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const next = !prefs.shuffle;
+                playbackService.setMusicShuffle(next);
                 onUpdate((prev) => ({
                   ...prev,
                   mediaCenter: {
                     ...prev.mediaCenter,
-                    musicPrefs: {...prev.mediaCenter.musicPrefs, shuffle: !prev.mediaCenter.musicPrefs.shuffle},
+                    musicPrefs: {...prev.mediaCenter.musicPrefs, shuffle: next},
                   },
-                }))
-              }
-              className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center ${
-                prefs.shuffle ? 'bg-violet-500/25 text-violet-300' : 'text-slate-300 hover:bg-white/10'
+                }));
+              }}
+              className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-transform active:scale-90 cursor-pointer ${
+                prefs.shuffle ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30' : 'text-slate-300 hover:bg-white/10'
               }`}
-              aria-label="Shuffle"
+              aria-label={lang === 'uz' ? 'Aralashtirish' : 'Shuffle'}
             >
               <Shuffle className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={playPrev}
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center"
-              aria-label="Previous"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+              aria-label={lang === 'uz' ? 'Oldingi' : 'Previous'}
             >
               <SkipBack className="w-5 h-5" />
             </button>
             <button
               type="button"
               onClick={togglePlay}
-              disabled={!audioSrc || loading}
-              className="w-16 h-16 rounded-full bg-white text-slate-950 flex items-center justify-center shadow-xl active:scale-95 transition-transform disabled:opacity-40"
-              aria-label={playing ? 'Pause' : 'Play'}
+              disabled={!activeTrack || loading}
+              className="w-16 h-16 rounded-full glass-btn-primary flex items-center justify-center shadow-xl disabled:opacity-40 cursor-pointer"
+              aria-label={playing ? (lang === 'uz' ? 'Toʻxtatish' : 'Pause') : lang === 'uz' ? 'Ijro etish' : 'Play'}
             >
               {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-0.5" />}
             </button>
             <button
               type="button"
               onClick={() => playNext(false)}
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center"
-              aria-label="Next"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+              aria-label={lang === 'uz' ? 'Keyingi' : 'Next'}
             >
               <SkipForward className="w-5 h-5" />
             </button>
@@ -835,15 +619,16 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               onClick={() => {
                 const order: Array<'off' | 'all' | 'one'> = ['off', 'all', 'one'];
                 const next = order[(order.indexOf(prefs.repeat) + 1) % order.length];
+                playbackService.setMusicRepeat(next);
                 onUpdate((prev) => ({
                   ...prev,
                   mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, repeat: next}},
                 }));
               }}
-              className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center ${
-                prefs.repeat !== 'off' ? 'bg-violet-500/25 text-violet-300' : 'text-slate-300 hover:bg-white/10'
+              className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-transform active:scale-90 cursor-pointer ${
+                prefs.repeat !== 'off' ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30' : 'text-slate-300 hover:bg-white/10'
               }`}
-              aria-label="Repeat"
+              aria-label={lang === 'uz' ? 'Takrorlash' : 'Repeat'}
             >
               {prefs.repeat === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
             </button>
@@ -856,6 +641,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               onClick={() => {
                 const idx = SPEEDS.indexOf(prefs.playbackRate || 1);
                 const next = SPEEDS[(idx + 1) % SPEEDS.length];
+                playbackService.setPlaybackRate(next);
                 onUpdate((prev) => ({
                   ...prev,
                   mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, playbackRate: next}},
@@ -869,7 +655,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               type="button"
               onClick={cycleSleep}
               className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 ${
-                sleepRemainingSec > 0 ? 'bg-violet-500/25 text-violet-200 border border-violet-400/40' : 'bg-white/10 hover:bg-white/15'
+                sleepRemainingSec > 0 ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-white/10 hover:bg-white/15'
               }`}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -918,7 +704,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                 onClick={() => setBrowseTab(t.id)}
                 className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap ${
                   browseTab === t.id
-                    ? 'bg-violet-600 text-white'
+                    ? 'bg-emerald-600 text-white'
                     : 'glass-card text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -953,13 +739,13 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                 {filteredTracks.map((t) => {
                   const isActive = activeTrack?.id === t.id;
                   return (
-                    <div key={t.id} className={`p-3 flex items-center gap-3 ${isActive ? 'bg-violet-500/10' : ''}`}>
+                    <div key={t.id} className={`p-3 flex items-center gap-3 ${isActive ? 'bg-emerald-500/10' : ''}`}>
                       <button
                         type="button"
-                        onClick={() => onSelectItemId(t.id)}
+                        onClick={() => handlePlayTrack(t, true)}
                         className="flex-1 min-w-0 text-left flex items-center gap-3"
                       >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-violet-600 text-white' : 'bg-slate-100 dark:bg-white/5 text-violet-400'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-white/5 text-emerald-400'}`}>
                           <Music className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -972,7 +758,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => addToQueue(t.id)}
-                        className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-slate-400 hover:text-violet-400"
+                        className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-400"
                         title={lang === 'uz' ? 'Navbatga qoʻshish' : 'Add to queue'}
                       >
                         <Plus className="w-4 h-4" />
@@ -1003,9 +789,9 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
           {browseTab === 'queue' && (
             <Card className="divide-y divide-slate-100 dark:divide-white/[0.08]">
               {queueItems.map((t, idx) => (
-                <div key={t.id} className={`p-3 flex items-center gap-2 ${activeTrack?.id === t.id ? 'bg-violet-500/10' : ''}`}>
+                <div key={t.id} className={`p-3 flex items-center gap-2 ${activeTrack?.id === t.id ? 'bg-emerald-500/10' : ''}`}>
                   <span className="text-xs text-slate-400 w-5 tabular-nums">{idx + 1}</span>
-                  <button type="button" onClick={() => onSelectItemId(t.id)} className="flex-1 min-w-0 text-left">
+                  <button type="button" onClick={() => handlePlayTrack(t, true)} className="flex-1 min-w-0 text-left">
                     <p className="text-sm font-medium truncate">{t.title}</p>
                     <p className="text-xs text-slate-500 truncate">{t.artist || formatMediaClock(t.durationSec)}</p>
                   </button>
@@ -1038,7 +824,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                         ...prev,
                         mediaCenter: {...prev.mediaCenter, musicQueue: items.map((i) => i.id)},
                       }));
-                      onSelectItemId(items[0].id);
+                      handlePlayTrack(items[0], true);
                     }}
                     className={secondaryBtnCls}
                   >
@@ -1065,7 +851,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                         ...prev,
                         mediaCenter: {...prev.mediaCenter, musicQueue: items.map((i) => i.id)},
                       }));
-                      onSelectItemId(items[0].id);
+                      handlePlayTrack(items[0], true);
                     }}
                     className={secondaryBtnCls}
                   >
@@ -1110,7 +896,8 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                               ...prev,
                               mediaCenter: {...prev.mediaCenter, musicQueue: pl.itemIds},
                             }));
-                            onSelectItemId(pl.itemIds[0]);
+                            const first = tracks.find((tr) => tr.id === pl.itemIds[0]);
+                            if (first) handlePlayTrack(first, true);
                           }}
                           className={secondaryBtnCls}
                         >
@@ -1157,13 +944,13 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               checked={prefs.eqEnabled}
               onChange={(e) => {
                 const enabled = e.target.checked;
-                if (enabled) ensureEqGraph();
+                playbackService.setMusicEq({enabled});
                 onUpdate((prev) => ({
                   ...prev,
                   mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, eqEnabled: enabled}},
                 }));
               }}
-              className="w-5 h-5 accent-violet-500"
+              className="w-5 h-5 accent-[#10B981]"
             />
           </label>
           {eqError && <p className="text-xs text-rose-400">{eqError}</p>}
@@ -1177,7 +964,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
             <div key={band.key}>
               <div className="flex justify-between mb-1">
                 <span className={labelCls}>{band.label}</span>
-                <span className="text-xs font-semibold tabular-nums text-violet-400">
+                <span className="text-xs font-semibold tabular-nums text-emerald-400">
                   {band.value > 0 ? `+${band.value} dB` : `${band.value} dB`}
                 </span>
               </div>
@@ -1189,27 +976,32 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                 value={band.value}
                 onChange={(e) => {
                   const val = Number(e.target.value);
-                  if (prefs.eqEnabled) ensureEqGraph();
+                  playbackService.setMusicEq({
+                    bass: band.key === 'eqBass' ? val : undefined,
+                    mid: band.key === 'eqMid' ? val : undefined,
+                    treble: band.key === 'eqTreble' ? val : undefined,
+                  });
                   onUpdate((prev) => ({
                     ...prev,
                     mediaCenter: {...prev.mediaCenter, musicPrefs: {...prev.mediaCenter.musicPrefs, [band.key]: val}},
                   }));
                 }}
-                className="w-full accent-violet-500"
+                className="w-full accent-[#10B981]"
               />
             </div>
           ))}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              playbackService.setMusicEq({bass: 0, mid: 0, treble: 0});
               onUpdate((prev) => ({
                 ...prev,
                 mediaCenter: {
                   ...prev.mediaCenter,
                   musicPrefs: {...prev.mediaCenter.musicPrefs, eqBass: 0, eqMid: 0, eqTreble: 0},
                 },
-              }))
-            }
+              }));
+            }}
             className={`${secondaryBtnCls} w-full justify-center`}
           >
             {lang === 'uz' ? 'Standart (0 dB) ga qaytarish' : 'Reset flat (0 dB)'}
@@ -1261,7 +1053,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                 className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-between text-left"
               >
                 <span className="text-sm font-medium">{pl.name}</span>
-                <span className="text-xs text-violet-400">
+                <span className="text-xs text-emerald-400">
                   {exists ? (lang === 'uz' ? 'Qoʻshilgan' : 'Added') : lang === 'uz' ? '+ Qoʻshish' : '+ Add'}
                 </span>
               </button>

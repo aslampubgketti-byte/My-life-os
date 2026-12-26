@@ -1,5 +1,68 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {Check, ChevronDown, Loader2, Search, X} from 'lucide-react';
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {ArrowLeft, Check, ChevronDown, Loader2, Search, X} from 'lucide-react';
+
+/* =========================================================================
+   MOTION HOOKS (zero-dependency, reduced-motion aware)
+   ========================================================================= */
+
+/**
+ * Keeps a conditionally rendered overlay mounted during its exit animation.
+ */
+export function usePresence(open: boolean, exitDurationMs = 180): {rendered: boolean; closing: boolean} {
+  const [rendered, setRendered] = useState(open);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), exitDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [open, exitDurationMs]);
+
+  return {rendered, closing: !open && rendered};
+}
+
+/**
+ * Tracks a single sliding indicator rect inside a tab/nav bar using GPU translate3d.
+ */
+function useSlidingIndicator<T extends HTMLElement>(activeKey: string | number) {
+  const containerRef = useRef<T | null>(null);
+  const itemRefs = useRef<Map<string | number, HTMLElement>>(new Map());
+  const [rect, setRect] = useState<{x: number; y: number; w: number; h: number} | null>(null);
+
+  const measure = () => {
+    const container = containerRef.current;
+    const activeEl = itemRefs.current.get(activeKey);
+    if (!container || !activeEl) {
+      setRect(null);
+      return;
+    }
+    setRect({
+      x: activeEl.offsetLeft,
+      y: activeEl.offsetTop,
+      w: activeEl.offsetWidth,
+      h: activeEl.offsetHeight,
+    });
+  };
+
+  useLayoutEffect(() => {
+    measure();
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(container);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
+
+  const register = (key: string | number) => (el: HTMLElement | null) => {
+    if (el) itemRefs.current.set(key, el);
+    else itemRefs.current.delete(key);
+  };
+
+  return {containerRef, rect, register};
+}
 
 /* =========================================================================
    SURFACES, CONTAINERS & OVERLAYS
@@ -26,12 +89,60 @@ export const GlassCard: React.FC<GlassCardProps> = ({
       ? 'glass-surface-subtle rounded-[18px]'
       : 'glass-card';
   const blurCls = blur && variant === 'default' ? 'glass-blur-subtle' : '';
-  const interactiveCls = interactive
-    ? 'transition-transform duration-150 hover:border-[var(--lg-border-strong)] active:scale-[0.99] cursor-pointer'
-    : '';
+  const interactiveCls = interactive ? 'glass-card-interactive cursor-pointer' : '';
   return (
     <div className={`${variantCls} ${blurCls} ${interactiveCls} ${className}`} {...rest}>
       {children}
+    </div>
+  );
+};
+
+export interface GlassToolbarProps extends React.HTMLAttributes<HTMLElement> {
+  scrolled?: boolean;
+}
+
+export const GlassToolbar: React.FC<GlassToolbarProps> = ({
+  scrolled = false,
+  className = '',
+  children,
+  ...rest
+}) => (
+  <header
+    className={`glass-toolbar ${scrolled ? 'glass-toolbar-scrolled' : ''} ${className}`}
+    {...rest}
+  >
+    {children}
+  </header>
+);
+
+export interface GlassPlayerProps extends React.HTMLAttributes<HTMLDivElement> {
+  progress?: number;
+  max?: number;
+  variant?: 'dock' | 'expanded';
+}
+
+export const GlassPlayer: React.FC<GlassPlayerProps> = ({
+  progress,
+  max = 100,
+  variant = 'dock',
+  className = '',
+  children,
+  ...rest
+}) => {
+  const pct =
+    typeof progress === 'number' && max > 0 ? Math.max(0, Math.min(100, (progress / max) * 100)) : null;
+  const radiusCls = variant === 'expanded' ? 'rounded-[28px]' : 'rounded-[22px]';
+  return (
+    <div className={`glass-player overflow-hidden ${radiusCls} ${className}`} {...rest}>
+      {children}
+      {pct !== null && (
+        <div className="h-[2.5px] w-full bg-[var(--lg-surface-hover)] overflow-hidden" aria-hidden="true">
+          <div
+            className="h-full w-full origin-left bg-[var(--lg-accent)] transition-transform duration-200 ease-out"
+            style={{transform: `scaleX(${pct / 100})`}}
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -94,7 +205,10 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
   type = 'button',
   ...rest
 }) => {
-  const sz = size === 'sm' ? 'w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl' : 'w-11 h-11 min-w-[44px] min-h-[44px] rounded-[14px]';
+  const sz =
+    size === 'sm'
+      ? 'w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl'
+      : 'w-11 h-11 min-w-[44px] min-h-[44px] rounded-[14px]';
   const varCls =
     variant === 'primary'
       ? 'glass-btn-primary'
@@ -126,28 +240,48 @@ export const GlassNavigationBar: React.FC<{
   onSelect: (id: string) => void;
   ariaLabel?: string;
   className?: string;
-}> = ({items, onSelect, ariaLabel = 'Primary navigation', className = ''}) => {
+}> = ({items, onSelect, ariaLabel = 'Asosiy navigatsiya', className = ''}) => {
+  const activeItem = items.find((item) => item.active)?.id ?? '';
+  const {containerRef, rect, register} = useSlidingIndicator<HTMLDivElement>(activeItem);
+
   return (
-    <nav
-      aria-label={ariaLabel}
-      className={`glass-chrome rounded-[24px] p-1.5 ${className}`}
-    >
-      <div className="grid gap-1" style={{gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`}}>
+    <nav aria-label={ariaLabel} className={`glass-chrome rounded-[26px] p-1.5 ${className}`}>
+      <div
+        ref={containerRef}
+        className="relative grid gap-1"
+        style={{gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`}}
+      >
+        {rect && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 rounded-[18px] bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform duration-250 ease-[var(--lg-ease)]"
+            style={{
+              width: rect.w,
+              height: rect.h,
+              transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
+            }}
+          />
+        )}
         {items.map((item) => {
           const Icon = item.icon;
           return (
             <button
               key={item.id}
+              ref={register(item.id)}
               type="button"
               onClick={() => onSelect(item.id)}
               aria-current={item.active ? 'page' : undefined}
-              className={`min-h-[48px] px-1 rounded-[18px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-all duration-150 cursor-pointer ${
+              className={`relative z-10 min-h-[50px] px-1 rounded-[18px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors duration-150 active:scale-95 cursor-pointer ${
                 item.active
-                  ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
-                  : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] hover:bg-[var(--lg-surface-subtle)]'
+                  ? 'text-[var(--lg-accent)]'
+                  : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
               }`}
             >
-              <Icon className={`w-[19px] h-[19px] transition-transform duration-150 ${item.active ? 'scale-105' : ''}`} />
+              <Icon
+                className={`w-[19px] h-[19px] transition-transform duration-200 ease-[var(--lg-ease-spring)] ${
+                  item.active ? 'scale-110 -translate-y-[0.5px]' : ''
+                }`}
+              />
               <span className="truncate max-w-full px-0.5">{item.label}</span>
             </button>
           );
@@ -156,6 +290,8 @@ export const GlassNavigationBar: React.FC<{
     </nav>
   );
 };
+
+export const GlassNavigation = GlassNavigationBar;
 
 export interface GlassTabOption {
   id: string;
@@ -168,32 +304,57 @@ export const GlassTabBar: React.FC<{
   activeId: string;
   onChange: (id: string) => void;
   className?: string;
-}> = ({tabs, activeId, onChange, className = ''}) => (
-  <div
-    role="tablist"
-    className={`inline-flex items-center gap-1 p-1 rounded-[16px] glass-surface-subtle overflow-x-auto max-w-full no-scrollbar ${className}`}
-  >
-    {tabs.map((tab) => {
-      const Icon = tab.icon;
-      const active = tab.id === activeId;
-      return (
-        <button
-          key={tab.id}
-          role="tab"
-          aria-selected={active}
-          type="button"
-          onClick={() => onChange(tab.id)}
-          className={`min-h-[38px] px-3.5 rounded-[12px] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
-            active
-              ? 'bg-[var(--lg-bg-secondary)] text-[var(--lg-text)] shadow-[0_1px_0_var(--lg-highlight)_inset,0_2px_8px_-2px_rgba(0,0,0,0.22)] border border-[var(--lg-border)]'
-              : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
-          }`}
-        >
-          {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
-          <span>{tab.label}</span>
-        </button>
-      );
-    })}
+}> = ({tabs, activeId, onChange, className = ''}) => {
+  const {containerRef, rect, register} = useSlidingIndicator<HTMLDivElement>(activeId);
+
+  return (
+    <div
+      ref={containerRef}
+      role="tablist"
+      className={`relative inline-flex items-center gap-1 p-1 rounded-[16px] glass-surface-subtle overflow-x-auto max-w-full no-scrollbar ${className}`}
+    >
+      {rect && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 rounded-[12px] bg-[var(--lg-bg-secondary)] border border-[var(--lg-border)] shadow-[0_1px_0_var(--lg-highlight)_inset,0_3px_10px_-3px_rgba(0,0,0,0.22)] transition-transform duration-250 ease-[var(--lg-ease)]"
+          style={{
+            width: rect.w,
+            height: rect.h,
+            transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
+          }}
+        />
+      )}
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const active = tab.id === activeId;
+        return (
+          <button
+            key={tab.id}
+            ref={register(tab.id)}
+            role="tab"
+            aria-selected={active}
+            type="button"
+            onClick={() => onChange(tab.id)}
+            className={`relative z-10 min-h-[38px] px-3.5 rounded-[12px] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 active:scale-[0.97] cursor-pointer ${
+              active ? 'text-[var(--lg-text)]' : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
+            }`}
+          >
+            {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export const GlassCollapsible: React.FC<{
+  open: boolean;
+  children: React.ReactNode;
+  className?: string;
+}> = ({open, children, className = ''}) => (
+  <div className={`glass-collapsible ${className}`} data-open={open ? 'true' : 'false'}>
+    <div className="glass-collapsible-inner">{children}</div>
   </div>
 );
 
@@ -203,6 +364,8 @@ export const GlassBottomSheet: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({open, title, onClose, children}) => {
+  const {rendered, closing} = usePresence(open, 190);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -212,24 +375,28 @@ export const GlassBottomSheet: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center glass-scrim sm:items-center sm:p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-end justify-center glass-scrim sm:items-center sm:p-4 ${
+        closing ? 'animate-fade-out' : 'animate-fade-in'
+      }`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-t-[28px] sm:rounded-[24px] glass-elevated animate-sheet-up pb-safe"
+        className={`w-full max-w-lg max-h-[90dvh] flex flex-col rounded-t-[28px] sm:rounded-[24px] glass-elevated pb-safe ${
+          closing ? 'animate-sheet-down' : 'animate-sheet-up'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--lg-border-strong)] mx-auto mt-3 mb-1 shrink-0" />
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[var(--lg-border)] shrink-0">
           <h3 className="text-base font-semibold text-[var(--lg-text)] truncate">{title}</h3>
-          <GlassIconButton label="Close" size="sm" onClick={onClose}>
+          <GlassIconButton label="Yopish" size="sm" onClick={onClose}>
             <X className="w-4 h-4" />
           </GlassIconButton>
         </div>
@@ -260,6 +427,8 @@ export const GlassDialog: React.FC<{
   onCancel,
   children,
 }) => {
+  const {rendered, closing} = usePresence(open, 170);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -269,18 +438,22 @@ export const GlassDialog: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onCancel]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center glass-scrim p-4 animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center glass-scrim p-4 ${
+        closing ? 'animate-fade-out' : 'animate-fade-in'
+      }`}
       onClick={onCancel}
       role="alertdialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className="w-full max-w-sm rounded-[24px] glass-elevated p-5 space-y-4 animate-dialog-in"
+        className={`w-full max-w-sm rounded-[24px] glass-elevated p-5 space-y-4 ${
+          closing ? 'animate-dialog-out' : 'animate-dialog-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1.5">
@@ -324,10 +497,12 @@ export const GlassInput: React.FC<
     )}
     <input
       id={id}
-      className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[14px] glass-input text-sm ${className}`}
+      className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[14px] glass-input text-sm ${
+        error ? 'border-[var(--lg-danger)] animate-shake-soft' : ''
+      } ${className}`}
       {...rest}
     />
-    {error && <p className="mt-1 text-xs text-[var(--lg-danger)]">{error}</p>}
+    {error && <p className="mt-1 text-xs text-[var(--lg-danger)] animate-fade-in">{error}</p>}
   </div>
 );
 
@@ -338,7 +513,7 @@ export const GlassSearchBar: React.FC<{
   onClear?: () => void;
   className?: string;
   autoFocus?: boolean;
-}> = ({value, onChange, placeholder = 'Search...', onClear, className = '', autoFocus}) => (
+}> = ({value, onChange, placeholder = 'Qidirish...', onClear, className = '', autoFocus}) => (
   <div className={`relative w-full ${className}`}>
     <Search className="w-4 h-4 text-[var(--lg-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
     <input
@@ -353,8 +528,8 @@ export const GlassSearchBar: React.FC<{
       <button
         type="button"
         onClick={() => (onClear ? onClear() : onChange(''))}
-        aria-label="Clear search"
-        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--lg-text-muted)] hover:text-[var(--lg-text)] absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+        aria-label="Qidiruvni tozalash"
+        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--lg-text-muted)] hover:text-[var(--lg-text)] absolute right-2 top-1/2 -translate-y-1/2 animate-pop-in cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -446,15 +621,15 @@ export const GlassSwitch: React.FC<{
       </span>
     )}
     <span
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 ${
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ${
         checked
-          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)]'
+          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] shadow-[0_0_12px_-3px_var(--lg-accent-glow)]'
           : 'bg-[var(--lg-surface-hover)] border-[var(--lg-border-strong)]'
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ${
-          checked ? 'translate-x-6' : 'translate-x-1'
+        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-[var(--lg-ease-spring)] ${
+          checked ? 'translate-x-6 scale-105' : 'translate-x-1'
         }`}
       />
     </span>
@@ -474,24 +649,74 @@ export const GlassCheckbox: React.FC<{
     aria-checked={checked}
     aria-label={ariaLabel || label}
     onClick={() => onChange(!checked)}
-    className={`inline-flex items-center gap-2.5 text-left cursor-pointer ${className}`}
+    className={`inline-flex items-center gap-2.5 text-left active:scale-[0.98] transition-transform cursor-pointer ${className}`}
   >
     <span
-      className={`w-6 h-6 min-w-[24px] min-h-[24px] rounded-lg border flex items-center justify-center transition-all duration-150 ${
+      className={`w-6 h-6 min-w-[24px] min-h-[24px] rounded-lg border flex items-center justify-center transition-all duration-180 ${
         checked
-          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_2px_8px_-2px_var(--lg-accent)]'
-          : 'glass-surface-subtle border-[var(--lg-border-strong)]'
+          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_3px_10px_-3px_var(--lg-accent)]'
+          : 'glass-surface-subtle border-[var(--lg-border-strong)] hover:border-[var(--lg-accent-border)]'
       }`}
     >
-      {checked && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+      {checked && <Check className="w-3.5 h-3.5 stroke-[2.5] animate-pop-in" />}
     </span>
-    {label && <span className="text-sm text-[var(--lg-text)]">{label}</span>}
+    {label && (
+      <span className={`text-sm transition-colors ${checked ? 'text-[var(--lg-text)]' : 'text-[var(--lg-text)]'}`}>
+        {label}
+      </span>
+    )}
   </button>
 );
 
 /* =========================================================================
-   PROGRESS, FEEDBACK, MENUS & TOOLTIPS
+   PROGRESS, METRICS, SKELETON, FEEDBACK, MENUS & TOOLTIPS
    ========================================================================= */
+
+export const GlassAnimatedNumber: React.FC<{
+  value: number;
+  duration?: number;
+  format?: (val: number) => string;
+  className?: string;
+}> = ({value, duration = 420, format = (v) => String(Math.round(v)), className = ''}) => {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const start = prevRef.current;
+    const end = value;
+    if (start === end) return;
+
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      prevRef.current = end;
+      setDisplay(end);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      // easeOutCubic
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(start + (end - start) * eased);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        prevRef.current = end;
+        setDisplay(end);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  return <span className={`tabular-nums ${className}`}>{format(display)}</span>;
+};
 
 export const GlassProgressBar: React.FC<{
   value: number;
@@ -511,9 +736,9 @@ export const GlassProgressBar: React.FC<{
       style={{height}}
     >
       <div
-        className="h-full rounded-full transition-all duration-300 ease-out"
+        className="h-full w-full origin-left rounded-full transition-transform duration-350 ease-[var(--lg-ease)]"
         style={{
-          width: `${pct}%`,
+          transform: `scaleX(${pct / 100})`,
           backgroundColor: color || 'var(--lg-accent)',
         }}
       />
@@ -530,7 +755,7 @@ export const GlassProgressRing: React.FC<{
   const clamped = Math.max(0, Math.min(100, percent));
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
-  const dash = (clamped / 100) * circ;
+  const offset = circ * (1 - clamped / 100);
   return (
     <div
       className="relative inline-flex items-center justify-center shrink-0"
@@ -539,7 +764,7 @@ export const GlassProgressRing: React.FC<{
       aria-valuenow={Math.round(clamped)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={label || `${clamped}%`}
+      aria-label={label || `${Math.round(clamped)}%`}
     >
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <circle
@@ -557,17 +782,45 @@ export const GlassProgressRing: React.FC<{
           fill="none"
           stroke="var(--lg-accent)"
           strokeWidth={stroke}
-          strokeDasharray={`${dash} ${circ}`}
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
           strokeLinecap="round"
-          className="transition-all duration-300 ease-out"
+          className="transition-[stroke-dashoffset] duration-400 ease-[var(--lg-ease)]"
         />
       </svg>
-      <span className="absolute text-sm font-semibold tabular-nums text-[var(--lg-text)]">
-        {Math.round(clamped)}%
-      </span>
+      <GlassAnimatedNumber
+        value={clamped}
+        format={(v) => `${Math.round(v)}%`}
+        className="absolute text-sm font-semibold text-[var(--lg-text)]"
+      />
     </div>
   );
 };
+
+export const GlassProgress: React.FC<{
+  variant?: 'bar' | 'ring';
+  value: number;
+  max?: number;
+  size?: number;
+  stroke?: number;
+  height?: number;
+  color?: string;
+  label?: string;
+  className?: string;
+}> = ({variant = 'bar', value, max = 100, size, stroke, height, color, label, className}) => {
+  if (variant === 'ring') {
+    const pct = max > 0 ? (value / max) * 100 : 0;
+    return <GlassProgressRing percent={pct} size={size} stroke={stroke} label={label} />;
+  }
+  return <GlassProgressBar value={value} max={max} height={height} color={color} className={className} />;
+};
+
+export const GlassSkeleton: React.FC<{
+  className?: string;
+  rounded?: string;
+}> = ({className = 'h-4 w-full', rounded = 'rounded-xl'}) => (
+  <div aria-hidden="true" className={`glass-skeleton ${rounded} ${className}`} />
+);
 
 export const GlassToast: React.FC<{
   message: string | null;
@@ -577,15 +830,15 @@ export const GlassToast: React.FC<{
   if (!message) return null;
   const toneCls =
     tone === 'danger'
-      ? 'border-red-500/40 text-red-500'
+      ? 'border-red-500/40 text-red-500 animate-shake-soft'
       : tone === 'accent'
-      ? 'border-[var(--lg-accent-border)] text-[var(--lg-text)]'
-      : 'text-[var(--lg-text)]';
+      ? 'border-[var(--lg-accent-border)] text-[var(--lg-text)] animate-sheet-up'
+      : 'text-[var(--lg-text)] animate-sheet-up';
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed top-16 lg:top-5 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-[60] px-4 py-3 rounded-[16px] glass-elevated text-xs font-medium flex items-center gap-2.5 animate-sheet-up ${toneCls} ${className}`}
+      className={`fixed top-16 lg:top-5 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-[60] px-4 py-3 rounded-[16px] glass-elevated text-xs font-medium flex items-center gap-2.5 ${toneCls} ${className}`}
     >
       <span
         className="w-2 h-2 rounded-full shrink-0"
@@ -636,6 +889,7 @@ export const GlassMenu: React.FC<{
   align?: 'left' | 'right';
 }> = ({trigger, items, align = 'right'}) => {
   const [open, setOpen] = useState(false);
+  const {rendered, closing} = usePresence(open, 140);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -657,12 +911,12 @@ export const GlassMenu: React.FC<{
   return (
     <div ref={wrapRef} className="relative inline-flex">
       <div onClick={() => setOpen((o) => !o)}>{trigger}</div>
-      {open && (
+      {rendered && (
         <div
           role="menu"
-          className={`absolute top-full mt-2 min-w-[180px] p-1.5 rounded-[18px] glass-elevated z-50 animate-dialog-in ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className={`absolute top-full mt-2 min-w-[180px] p-1.5 rounded-[18px] glass-elevated z-50 ${
+            closing ? 'animate-menu-out' : 'animate-menu-in'
+          } ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           {items.map((item) => {
             const Icon = item.icon;
@@ -708,3 +962,111 @@ export const GlassLoadingIndicator: React.FC<{
     </div>
   );
 };
+
+/* =========================================================================
+   STRUCTURAL LAYOUT & HIERARCHY COMPONENTS
+   Standardize headers, section titles, KPI tiles, and back breadcrumbs.
+   ========================================================================= */
+
+export const GlassBackBar: React.FC<{
+  groupLabel?: string;
+  currentLabel?: string;
+  backLabel?: string;
+  onBack: () => void;
+  className?: string;
+}> = ({groupLabel, currentLabel, backLabel = 'Orqaga', onBack, className = ''}) => (
+  <div className={`flex items-center justify-between gap-3 ${className}`}>
+    <button
+      type="button"
+      onClick={onBack}
+      className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 -ml-1 rounded-xl glass-btn-ghost text-xs font-medium text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] cursor-pointer shrink-0"
+    >
+      <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+      <span>{backLabel}</span>
+    </button>
+    {(groupLabel || currentLabel) && (
+      <p className="os-meta truncate text-right">
+        {groupLabel && <span>{groupLabel}</span>}
+        {groupLabel && currentLabel && <span className="mx-1.5 opacity-50">/</span>}
+        {currentLabel && <span className="font-medium text-[var(--lg-text)]">{currentLabel}</span>}
+      </p>
+    )}
+  </div>
+);
+
+export const GlassPageHeader: React.FC<{
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  className?: string;
+}> = ({eyebrow, title, subtitle, actions, className = ''}) => (
+  <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-3 ${className}`}>
+    <div className="min-w-0 space-y-1">
+      {eyebrow && <p className="os-eyebrow">{eyebrow}</p>}
+      <h1 className="os-page-title">{title}</h1>
+      {subtitle && <p className="os-meta leading-relaxed">{subtitle}</p>}
+    </div>
+    {actions && <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div>}
+  </div>
+);
+
+export const GlassSectionHeader: React.FC<{
+  title: string;
+  count?: number | string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}> = ({title, count, description, action, className = ''}) => (
+  <div className={`flex items-center justify-between gap-3 ${className}`}>
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
+        <h2 className="os-section-title truncate">{title}</h2>
+        {count !== undefined && (
+          <span className="text-xs font-medium tabular-nums text-[var(--lg-text-muted)] shrink-0">
+            {count}
+          </span>
+        )}
+      </div>
+      {description && <p className="os-meta mt-0.5">{description}</p>}
+    </div>
+    {action && <div className="shrink-0">{action}</div>}
+  </div>
+);
+
+export const GlassStatTile: React.FC<{
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+  accent?: boolean;
+  onClick?: () => void;
+  className?: string;
+}> = ({label, value, sub, accent = false, onClick, className = ''}) => {
+  const inner = (
+    <>
+      <p className="os-meta truncate">{label}</p>
+      <p
+        className={`text-xl font-bold tabular-nums tracking-tight mt-1 ${
+          accent ? 'text-[var(--lg-accent)]' : 'text-[var(--lg-text)]'
+        }`}
+      >
+        {value}
+      </p>
+      {sub && <p className="text-[11px] text-[var(--lg-text-muted)] tabular-nums mt-0.5 truncate">{sub}</p>}
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`glass-card glass-card-interactive p-4 text-left w-full cursor-pointer ${className}`}
+      >
+        {inner}
+      </button>
+    );
+  }
+  return <div className={`glass-card p-4 ${className}`}>{inner}</div>;
+};
+

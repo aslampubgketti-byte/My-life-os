@@ -304,6 +304,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
 
         {filteredNotes.length === 0 ? (
           <EmptyState
+            illustration="quran"
             title={lang === 'uz' ? 'Hali qaydlar yoʻq' : 'No Islamic study notes yet'}
             description={
               lang === 'uz'
@@ -402,7 +403,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                     </div>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                    <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${pct}%`}} />
                   </div>
                 </div>
               );

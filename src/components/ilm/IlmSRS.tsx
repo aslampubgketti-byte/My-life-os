@@ -114,7 +114,7 @@ export const IlmSRS: React.FC<Props> = ({state, onUpdate}) => {
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Brain className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <Brain className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz' ? 'Oraliq takrorlash (SM-2 / Leitner)' : 'Spaced Repetition (SM-2 / Leitner)'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -132,7 +132,7 @@ export const IlmSRS: React.FC<Props> = ({state, onUpdate}) => {
       {/* Review Queue */}
       {activeCard ? (
         <Card className="p-6 text-center space-y-5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
             {getCategoryLabel(activeCard.category, lang)} · {activeCard.topic} · Box {activeCard.box}/5
           </p>
           <p className="text-xl font-bold text-slate-900 dark:text-slate-100 whitespace-pre-wrap">
@@ -140,7 +140,7 @@ export const IlmSRS: React.FC<Props> = ({state, onUpdate}) => {
           </p>
           {revealed ? (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-base text-emerald-800 dark:text-emerald-300 whitespace-pre-wrap">
+              <div className="p-4 rounded-2xl glass-surface-subtle text-base text-emerald-800 dark:text-emerald-300 whitespace-pre-wrap">
                 {activeCard.back}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -161,7 +161,7 @@ export const IlmSRS: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   type="button"
                   onClick={() => handleRate('good')}
-                  className="min-h-[44px] rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-800 dark:text-sky-300 text-xs font-bold cursor-pointer"
+                  className="min-h-[44px] rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-bold cursor-pointer"
                 >
                   {lang === 'uz' ? 'Yaxshi' : 'Good'}
                 </button>

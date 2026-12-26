@@ -1,0 +1,491 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-Deny Root
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Security & Validation Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isOwner(uid) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(name) {
+      return name is string && name.size() >= 3 && name.size() <= 30 && name.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() <= 500 && (url.size() == 0 || url.matches('^https?://.*$'));
+    }
+
+    function isValidModuleKey(key) {
+      return key in [
+        'settings',
+        'goals',
+        'fitness',
+        'learning',
+        'books',
+        'finance',
+        'projects',
+        'qaza',
+        'aiChats',
+        'mediaPreferences',
+        'statistics'
+      ];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Entity Schema Validators (no existing() / diff() inside)
+    function isValidUsernameClaim(data, username) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && isValidUsername(username)
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.username == username
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'preferredLanguage',
+          'themePreference',
+          'timeZone',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'username',
+          'photoUrl',
+          'preferredLanguage',
+          'themePreference',
+          'timeZone',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('username' in data) || isValidUsername(data.username))
+        && (!('photoUrl' in data) || isValidHttpUrl(data.photoUrl))
+        && data.preferredLanguage in ['uz', 'en']
+        && data.themePreference in ['light', 'dark', 'system']
+        && data.timeZone is string && data.timeZone.size() >= 1 && data.timeZone.size() <= 64
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'emailVerified', 'providerIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'emailVerified', 'providerIds', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.email is string && data.email.size() <= 254
+        && data.emailVerified is bool
+        && data.providerIds is list && data.providerIds.size() <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSyncMeta(data, uid) {
+      return data.keys().hasAll(['uid', 'schemaVersion', 'migrationStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'schemaVersion',
+          'migrationStatus',
+          'lastDeviceId',
+          'enabledModules',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == uid
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100
+        && data.migrationStatus in ['pending', 'in_progress', 'completed', 'skipped']
+        && (!('lastDeviceId' in data) || (data.lastDeviceId is string && data.lastDeviceId.size() <= 100))
+        && (!('enabledModules' in data) || (data.enabledModules is map && data.enabledModules.keys().size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserTask(data, uid, taskId) {
+      return data.keys().hasAll(['uid', 'id', 'title', 'completed', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'id', 'title', 'date', 'completed', 'deleted', 'revision', 'payload', 'deviceId', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.id == taskId
+        && data.title is string && data.title.size() <= 300
+        && (!('date' in data) || (data.date is string && data.date.size() <= 16))
+        && data.completed is bool
+        && data.deleted is bool
+        && data.revision is int && data.revision >= 1
+        && data.payload is map && data.payload.keys().size() <= 40
+        && (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserHabit(data, uid, habitId) {
+      return data.keys().hasAll(['uid', 'id', 'title', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'id', 'title', 'completedDates', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.id == habitId
+        && data.title is string && data.title.size() <= 200
+        && (!('completedDates' in data) || (data.completedDates is list && data.completedDates.size() <= 2000))
+        && data.deleted is bool
+        && data.revision is int && data.revision >= 1
+        && data.payload is map && data.payload.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserJournalEntry(data, uid, entryId) {
+      return data.keys().hasAll(['uid', 'id', 'date', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'id', 'date', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.id == entryId
+        && data.date is string && data.date.size() <= 16
+        && data.deleted is bool
+        && data.revision is int && data.revision >= 1
+        && data.payload is map && data.payload.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserNote(data, uid, noteId) {
+      return data.keys().hasAll(['uid', 'id', 'kind', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'id', 'kind', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.id == noteId
+        && data.kind in ['brain', 'quick']
+        && data.deleted is bool
+        && data.revision is int && data.revision >= 1
+        && data.payload is map && data.payload.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserTransaction(data, uid, txId) {
+      return data.keys().hasAll(['uid', 'id', 'date', 'txType', 'amount', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'id', 'date', 'txType', 'amount', 'deleted', 'revision', 'payload', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.id == txId
+        && data.date is string && data.date.size() <= 16
+        && data.txType in ['income', 'expense', 'saving']
+        && data.amount is number && data.amount >= 0
+        && data.deleted is bool
+        && data.revision is int && data.revision >= 1
+        && data.payload is map && data.payload.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserModuleSnapshot(data, uid, moduleKey) {
+      return data.keys().hasAll(['uid', 'moduleKey', 'revision', 'data', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'moduleKey', 'revision', 'deviceId', 'data', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidModuleKey(moduleKey)
+        && data.moduleKey == moduleKey
+        && data.revision is int && data.revision >= 1
+        && (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 100))
+        && data.data is map && data.data.keys().size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /usernames/{username} {
+      // Signed-in users may check whether a specific username is already claimed (single-doc get only).
+      // Listing usernames is disallowed to prevent enumeration.
+      allow get: if isSignedIn() && isValidUsername(username);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && !exists(/databases/$(database)/documents/usernames/$(username))
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidUsernameClaim(incoming(), username);
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidUsername(username)
+        && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/profile/{docId} {
+      allow get: if isOwner(uid) && isValidId(docId);
+      allow list: if isOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isOwner(uid)
+        && docId == 'main'
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserProfile(incoming(), uid);
+      allow update: if isOwner(uid)
+        && docId == 'main'
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'username',
+          'photoUrl',
+          'preferredLanguage',
+          'themePreference',
+          'timeZone',
+          'onboardingCompleted',
+          'updatedAt'
+        ])
+        && isValidUserProfile(incoming(), uid);
+      allow delete: if isOwner(uid) && isValidId(docId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/private/{docId} {
+      allow get: if isOwner(uid) && isValidId(docId);
+      allow list: if isOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isOwner(uid)
+        && docId == 'account'
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidPrivateAccount(incoming(), uid);
+      allow update: if isOwner(uid)
+        && docId == 'account'
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'emailVerified',
+          'providerIds',
+          'updatedAt'
+        ])
+        && isValidPrivateAccount(incoming(), uid);
+      allow delete: if isOwner(uid) && isValidId(docId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/syncState/{docId} {
+      allow get: if isOwner(uid) && isValidId(docId);
+      allow list: if isOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isOwner(uid)
+        && docId == 'meta'
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidSyncMeta(incoming(), uid);
+      allow update: if isOwner(uid)
+        && docId == 'meta'
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schemaVersion',
+          'migrationStatus',
+          'lastDeviceId',
+          'enabledModules',
+          'updatedAt'
+        ])
+        && isValidSyncMeta(incoming(), uid);
+      allow delete: if isOwner(uid) && isValidId(docId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/tasks/{taskId} {
+      allow get: if isVerifiedOwner(uid) && isValidId(taskId);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(taskId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserTask(incoming(), uid, taskId);
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(taskId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'date',
+          'completed',
+          'deleted',
+          'revision',
+          'payload',
+          'deviceId',
+          'updatedAt'
+        ])
+        && isValidUserTask(incoming(), uid, taskId);
+      allow delete: if isVerifiedOwner(uid) && isValidId(taskId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/habits/{habitId} {
+      allow get: if isVerifiedOwner(uid) && isValidId(habitId);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(habitId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserHabit(incoming(), uid, habitId);
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(habitId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'completedDates',
+          'deleted',
+          'revision',
+          'payload',
+          'updatedAt'
+        ])
+        && isValidUserHabit(incoming(), uid, habitId);
+      allow delete: if isVerifiedOwner(uid) && isValidId(habitId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/journal/{entryId} {
+      allow get: if isVerifiedOwner(uid) && isValidId(entryId);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(entryId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserJournalEntry(incoming(), uid, entryId);
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(entryId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date',
+          'deleted',
+          'revision',
+          'payload',
+          'updatedAt'
+        ])
+        && isValidUserJournalEntry(incoming(), uid, entryId);
+      allow delete: if isVerifiedOwner(uid) && isValidId(entryId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/notes/{noteId} {
+      allow get: if isVerifiedOwner(uid) && isValidId(noteId);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(noteId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserNote(incoming(), uid, noteId);
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(noteId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind',
+          'deleted',
+          'revision',
+          'payload',
+          'updatedAt'
+        ])
+        && isValidUserNote(incoming(), uid, noteId);
+      allow delete: if isVerifiedOwner(uid) && isValidId(noteId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/transactions/{txId} {
+      allow get: if isVerifiedOwner(uid) && isValidId(txId);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidId(txId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserTransaction(incoming(), uid, txId);
+      allow update: if isVerifiedOwner(uid)
+        && isValidId(txId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date',
+          'txType',
+          'amount',
+          'deleted',
+          'revision',
+          'payload',
+          'updatedAt'
+        ])
+        && isValidUserTransaction(incoming(), uid, txId);
+      allow delete: if isVerifiedOwner(uid) && isValidId(txId) && existing().uid == request.auth.uid;
+    }
+
+    match /users/{uid}/modules/{moduleKey} {
+      allow get: if isVerifiedOwner(uid) && isValidModuleKey(moduleKey);
+      allow list: if isVerifiedOwner(uid) && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedOwner(uid)
+        && isValidModuleKey(moduleKey)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isValidUserModuleSnapshot(incoming(), uid, moduleKey);
+      allow update: if isVerifiedOwner(uid)
+        && isValidModuleKey(moduleKey)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().moduleKey == existing().moduleKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().revision >= existing().revision
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'revision',
+          'deviceId',
+          'data',
+          'updatedAt'
+        ])
+        && isValidUserModuleSnapshot(incoming(), uid, moduleKey);
+      allow delete: if isVerifiedOwner(uid) && isValidModuleKey(moduleKey) && existing().uid == request.auth.uid;
+    }
+  }
+}

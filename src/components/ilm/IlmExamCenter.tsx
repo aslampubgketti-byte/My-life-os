@@ -155,7 +155,7 @@ export const IlmExamCenter: React.FC<Props> = ({state, onUpdate}) => {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <ClipboardCheck className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <ClipboardCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 {lang === 'uz' ? 'Test va imtihon markazi' : 'Test & Exam Center'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -291,7 +291,7 @@ export const IlmExamCenter: React.FC<Props> = ({state, onUpdate}) => {
                 className={`px-3 py-1.5 rounded-xl text-sm font-bold tabular-nums flex items-center gap-1.5 ${
                   secondsLeft < 60
                     ? 'bg-red-500/15 text-red-700 dark:text-red-300'
-                    : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                 }`}
               >
                 <Clock className="w-4 h-4" />
@@ -310,7 +310,7 @@ export const IlmExamCenter: React.FC<Props> = ({state, onUpdate}) => {
                   {idx + 1}. {ex.topic} · {getCategoryLabel(ex.category, lang)}
                 </p>
                 {ex.passage && (
-                  <p className="text-xs p-2.5 rounded-lg bg-slate-50 dark:bg-[#0B0D10] text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
+                  <p className="text-xs p-2.5 rounded-lg glass-surface-subtle text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
                     {ex.passage}
                   </p>
                 )}
@@ -324,7 +324,7 @@ export const IlmExamCenter: React.FC<Props> = ({state, onUpdate}) => {
                         onClick={() => setAnswers((p) => ({...p, [ex.id]: v}))}
                         className={`min-h-[38px] px-4 rounded-xl border text-xs font-semibold cursor-pointer ${
                           answers[ex.id] === v
-                            ? 'bg-sky-600/15 border-sky-600 text-sky-900 dark:text-sky-200'
+                            ? 'bg-emerald-600/15 border-emerald-600 text-emerald-900 dark:text-emerald-200'
                             : 'border-slate-200 dark:border-white/[0.09]'
                         }`}
                       >
@@ -341,7 +341,7 @@ export const IlmExamCenter: React.FC<Props> = ({state, onUpdate}) => {
                         onClick={() => setAnswers((p) => ({...p, [ex.id]: opt}))}
                         className={`min-h-[40px] px-3 py-2 rounded-xl border text-left text-xs cursor-pointer ${
                           answers[ex.id] === opt
-                            ? 'bg-sky-600/15 border-sky-600 text-sky-900 dark:text-sky-200 font-semibold'
+                            ? 'bg-emerald-600/15 border-emerald-600 text-emerald-900 dark:text-emerald-200 font-semibold'
                             : 'border-slate-200 dark:border-white/[0.09]'
                         }`}
                       >

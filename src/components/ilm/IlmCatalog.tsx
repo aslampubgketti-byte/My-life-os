@@ -100,7 +100,7 @@ export const IlmCatalog: React.FC<Props> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+            <BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz' ? 'Kurslar katalogi' : 'Course Catalog'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -217,7 +217,7 @@ export const IlmCatalog: React.FC<Props> = ({
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
-                      <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                      <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                         {getCategoryLabel(c.category, lang)} · {getDifficultyLabel(c.difficulty, lang)}
                         {c.status === 'draft' ? (lang === 'uz' ? ' · Qoralama' : ' · Draft') : ''}
                       </p>
@@ -260,7 +260,7 @@ export const IlmCatalog: React.FC<Props> = ({
                         <span>{prog.pct}%</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${prog.pct}%`}} />
+                        <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${prog.pct}%`}} />
                       </div>
                     </div>
                   )}

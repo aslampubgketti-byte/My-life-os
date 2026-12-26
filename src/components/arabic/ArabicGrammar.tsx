@@ -82,7 +82,7 @@ export const ArabicGrammar: React.FC<Props> = ({state, onUpdate}) => {
         <select
           value={levelFilter}
           onChange={(e) => setLevelFilter(e.target.value as 'all' | ArabicLevel)}
-          className="min-h-[40px] px-3 rounded-xl bg-white/80 dark:bg-[#11151B]/85 border border-slate-200 dark:border-white/10 text-xs"
+          className="min-h-[40px] px-3 rounded-xl glass-input text-xs"
         >
           <option value="all">CEFR: A1–C2</option>
           {ARABIC_LEVELS.map((l) => (
@@ -176,7 +176,7 @@ export const ArabicGrammar: React.FC<Props> = ({state, onUpdate}) => {
                   className={`min-h-[42px] px-4 rounded-xl text-sm border cursor-pointer ${
                     picked === idx
                       ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
-                      : 'bg-white dark:bg-[#0B0D10] border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
+                      : 'bg-white dark:bg-[#080B0A] border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
                   }`}
                 >
                   {opt}

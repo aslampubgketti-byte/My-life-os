@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public/display user profile metadata stored separately from private PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[a-z0-9_]+$" },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "enum": ["uz", "en"] },
+        "themePreference": { "type": "string", "enum": ["light", "dark", "system"] },
+        "timeZone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "themePreference", "timeZone", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Owner-only PII record isolating email and authentication provider details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "emailVerified": { "type": "boolean" },
+        "providerIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "emailVerified", "providerIds", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Uniqueness reservation document mapping lowercase usernames to owner UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 30, "pattern": "^[a-z0-9_]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "createdAt"]
+    },
+    "SyncMeta": {
+      "title": "SyncMeta",
+      "description": "Tracks schema version, migration completion, device ID, and sync module toggles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schemaVersion": { "type": "integer" },
+        "migrationStatus": { "type": "string", "enum": ["pending", "in_progress", "completed", "skipped"] },
+        "lastDeviceId": { "type": "string", "maxLength": 100 },
+        "enabledModules": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "schemaVersion", "migrationStatus", "createdAt", "updatedAt"]
+    },
+    "UserTask": {
+      "title": "UserTask",
+      "description": "UID-scoped task record with soft-deletion tombstone support.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "date": { "type": "string", "maxLength": 16 },
+        "completed": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "revision": { "type": "integer" },
+        "payload": { "type": "object" },
+        "deviceId": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "id", "title", "completed", "deleted", "revision", "payload", "createdAt", "updatedAt"]
+    },
+    "UserHabit": {
+      "title": "UserHabit",
+      "description": "UID-scoped habit record preserving historical completion dates.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "completedDates": { "type": "array" },
+        "deleted": { "type": "boolean" },
+        "revision": { "type": "integer" },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "id", "title", "deleted", "revision", "payload", "createdAt", "updatedAt"]
+    },
+    "UserJournalEntry": {
+      "title": "UserJournalEntry",
+      "description": "Private UID-scoped journal entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 16 },
+        "deleted": { "type": "boolean" },
+        "revision": { "type": "integer" },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "id", "date", "deleted", "revision", "payload", "createdAt", "updatedAt"]
+    },
+    "UserNote": {
+      "title": "UserNote",
+      "description": "Private UID-scoped Second Brain or quick capture note.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["brain", "quick"] },
+        "deleted": { "type": "boolean" },
+        "revision": { "type": "integer" },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "id", "kind", "deleted", "revision", "payload", "createdAt", "updatedAt"]
+    },
+    "UserTransaction": {
+      "title": "UserTransaction",
+      "description": "Private UID-scoped finance transaction record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 16 },
+        "txType": { "type": "string", "enum": ["income", "expense", "saving"] },
+        "amount": { "type": "number" },
+        "deleted": { "type": "boolean" },
+        "revision": { "type": "integer" },
+        "payload": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "id", "date", "txType", "amount", "deleted", "revision", "payload", "createdAt", "updatedAt"]
+    },
+    "UserModuleSnapshot": {
+      "title": "UserModuleSnapshot",
+      "description": "Domain-partitioned state snapshot for settings, goals, fitness, learning, books, finance summary, projects, qaza, aiChats, mediaPreferences, and statistics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleKey": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revision": { "type": "integer" },
+        "deviceId": { "type": "string", "maxLength": 100 },
+        "data": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "moduleKey", "revision", "data", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/usernames/{username}": {
+      "schema": { "$ref": "UsernameClaim" },
+      "description": "Maps unique lowercase usernames to owning Firebase UIDs."
+    },
+    "/users/{uid}/profile/{docId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profile document (docId: main)."
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "UserPrivateAccount" },
+      "description": "Strictly owner-only PII document (docId: account)."
+    },
+    "/users/{uid}/syncState/{docId}": {
+      "schema": { "$ref": "SyncMeta" },
+      "description": "Migration and sync metadata document (docId: meta)."
+    },
+    "/users/{uid}/tasks/{taskId}": {
+      "schema": { "$ref": "UserTask" },
+      "description": "User tasks with soft deletion tombstones."
+    },
+    "/users/{uid}/habits/{habitId}": {
+      "schema": { "$ref": "UserHabit" },
+      "description": "User habits preserving historical completion records."
+    },
+    "/users/{uid}/journal/{entryId}": {
+      "schema": { "$ref": "UserJournalEntry" },
+      "description": "Private user journal entries."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": { "$ref": "UserNote" },
+      "description": "Private Second Brain and quick capture notes."
+    },
+    "/users/{uid}/transactions/{txId}": {
+      "schema": { "$ref": "UserTransaction" },
+      "description": "Private finance transactions protected against accidental overwrite."
+    },
+    "/users/{uid}/modules/{moduleKey}": {
+      "schema": { "$ref": "UserModuleSnapshot" },
+      "description": "Domain-partitioned module state snapshots (settings, goals, fitness, learning, books, finance, projects, qaza, aiChats, mediaPreferences, statistics)."
+    }
+  }
+}

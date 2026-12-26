@@ -215,7 +215,7 @@ export const ArabicAITeacher: React.FC<Props> = ({state, onUpdate}) => {
             type="button"
             onClick={() => void askTeacher(p)}
             disabled={loading}
-            className="text-left min-h-[34px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white/80 dark:bg-[#11151B]/85/80 text-xs text-slate-700 dark:text-slate-300 hover:bg-emerald-500/10 cursor-pointer"
+            className="text-left min-h-[34px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white/80 dark:bg-[#151D19]/75 text-xs text-slate-700 dark:text-slate-300 hover:bg-emerald-500/10 cursor-pointer"
           >
             {p}
           </button>
@@ -261,7 +261,7 @@ export const ArabicAITeacher: React.FC<Props> = ({state, onUpdate}) => {
                     ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] ml-8'
                     : m.source === 'error'
                     ? 'bg-red-500/10 border border-red-500/30 text-red-800 dark:text-red-300 mr-6'
-                    : 'bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200 mr-6'
+                    : 'glass-surface-subtle text-slate-800 dark:text-slate-200 mr-6'
                 }`}
               >
                 {m.lessonContext && (

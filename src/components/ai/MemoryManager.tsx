@@ -78,7 +78,7 @@ export function MemoryManager({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Brain className="w-4 h-4 text-indigo-400" />
+              <Brain className="w-4 h-4 text-[var(--lg-accent-text)]" />
               {lang === 'uz' ? 'Uzoq muddatli AI xotira' : 'Long-term AI Memory'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -107,7 +107,7 @@ export function MemoryManager({
                 onClick={() => setNewCat(c.key)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                   newCat === c.key
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-emerald-600 text-white'
                     : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
                 }`}
               >
@@ -156,7 +156,7 @@ export function MemoryManager({
               onClick={() => setFilterCat(c.key)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium shrink-0 transition-colors ${
                 filterCat === c.key
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-white/60 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/10'
               }`}
             >
@@ -189,7 +189,7 @@ export function MemoryManager({
                         onClick={() => setEditCat(c.key)}
                         className={`px-2 py-0.5 rounded-lg text-[11px] font-medium ${
                           editCat === c.key
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-emerald-600 text-white'
                             : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -219,7 +219,7 @@ export function MemoryManager({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                         {catLabel(m.category)}
                       </span>
                       <span className="text-[10px] text-slate-400">

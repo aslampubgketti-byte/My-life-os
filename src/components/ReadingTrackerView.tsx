@@ -37,6 +37,7 @@ import {
 import {genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
 import {deleteLibraryFile} from '../lib/libraryFiles';
+import {GlassVisualHero} from './visuals';
 import {
   BOOK_CATEGORIES,
   BOOK_STATUS_META,
@@ -706,7 +707,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
             <div className="space-y-1">
               <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${showAudioAction ? 'bg-sky-500' : 'bg-emerald-500'}`}
+                  className={`h-full rounded-full ${showAudioAction ? 'bg-emerald-500' : 'bg-emerald-500'}`}
                   style={{width: `${pct}%`}}
                 />
               </div>
@@ -731,7 +732,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
             <button
               type="button"
               onClick={() => handleOpenAudio(b)}
-              className="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-medium"
+              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium"
             >
               {lang === 'uz' ? 'Tinglash' : 'Listen'}
             </button>
@@ -752,23 +753,21 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
   return (
     <div className={`space-y-5 max-w-6xl mx-auto ${audioBook ? 'pb-28' : 'pb-6'}`}>
       {/* Hero Header */}
-      <div className="rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-slate-900 via-[#121822] to-[#0C1219] border border-white/10 text-white space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs text-slate-400">
-              {lang === 'uz'
-                ? 'Raqamli kutubxona · Elektron va audiokitoblar'
-                : 'Digital library · Ebooks & audiobooks'}
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {lang === 'uz' ? 'Kutubxona' : 'Books & Audio'}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <GlassVisualHero
+        asset="library"
+        lang={lang}
+        eyebrow={
+          lang === 'uz'
+            ? 'Raqamli kutubxona · Elektron va audiokitoblar'
+            : 'Digital library · Ebooks & audiobooks'
+        }
+        title={lang === 'uz' ? 'Kutubxona' : 'Books & Audio'}
+        actions={
+          <>
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+              className="min-h-[42px] px-4 rounded-xl bg-[var(--lg-accent)] hover:opacity-95 text-[var(--lg-accent-contrast)] text-xs font-semibold flex items-center gap-2 transition-opacity cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               {lang === 'uz' ? 'EPUB / PDF / Audio import' : 'Import File'}
@@ -776,43 +775,43 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
             <button
               type="button"
               onClick={openNewBook}
-              className="min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
+              className="min-h-[42px] px-4 rounded-xl bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {lang === 'uz' ? 'Kitob qoʻshish' : 'Add Book'}
             </button>
+          </>
+        }
+        footer={
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 pt-1 no-scrollbar">
+            {(
+              [
+                {k: 'home', uz: 'Bosh sahifa', en: 'Home', icon: Home},
+                {k: 'library', uz: `Kutubxona (${activeBooks.length})`, en: `Library (${activeBooks.length})`, icon: Library},
+                {k: 'notes', uz: `Qaydlar (${state.library.bookNotes.length + state.library.bookmarks.length})`, en: `Notes (${state.library.bookNotes.length + state.library.bookmarks.length})`, icon: StickyNote},
+                {k: 'stats', uz: 'Statistika', en: 'Stats', icon: BarChart3},
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.k}
+                  type="button"
+                  onClick={() => setTab(item.k)}
+                  className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    tab === item.k
+                      ? 'bg-[#F5F7F5] text-[#080B0A] shadow-sm'
+                      : 'bg-white/[0.1] backdrop-blur-md text-[#DCE5DF] hover:bg-white/[0.18] border border-white/[0.1]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {lang === 'uz' ? item.uz : item.en}
+                </button>
+              );
+            })}
           </div>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {(
-            [
-              {k: 'home', uz: 'Bosh sahifa', en: 'Home', icon: Home},
-              {k: 'library', uz: `Kutubxona (${activeBooks.length})`, en: `Library (${activeBooks.length})`, icon: Library},
-              {k: 'notes', uz: `Qaydlar (${state.library.bookNotes.length + state.library.bookmarks.length})`, en: `Notes (${state.library.bookNotes.length + state.library.bookmarks.length})`, icon: StickyNote},
-              {k: 'stats', uz: 'Statistika', en: 'Stats', icon: BarChart3},
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.k}
-                type="button"
-                onClick={() => setTab(item.k)}
-                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                  tab === item.k
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'bg-white/[0.06] text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {lang === 'uz' ? item.uz : item.en}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        }
+      />
 
       {/* TAB: HOME */}
       {tab === 'home' && (
@@ -886,7 +885,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
               {continueListening.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Headphones className="w-4 h-4 text-sky-500" />
+                    <Headphones className="w-4 h-4 text-emerald-500" />
                     {lang === 'uz' ? 'Tinglashni davom ettirish' : 'Continue Listening'}
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -899,13 +898,13 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-indigo-400" />
+                    <Sparkles className="w-4 h-4 text-[var(--lg-accent-text)]" />
                     {lang === 'uz' ? 'Sizga tavsiyalar' : 'Recommended for You'}
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowRecSettings((v) => !v)}
-                    className="text-xs font-medium text-indigo-500 hover:underline"
+                    className="text-xs font-medium text-emerald-500 hover:underline"
                   >
                     {lang === 'uz' ? 'Sozlash' : 'Preferences'}
                   </button>
@@ -958,7 +957,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                               })
                             }
                             className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
-                              active ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                              active ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {lang === 'uz' ? c.uz : c.en}
@@ -1037,7 +1036,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                       setCatFilter(c.key);
                       setTab('library');
                     }}
-                    className="text-left p-3.5 rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400/50 transition-colors"
+                    className="text-left p-3.5 rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] hover:border-emerald-400/50 transition-colors"
                   >
                     <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                       {lang === 'uz' ? c.uz : c.en}
@@ -1136,7 +1135,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                   type="button"
                   onClick={() => setCollectionFilter('all')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                    collectionFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                    collectionFilter === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {lang === 'uz' ? 'Barcha toʻplamlar' : 'All collections'}
@@ -1148,7 +1147,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                         type="text"
                         value={renamingColText}
                         onChange={(e) => setRenamingColText(e.target.value)}
-                        className="px-2 py-1 rounded-lg border border-indigo-400 bg-white dark:bg-black/30 text-xs w-32"
+                        className="px-2 py-1 rounded-lg border border-emerald-400 bg-white dark:bg-black/30 text-xs w-32"
                         autoFocus
                       />
                       <button
@@ -1181,7 +1180,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                         type="button"
                         onClick={() => setCollectionFilter(col.id)}
                         className={`px-2.5 py-1 text-xs font-medium ${
-                          collectionFilter === col.id ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                          collectionFilter === col.id ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {col.name}
@@ -1218,7 +1217,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                 <button
                   type="submit"
                   disabled={!newColName.trim()}
-                  className="p-1.5 rounded-lg bg-indigo-600 text-white disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-emerald-600 text-white disabled:opacity-40"
                 >
                   <FolderPlus className="w-4 h-4" />
                 </button>
@@ -1229,6 +1228,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
           {filteredLibrary.length === 0 ? (
             <Card>
               <EmptyState
+                illustration="books"
                 title={lang === 'uz' ? 'Bu filtrda kitob topilmadi' : 'No matching books'}
                 description={lang === 'uz' ? 'Filtrlarni tozalang yoki yangi kitob qoʻshing.' : 'Adjust filters or import a book.'}
               />

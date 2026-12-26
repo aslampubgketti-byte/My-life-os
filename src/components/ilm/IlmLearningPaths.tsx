@@ -134,7 +134,7 @@ export const IlmLearningPaths: React.FC<Props> = ({
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz' ? 'Taʼlim yoʻnalishlari' : 'Learning Paths'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -172,7 +172,7 @@ export const IlmLearningPaths: React.FC<Props> = ({
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                      <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                         {getDifficultyLabel(p.startLevel, lang)} → {getDifficultyLabel(p.targetLevel, lang)}
                       </p>
                       <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{p.title}</h3>
@@ -212,7 +212,7 @@ export const IlmLearningPaths: React.FC<Props> = ({
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500"
+                          className="h-full rounded-full bg-[var(--lg-accent)]"
                           style={{width: `${pct}%`}}
                         />
                       </div>

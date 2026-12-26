@@ -24,6 +24,7 @@ import {
 } from '../../lib/ilmUtils';
 import {getWeekDates, shortDayLabel, todayISO} from '../../lib/utils';
 import {Card, ProgressRing, primaryBtnCls, secondaryBtnCls} from '../ui';
+import {GlassVisualHero} from '../visuals';
 
 export type IlmSectionId =
   | 'dashboard'
@@ -102,40 +103,46 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
 
   return (
     <div className="space-y-4">
-      {/* Hero Liquid Glass Card */}
-      <div className="ilm-hero-ambient rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-              <GraduationCap className="w-4 h-4" />
-              {lang === 'uz' ? 'MY LIFE OS · ILM Akademiyasi' : 'MY LIFE OS · ILM Academy'}
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {lang === 'uz' ? `Daraja ${lvlInfo.level}` : `Level ${lvlInfo.level}`}
-              <span className="text-base font-medium text-slate-500 dark:text-slate-400 ml-2 tabular-nums">
-                {ilm.xp} XP
-              </span>
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-xl">
-              {lang === 'uz'
-                ? 'Barcha kurslar, darslar, mashqlar va natijalar faqat sizning haqiqiy saqlangan maʼlumotlaringizdan olinadi.'
-                : 'All courses, lessons, exercises, and progress reflect strictly your real saved data.'}
-            </p>
+      {/* Hero Liquid Glass Visual Card */}
+      <GlassVisualHero
+        asset="education"
+        lang={lang}
+        eyebrow={
+          <>
+            <GraduationCap className="w-4 h-4" />
+            {lang === 'uz' ? 'MY LIFE OS · ILM Akademiyasi' : 'MY LIFE OS · ILM Academy'}
+          </>
+        }
+        title={
+          <>
+            {lang === 'uz' ? `Daraja ${lvlInfo.level}` : `Level ${lvlInfo.level}`}
+            <span className="text-base font-medium text-[#DCE5DF]/80 ml-2 tabular-nums">
+              {ilm.xp} XP
+            </span>
+          </>
+        }
+        description={
+          lang === 'uz'
+            ? 'Barcha kurslar, darslar, mashqlar va natijalar faqat sizning haqiqiy saqlangan maʼlumotlaringizdan olinadi.'
+            : 'All courses, lessons, exercises, and progress reflect strictly your real saved data.'
+        }
+        actions={
+          <div className="p-2 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/[0.14]">
+            <ProgressRing percent={dailyPct} size={76} stroke={7} />
           </div>
-          <ProgressRing percent={dailyPct} size={84} stroke={7} />
-        </div>
-
+        }
+      >
         {/* XP progress line */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+          <div className="flex items-center justify-between text-xs text-[#DCE5DF]/85 tabular-nums">
             <span>{lang === 'uz' ? 'Keyingi darajagacha' : 'To next level'}</span>
             <span>
               {lvlInfo.currentXp} / {lvlInfo.nextLevelXp} XP
             </span>
           </div>
-          <div className="h-2 rounded-full bg-slate-200/70 dark:bg-white/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-white/15 overflow-hidden">
             <div
-              className="h-full rounded-full bg-sky-600 dark:bg-sky-400 transition-all"
+              className="h-full rounded-full bg-[#34D399] transition-all"
               style={{width: `${lvlInfo.pct}%`}}
             />
           </div>
@@ -143,39 +150,39 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
 
         {/* Key Real Stats Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 rounded-2xl bg-white/75 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/10">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Target className="w-3.5 h-3.5" />
+          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+            <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
+              <Target className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Bugun' : 'Today'}
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <p className="text-lg font-bold text-[#F5F7F5] tabular-nums mt-0.5">
               {todayActivity.minutes} / {dailyGoalMin} {lang === 'uz' ? 'daq' : 'm'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/75 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/10">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
+          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+            <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5 text-amber-400" />
               {lang === 'uz' ? 'Marom (streak)' : 'Streak'}
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <p className="text-lg font-bold text-[#F5F7F5] tabular-nums mt-0.5">
               {ilm.streakDays} {lang === 'uz' ? 'kun' : 'd'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/75 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/10">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-sky-500" />
+          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+            <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Jami vaqt' : 'Total time'}
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <p className="text-lg font-bold text-[#F5F7F5] tabular-nums mt-0.5">
               {ilm.totalStudyMin} {lang === 'uz' ? 'daq' : 'm'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/75 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/10">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+            <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Tugagan dars' : 'Completed'}
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <p className="text-lg font-bold text-[#F5F7F5] tabular-nums mt-0.5">
               {ilm.completedLessonIds.length}
             </p>
           </div>
@@ -207,16 +214,24 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
               {lang === 'uz' ? 'Birinchi kursni yaratish' : 'Create your first course'}
             </button>
           )}
-          <button type="button" onClick={() => onNavigateTab('catalog')} className={secondaryBtnCls}>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('catalog')}
+            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+          >
             <BookOpen className="w-4 h-4" />
             {lang === 'uz' ? 'Kurslar katalogi' : 'Course Catalog'}
           </button>
-          <button type="button" onClick={() => onNavigateTab('ai')} className={secondaryBtnCls}>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('ai')}
+            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+          >
             <Sparkles className="w-4 h-4" />
             {lang === 'uz' ? 'AI Ustoz' : 'AI Teacher'}
           </button>
         </div>
-      </div>
+      </GlassVisualHero>
 
       {/* Main 2-Column Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -244,8 +259,8 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
                       className={`w-full rounded-t-lg transition-all ${
                         b.minutes > 0
                           ? isToday
-                            ? 'bg-sky-600 dark:bg-sky-400'
-                            : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'
+                            ? 'bg-emerald-600 dark:bg-emerald-400'
+                            : 'bg-[var(--lg-accent)]'
                           : 'bg-slate-200/70 dark:bg-white/10'
                       }`}
                       style={{height: `${h}%`}}
@@ -253,7 +268,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
                   </div>
                   <span
                     className={`text-[11px] font-medium ${
-                      isToday ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500 dark:text-slate-400'
+                      isToday ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {b.label}
@@ -296,13 +311,13 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
       <Card className="p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz' ? 'Mening kurslarim' : 'My Courses'}
           </h3>
           <button
             type="button"
             onClick={() => onNavigateTab('builder')}
-            className="text-xs font-medium text-sky-700 dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {lang === 'uz' ? 'Yangi kurs' : 'New course'}
@@ -315,7 +330,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
             return (
               <div
                 key={c.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-white/[0.09] bg-white/70 dark:bg-[#0B0D10]/60 space-y-2.5 flex flex-col justify-between"
+                className="p-4 rounded-2xl border border-slate-200 dark:border-white/[0.09] glass-surface-subtle space-y-2.5 flex flex-col justify-between"
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -366,7 +381,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
                   <div className="space-y-2">
                     <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500"
+                        className="h-full rounded-full bg-[var(--lg-accent)]"
                         style={{width: `${prog.pct}%`}}
                       />
                     </div>
@@ -377,7 +392,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
                       <button
                         type="button"
                         onClick={() => onNavigateTab('player', c.id, c.lastLessonId)}
-                        className="font-semibold text-sky-700 dark:text-sky-300 cursor-pointer"
+                        className="font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
                       >
                         {lang === 'uz' ? 'Ochish →' : 'Open →'}
                       </button>
@@ -458,9 +473,9 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
               <button
                 type="button"
                 onClick={() => onNavigateTab('srs')}
-                className="w-full text-left p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs cursor-pointer"
+                className="w-full text-left p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs cursor-pointer"
               >
-                <p className="font-semibold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
+                <p className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                   <RotateCcw className="w-3.5 h-3.5" />
                   {lang === 'uz'
                     ? `${dueSrsCount} ta kartani takrorlang`

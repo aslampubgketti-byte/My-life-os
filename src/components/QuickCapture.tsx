@@ -1,11 +1,12 @@
 import React, {useState} from 'react';
-import {Bell, Lightbulb, NotebookPen, Plus, Trash2, Wallet, X, Pin, CheckSquare} from 'lucide-react';
+import {Bell, Lightbulb, NotebookPen, Plus, Trash2, Wallet, Pin, CheckSquare} from 'lucide-react';
 import {AppDataState, QuickCaptureType, TaskCategory} from '../types';
 import {genId, todayISO} from '../lib/utils';
 import {parseVoiceTask} from '../lib/voiceParser';
 import {copy} from '../lib/i18n';
 import {VoiceInputButton} from './VoiceInputButton';
-import {Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {useHasActivePlayback} from '../lib/playback/usePlayback';
+import {Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls, usePresence} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -17,7 +18,9 @@ type CaptureMode = 'task' | 'note' | 'idea' | 'reminder' | 'expense' | null;
 export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
+  const hasMiniPlayer = useHasActivePlayback();
   const [menuOpen, setMenuOpen] = useState(false);
+  const {rendered: menuRendered, closing: menuClosing} = usePresence(menuOpen, 180);
   const [mode, setMode] = useState<CaptureMode>(null);
 
   const [title, setTitle] = useState('');
@@ -135,16 +138,20 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
 
   return (
     <>
-      {menuOpen && (
+      {menuRendered && (
         <div
-          className="fixed inset-0 z-40 glass-scrim animate-fade-in"
+          className={`fixed inset-0 z-40 glass-scrim ${menuClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
           onClick={() => setMenuOpen(false)}
         />
       )}
 
-      <div className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2 pb-safe">
-        {menuOpen && (
-          <div className="flex flex-col items-end gap-2 animate-sheet-up">
+      <div
+        className={`fixed right-4 lg:right-6 z-40 flex flex-col items-end gap-2 pb-safe transition-[bottom] duration-200 ${
+          hasMiniPlayer ? 'bottom-[158px] lg:bottom-[92px]' : 'bottom-24 lg:bottom-6'
+        }`}
+      >
+        {menuRendered && (
+          <div className={`flex flex-col items-end gap-2 ${menuClosing ? 'animate-sheet-down' : 'animate-sheet-up'}`}>
             {[
               {id: 'task' as const, uz: 'Vazifa qoʻshish', en: 'Add task', icon: CheckSquare},
               {id: 'note' as const, uz: 'Qayd yozish', en: 'Write note', icon: NotebookPen},
@@ -158,7 +165,7 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
                   key={item.id}
                   type="button"
                   onClick={() => openMode(item.id)}
-                  className="min-h-[44px] px-4 rounded-[16px] glass-elevated text-sm font-medium text-[var(--lg-text)] inline-flex items-center gap-2.5 cursor-pointer transition-transform active:scale-[0.98]"
+                  className="min-h-[44px] px-4 rounded-[16px] glass-elevated text-sm font-medium text-[var(--lg-text)] inline-flex items-center gap-2.5 cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.97]"
                 >
                   <span>{lang === 'uz' ? item.uz : item.en}</span>
                   <Icon className="w-4 h-4 text-[var(--lg-accent)]" />
@@ -171,10 +178,10 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          aria-label="Quick capture"
+          aria-label={lang === 'uz' ? 'Tezkor kiritish' : 'Quick capture'}
           className="w-13 h-13 rounded-[18px] glass-btn-primary flex items-center justify-center cursor-pointer"
         >
-          {menuOpen ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
+          <Plus className={`w-6 h-6 transition-transform duration-200 ease-[var(--lg-ease-spring)] ${menuOpen ? 'rotate-45' : ''}`} />
         </button>
       </div>
 
@@ -283,8 +290,8 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
                     quickCaptures: prev.quickCaptures.map((q) => (q.id === item.id ? {...q, pinned: !q.pinned} : q)),
                   }))
                 }
-                className={`p-1.5 rounded-lg cursor-pointer ${item.pinned ? 'text-[var(--lg-accent)]' : 'text-slate-400'}`}
-                aria-label="Pin"
+                className={`p-1.5 rounded-lg cursor-pointer transition-colors ${item.pinned ? 'text-[var(--lg-accent)]' : 'text-[var(--lg-text-muted)] hover:text-[var(--lg-text)]'}`}
+                aria-label={lang === 'uz' ? 'Qadash' : 'Pin'}
               >
                 <Pin className="w-3.5 h-3.5" />
               </button>
@@ -293,8 +300,8 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
                 onClick={() =>
                   onUpdate((prev) => ({...prev, quickCaptures: prev.quickCaptures.filter((q) => q.id !== item.id)}))
                 }
-                className="p-1.5 rounded-lg text-slate-400 hover:text-red-700 cursor-pointer"
-                aria-label="Delete"
+                className="p-1.5 rounded-lg text-[var(--lg-text-muted)] hover:text-[var(--lg-danger)] cursor-pointer transition-colors"
+                aria-label={lang === 'uz' ? 'Oʻchirish' : 'Delete'}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

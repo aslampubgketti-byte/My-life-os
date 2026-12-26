@@ -22,7 +22,8 @@ import {
   READING_RULE_LESSONS,
 } from '../../data/arabicAcademyData';
 import {getWeekDates, shortDayLabel, todayISO} from '../../lib/utils';
-import {primaryBtnCls, secondaryBtnCls} from '../ui';
+import {primaryBtnCls} from '../ui';
+import {GlassVisualHero} from '../visuals';
 
 export type ArabicSectionId =
   | 'dashboard'
@@ -113,52 +114,63 @@ export const ArabicDashboard: React.FC<Props> = ({state, onNavigate}) => {
     <div className="space-y-4">
       {/* Hero Banner */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <div className="arabic-hero-ambient rounded-3xl p-5 sm:p-6 lg:col-span-2 flex flex-col justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold text-amber-800 dark:text-amber-300">
-                {ARABIC_LEVEL_META[ar.currentLevel][lang === 'uz' ? 'labelUz' : 'labelEn']}
-              </span>
-              <span className="text-slate-400">·</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                {lang === 'uz' ? 'Modern Standard Arabic (الفصحى)' : 'Modern Standard Arabic (الفصحى)'}
-              </span>
-            </div>
-            <p className="rtl-arabic text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-relaxed">
+        <GlassVisualHero
+          asset="education"
+          pattern
+          lang={lang}
+          className="lg:col-span-2 flex flex-col justify-between"
+          eyebrow={
+            <span>
+              {ARABIC_LEVEL_META[ar.currentLevel][lang === 'uz' ? 'labelUz' : 'labelEn']} · Modern Standard Arabic (الفصحى)
+            </span>
+          }
+          title={
+            <span className="rtl-arabic block text-2xl sm:text-3xl font-bold leading-relaxed text-[#F5F7F5]" dir="rtl">
               أَكْادِيمِيَّةُ اللُّغَةِ الْعَرَبِيَّةِ
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300/90 max-w-xl">
+            </span>
+          }
+          description={
+            <>
               {ARABIC_LEVEL_META[ar.currentLevel][lang === 'uz' ? 'focusUz' : 'focusEn']}
-            </p>
-            <p className="text-xs text-slate-700 dark:text-slate-200 font-medium pt-1">
-              {lang === 'uz' ? 'Joriy dars:' : 'Current lesson:'}{' '}
-              <span className="text-emerald-800 dark:text-emerald-300">
-                {lang === 'uz' ? currentRule.titleUz : currentRule.titleEn}
+              <span className="block mt-1 font-medium text-[#F5F7F5]">
+                {lang === 'uz' ? 'Joriy dars:' : 'Current lesson:'}{' '}
+                <span className="text-[#34D399]">
+                  {lang === 'uz' ? currentRule.titleUz : currentRule.titleEn}
+                </span>
               </span>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => onNavigate('alphabet')} className={primaryBtnCls}>
-              <Play className="w-4 h-4" />
-              {lang === 'uz' ? 'Oʻqishni davom ettirish' : 'Continue learning'}
-            </button>
-            <button type="button" onClick={() => onNavigate('tests')} className={secondaryBtnCls}>
-              <ClipboardCheck className="w-4 h-4" />
-              {ar.placementCompleted
-                ? lang === 'uz'
-                  ? 'Daraja testi (qayta)'
-                  : 'Retake placement'
-                : lang === 'uz'
-                ? 'Daraja aniqlash testi'
-                : 'Placement test'}
-            </button>
-            <button type="button" onClick={() => onNavigate('ai')} className={secondaryBtnCls}>
-              <Sparkles className="w-4 h-4" />
-              {lang === 'uz' ? 'AI Ustoz' : 'AI Teacher'}
-            </button>
-          </div>
-        </div>
+            </>
+          }
+          footer={
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <button type="button" onClick={() => onNavigate('alphabet')} className={primaryBtnCls}>
+                <Play className="w-4 h-4" />
+                {lang === 'uz' ? 'Oʻqishni davom ettirish' : 'Continue learning'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('tests')}
+                className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <ClipboardCheck className="w-4 h-4" />
+                {ar.placementCompleted
+                  ? lang === 'uz'
+                    ? 'Daraja testi (qayta)'
+                    : 'Retake placement'
+                  : lang === 'uz'
+                  ? 'Daraja aniqlash testi'
+                  : 'Placement test'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('ai')}
+                className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                {lang === 'uz' ? 'AI Ustoz' : 'AI Teacher'}
+              </button>
+            </div>
+          }
+        />
 
         {/* Daily Goal & Streak */}
         <div className="glass-surface rounded-3xl p-5 flex flex-col justify-between gap-4">
@@ -200,7 +212,7 @@ export const ArabicDashboard: React.FC<Props> = ({state, onNavigate}) => {
           <div className="space-y-1.5">
             <div className="h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400 transition-all duration-300"
+                className="h-full rounded-full bg-[var(--lg-accent)] transition-all duration-300"
                 style={{width: `${dailyPct}%`}}
               />
             </div>
@@ -250,7 +262,7 @@ export const ArabicDashboard: React.FC<Props> = ({state, onNavigate}) => {
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400"
+                    className="h-full rounded-full bg-[var(--lg-accent)]"
                     style={{width: `${Math.max(4, prog.pct)}%`}}
                   />
                 </div>
@@ -282,7 +294,7 @@ export const ArabicDashboard: React.FC<Props> = ({state, onNavigate}) => {
                     <div
                       className={`w-full rounded-t-xl ${
                         w.date === today
-                          ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400'
+                          ? 'bg-[var(--lg-accent)]'
                           : w.minutes > 0
                           ? 'bg-amber-600/70 dark:bg-amber-400/65'
                           : 'bg-slate-200/80 dark:bg-white/[0.08]'

@@ -276,8 +276,8 @@ export const ArabicReading: React.FC<Props> = ({state, onUpdate}) => {
               }}
               className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#159B73]/10 dark:bg-[#36C99A]/10 border-[var(--lg-accent)] dark:bg-emerald-500/15 dark:border-emerald-500'
-                  : 'bg-white/80 dark:bg-[#11151B]/85/80 border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+                  ? 'bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)]'
+                  : 'glass-surface-subtle hover:bg-slate-50 dark:hover:bg-white/[0.03]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -347,7 +347,7 @@ export const ArabicReading: React.FC<Props> = ({state, onUpdate}) => {
 
         {/* Interactive Tappable Arabic Passage */}
         <div
-          className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-3"
+          className="p-4 sm:p-5 rounded-2xl glass-surface-subtle space-y-3"
           dir="rtl"
         >
           {passage.textAr.split('\n').map((line, li) => (

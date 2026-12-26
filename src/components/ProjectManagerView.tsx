@@ -257,7 +257,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {lang === 'uz' ? 'Kanban doska, bosqichlar, shablonlar va vaqt hisobi' : 'Kanban board, milestones, templates & analytics'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Loyihalar boshqaruvi' : 'Project Manager'}
           </h1>
         </div>

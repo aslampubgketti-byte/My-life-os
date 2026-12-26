@@ -9,18 +9,18 @@ import {
 import {dateOffsetISO, genId, todayISO} from './utils';
 
 export const BOOK_CATEGORIES: {key: BookCategoryKey; uz: string; en: string; gradient: string}[] = [
-  {key: 'fiction', uz: 'Badiiy adabiyot', en: 'Fiction', gradient: 'from-indigo-900 via-slate-800 to-slate-900'},
-  {key: 'nonfiction', uz: 'Ilmiy-ommabop', en: 'Nonfiction', gradient: 'from-slate-800 via-zinc-800 to-slate-950'},
-  {key: 'history', uz: 'Tarix', en: 'History', gradient: 'from-amber-950 via-stone-900 to-slate-950'},
-  {key: 'science', uz: 'Fan va texnologiya', en: 'Science', gradient: 'from-cyan-950 via-slate-900 to-slate-950'},
-  {key: 'psychology', uz: 'Psixologiya', en: 'Psychology', gradient: 'from-violet-950 via-slate-900 to-slate-950'},
-  {key: 'philosophy', uz: 'Falsafa', en: 'Philosophy', gradient: 'from-stone-800 via-neutral-900 to-slate-950'},
-  {key: 'islamic', uz: 'Din va islomiy ilmlar', en: 'Religion & Islamic Studies', gradient: 'from-emerald-950 via-teal-950 to-slate-950'},
-  {key: 'education', uz: 'Taʼlim', en: 'Education', gradient: 'from-blue-950 via-slate-900 to-slate-950'},
-  {key: 'personal_dev', uz: 'Shaxsiy rivojlanish', en: 'Personal Development', gradient: 'from-sky-950 via-slate-900 to-slate-950'},
-  {key: 'biography', uz: 'Biografiya', en: 'Biography', gradient: 'from-rose-950 via-stone-900 to-slate-950'},
-  {key: 'literature', uz: 'Adabiyot', en: 'Literature', gradient: 'from-amber-900/90 via-slate-900 to-slate-950'},
-  {key: 'other', uz: 'Boshqa', en: 'Other', gradient: 'from-slate-800 via-slate-900 to-black'},
+  {key: 'fiction', uz: 'Badiiy adabiyot', en: 'Fiction', gradient: 'from-[#15201B] via-[#101613] to-[#080B0A]'},
+  {key: 'nonfiction', uz: 'Ilmiy-ommabop', en: 'Nonfiction', gradient: 'from-[#1B2520] via-[#151D19] to-[#080B0A]'},
+  {key: 'history', uz: 'Tarix', en: 'History', gradient: 'from-[#242018] via-[#151D19] to-[#080B0A]'},
+  {key: 'science', uz: 'Fan va texnologiya', en: 'Science', gradient: 'from-[#064E3B] via-[#101613] to-[#080B0A]'},
+  {key: 'psychology', uz: 'Psixologiya', en: 'Psychology', gradient: 'from-[#1B2520] via-[#101613] to-[#080B0A]'},
+  {key: 'philosophy', uz: 'Falsafa', en: 'Philosophy', gradient: 'from-[#151D19] via-[#101613] to-[#080B0A]'},
+  {key: 'islamic', uz: 'Din va islomiy ilmlar', en: 'Religion & Islamic Studies', gradient: 'from-[#064E3B] via-[#151D19] to-[#080B0A]'},
+  {key: 'education', uz: 'Taʼlim', en: 'Education', gradient: 'from-[#14231D] via-[#101613] to-[#080B0A]'},
+  {key: 'personal_dev', uz: 'Shaxsiy rivojlanish', en: 'Personal Development', gradient: 'from-[#0F3328] via-[#101613] to-[#080B0A]'},
+  {key: 'biography', uz: 'Biografiya', en: 'Biography', gradient: 'from-[#231F1E] via-[#151D19] to-[#080B0A]'},
+  {key: 'literature', uz: 'Adabiyot', en: 'Literature', gradient: 'from-[#1F241D] via-[#101613] to-[#080B0A]'},
+  {key: 'other', uz: 'Boshqa', en: 'Other', gradient: 'from-[#1B2520] via-[#101613] to-[#080B0A]'},
 ];
 
 export const BOOK_STATUS_META: {id: BookStatus; uz: string; en: string}[] = [

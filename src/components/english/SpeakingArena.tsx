@@ -30,7 +30,7 @@ const SceneIllustration: React.FC<{sceneKey: 'library' | 'market' | 'park'}> = (
       <svg viewBox="0 0 360 160" className="w-full h-40 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-amber-50/70 dark:bg-slate-900">
         <rect x="0" y="128" width="360" height="32" fill="#8B6F47" opacity="0.28" />
         <rect x="20" y="20" width="90" height="108" rx="4" fill="#6D4C41" opacity="0.35" />
-        <rect x="30" y="32" width="12" height="24" rx="2" fill="#159B73" />
+        <rect x="30" y="32" width="12" height="24" rx="2" fill="#059669" />
         <rect x="46" y="36" width="10" height="20" rx="2" fill="#1D4ED8" />
         <rect x="60" y="30" width="12" height="26" rx="2" fill="#B45309" />
         <rect x="76" y="38" width="14" height="18" rx="2" fill="#9F1239" />
@@ -47,7 +47,7 @@ const SceneIllustration: React.FC<{sceneKey: 'library' | 'market' | 'park'}> = (
     );
   }
   return (
-    <svg viewBox="0 0 360 160" className="w-full h-40 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-sky-50/70 dark:bg-slate-900">
+    <svg viewBox="0 0 360 160" className="w-full h-40 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-emerald-50/70 dark:bg-slate-900">
       <circle cx="315" cy="34" r="18" fill="#F59E0B" opacity="0.7" />
       <rect x="0" y="124" width="360" height="36" fill="#D6D3D1" opacity="0.5" />
       <polygon points="24,52 128,52 116,80 36,80" fill="#0F766E" opacity="0.8" />
@@ -369,7 +369,7 @@ export const SpeakingArena: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
 
         {current.sceneKey && <SceneIllustration sceneKey={current.sceneKey} />}
 
-        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200/80 dark:border-white/[0.09] space-y-1.5">
+        <div className="p-3 rounded-xl glass-surface-subtle border border-slate-200/80 dark:border-white/[0.09] space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold text-slate-500">
               {lang === 'uz' ? 'Qoʻshimcha savol:' : 'Follow-up question:'}
@@ -461,8 +461,8 @@ export const SpeakingArena: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
           </div>
         )}
         {partnerReply && (
-          <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/30 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
-            <p className="font-semibold text-sky-900 dark:text-sky-300 mb-1">
+          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+            <p className="font-semibold text-emerald-900 dark:text-emerald-300 mb-1">
               {lang === 'uz' ? 'AI suhbatdosh:' : 'AI Partner:'}
             </p>
             {partnerReply}

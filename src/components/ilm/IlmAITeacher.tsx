@@ -152,7 +152,7 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               {lang === 'uz' ? 'AI Shaxsiy Ustoz (Gemini)' : 'AI Personal Teacher (Gemini)'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -172,7 +172,7 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
         </div>
 
         {/* Explicit Permission Toggle */}
-        <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-[#0B0D10]/60 text-xs cursor-pointer">
+        <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-white/[0.09] glass-surface-subtle text-xs cursor-pointer">
           <input
             type="checkbox"
             className="mt-0.5"
@@ -291,14 +291,14 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
                 key={m.id}
                 className={`p-3.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-sky-600/12 border border-sky-500/25 ml-6 text-slate-900 dark:text-slate-100'
+                    ? 'bg-emerald-600/12 border border-emerald-500/25 ml-6 text-slate-900 dark:text-slate-100'
                     : m.source === 'error'
                     ? 'bg-red-500/10 border border-red-500/30 mr-6 text-red-900 dark:text-red-200'
-                    : 'bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] mr-6 text-slate-800 dark:text-slate-200'
+                    : 'glass-surface-subtle mr-6 text-slate-800 dark:text-slate-200'
                 }`}
               >
                 {m.contextLabel && (
-                  <p className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 mb-1">
+                  <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
                     {m.contextLabel}
                   </p>
                 )}
@@ -318,7 +318,7 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
             ))
           )}
           {loading && (
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] mr-6 text-xs text-slate-500 flex items-center gap-2">
+            <div className="p-3 rounded-2xl glass-surface-subtle mr-6 text-xs text-slate-500 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               {lang === 'uz' ? 'Gemini oʻylamoqda...' : 'Gemini is thinking...'}
             </div>

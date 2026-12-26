@@ -24,6 +24,8 @@ import {
 } from '../../lib/fitnessUtils';
 import {weekdayShort} from '../../lib/i18n';
 import {primaryBtnCls, secondaryBtnCls} from '../ui';
+import {GlassVisualHero} from '../visuals';
+import {MuscleAnatomyDiagram} from '../visuals/MuscleAnatomyDiagram';
 
 export type FitnessSectionId =
   | 'overview'
@@ -70,101 +72,103 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
   const recentLogs = useMemo(() => state.workoutLogs.slice(0, 3), [state.workoutLogs]);
   const presets = state.fitness.settings.waterServingPresetsMl.slice(0, 3);
 
+  const todayTargetMuscles = useMemo(() => {
+    const plan = !isTodayRest ? todayPlans[0] : undefined;
+    if (!plan) return [] as string[];
+    const tags: string[] = [];
+    for (const item of plan.exercises) {
+      const ex = state.exercises.find((e) => e.id === item.exerciseId);
+      if (ex?.muscleGroups?.length) tags.push(...ex.muscleGroups);
+      else if (ex?.category) tags.push(ex.category);
+    }
+    return tags;
+  }, [isTodayRest, todayPlans, state.exercises]);
+
   return (
     <div className="space-y-4">
       {/* Today's Workout Hero + Active Plan */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <div className="fitness-hero-ambient rounded-3xl p-5 sm:p-6 lg:col-span-2 flex flex-col justify-between gap-5">
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300/90">
-              {isTodayRest
-                ? lang === 'uz'
-                  ? 'Bugun · Dam olish kuni'
-                  : 'Today · Rest day'
-                : lang === 'uz'
-                ? `Bugun · ${weekdayShort[lang][todayDow]}`
-                : `Today · ${weekdayShort[lang][todayDow]}`}
-            </p>
-            {todayPlans.length > 0 && !isTodayRest ? (
-              <>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
-                  {todayPlans[0].name}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300/85 tabular-nums">
-                  {todayPlans[0].exercises.length}{' '}
-                  {lang === 'uz' ? 'mashq rejalashtirilgan' : 'exercises scheduled'}
-                  {todayPlans[0].description ? ` · ${todayPlans[0].description}` : ''}
-                </p>
-              </>
-            ) : isTodayRest ? (
-              <>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
-                  {lang === 'uz' ? 'Tiklanish va yengil mobillik' : 'Active recovery & rest'}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300/85">
-                  {lang === 'uz'
-                    ? 'Mushaklar oʻsishi va energiya tiklanishi dam olish vaqtida sodir boʻladi.'
-                    : 'Recovery days rebuild strength, energy, and joint comfort.'}
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
-                  {lang === 'uz' ? 'Bugunga reja belgilanmagan' : 'No workout scheduled today'}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300/85">
-                  {lang === 'uz'
-                    ? 'Erkin mashgʻulot boshlang yoki haftalik rejangizni tuzing.'
-                    : 'Start a free session or configure your weekly schedule.'}
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {state.fitness.activeSession ? (
+        <GlassVisualHero
+          asset="fitness"
+          lang={lang}
+          className="lg:col-span-2 flex flex-col justify-between"
+          eyebrow={
+            isTodayRest
+              ? lang === 'uz'
+                ? 'Bugun · Dam olish kuni'
+                : 'Today · Rest day'
+              : lang === 'uz'
+              ? `Bugun · ${weekdayShort[lang][todayDow]}`
+              : `Today · ${weekdayShort[lang][todayDow]}`
+          }
+          title={
+            todayPlans.length > 0 && !isTodayRest
+              ? todayPlans[0].name
+              : isTodayRest
+              ? lang === 'uz'
+                ? 'Tiklanish va yengil mobillik'
+                : 'Active recovery & rest'
+              : lang === 'uz'
+              ? 'Bugunga reja belgilanmagan'
+              : 'No workout scheduled today'
+          }
+          description={
+            todayPlans.length > 0 && !isTodayRest
+              ? `${todayPlans[0].exercises.length} ${lang === 'uz' ? 'mashq rejalashtirilgan' : 'exercises scheduled'}${todayPlans[0].description ? ` · ${todayPlans[0].description}` : ''}`
+              : isTodayRest
+              ? lang === 'uz'
+                ? 'Mushaklar oʻsishi va energiya tiklanishi dam olish vaqtida sodir boʻladi.'
+                : 'Recovery days rebuild strength, energy, and joint comfort.'
+              : lang === 'uz'
+              ? 'Erkin mashgʻulot boshlang yoki haftalik rejangizni tuzing.'
+              : 'Start a free session or configure your weekly schedule.'
+          }
+          footer={
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {state.fitness.activeSession ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('workout')}
+                  className={primaryBtnCls}
+                >
+                  <Play className="w-4 h-4" />
+                  {lang === 'uz' ? 'Davom ettirish' : 'Resume workout'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onStartPlan(todayPlans[0])}
+                  className={primaryBtnCls}
+                >
+                  <Play className="w-4 h-4" />
+                  {todayPlans[0] && !isTodayRest
+                    ? lang === 'uz'
+                      ? 'Mashgʻulotni boshlash'
+                      : 'Start today’s workout'
+                    : lang === 'uz'
+                    ? 'Erkin mashgʻulot'
+                    : 'Start workout'}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => onNavigateTab('workout')}
-                className={primaryBtnCls}
+                onClick={() => onNavigateTab('plan')}
+                className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <Play className="w-4 h-4" />
-                {lang === 'uz' ? 'Davom ettirish' : 'Resume workout'}
+                <Calendar className="w-4 h-4" />
+                {lang === 'uz' ? 'Haftalik reja' : 'Workout plan'}
               </button>
-            ) : (
               <button
                 type="button"
-                onClick={() => onStartPlan(todayPlans[0])}
-                className={primaryBtnCls}
+                onClick={() => onNavigateTab('coach')}
+                className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <Play className="w-4 h-4" />
-                {todayPlans[0] && !isTodayRest
-                  ? lang === 'uz'
-                    ? 'Mashgʻulotni boshlash'
-                    : 'Start today’s workout'
-                  : lang === 'uz'
-                  ? 'Erkin mashgʻulot'
-                  : 'Start workout'}
+                <Sparkles className="w-4 h-4" />
+                {lang === 'uz' ? 'AI Murabbiy' : 'AI Coach'}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onNavigateTab('plan')}
-              className={secondaryBtnCls}
-            >
-              <Calendar className="w-4 h-4" />
-              {lang === 'uz' ? 'Haftalik reja' : 'Workout plan'}
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('coach')}
-              className={secondaryBtnCls}
-            >
-              <Sparkles className="w-4 h-4" />
-              {lang === 'uz' ? 'AI Murabbiy' : 'AI Coach'}
-            </button>
-          </div>
-        </div>
+            </div>
+          }
+        />
 
         {/* Today's Real Activity Snapshot */}
         <div className="glass-surface rounded-3xl p-5 flex flex-col justify-between gap-4">
@@ -288,6 +292,30 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
         </div>
       </div>
 
+      {/* Interactive Muscle Anatomy Overview */}
+      <MuscleAnatomyDiagram
+        highlightedGroups={todayTargetMuscles}
+        lang={lang}
+        title={
+          todayTargetMuscles.length > 0
+            ? lang === 'uz'
+              ? 'Bugungi faol mushak guruhlari'
+              : 'Today’s targeted muscles'
+            : lang === 'uz'
+            ? 'Mushaklar anatomiyasi xaritasi'
+            : 'Interactive muscle map'
+        }
+        subtitle={
+          todayTargetMuscles.length > 0
+            ? lang === 'uz'
+              ? 'Rejangiz boʻyicha ishlaydigan zonalar yashil rangda belgilangan'
+              : 'Muscles emphasized by today’s scheduled plan are highlighted'
+            : lang === 'uz'
+            ? 'Old va orqa mushak guruhlarini bosib koʻrishingiz mumkin'
+            : 'Explore anterior and posterior muscle groups'
+        }
+      />
+
       {/* Hydration + Recovery + Quick Progress Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="glass-surface rounded-3xl p-5 flex flex-col justify-between gap-4">
@@ -304,7 +332,7 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
               type="button"
               onClick={() => onNavigateTab('hydration')}
               aria-label="Open hydration tracker"
-              className="min-w-[38px] min-h-[38px] rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center justify-center cursor-pointer"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center cursor-pointer"
             >
               <Droplets className="w-4 h-4" />
             </button>
@@ -315,7 +343,7 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
                 key={ml}
                 type="button"
                 onClick={() => onUpdate((prev) => appendWaterEntry(prev, today, ml))}
-                className="flex-1 min-h-[38px] rounded-xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/[0.04] hover:bg-sky-500/10 text-xs font-medium tabular-nums text-slate-800 dark:text-slate-200 cursor-pointer"
+                className="flex-1 min-h-[38px] rounded-xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/[0.04] hover:bg-emerald-500/10 text-xs font-medium tabular-nums text-slate-800 dark:text-slate-200 cursor-pointer"
               >
                 +{ml}
               </button>

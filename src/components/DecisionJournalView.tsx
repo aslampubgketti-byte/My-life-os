@@ -141,7 +141,7 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
               ? 'Qarorlar tahlili tarixiy tajribadan oʻrganish uchun (kelajakni bashorat qilmaydi)'
               : 'Reflect on decisions from real outcomes — no fake predictions'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Qarorlar kundaligi' : 'Decision Journal'}
           </h1>
         </div>

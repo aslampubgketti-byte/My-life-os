@@ -5,20 +5,28 @@ import {
   GlassDialog,
   GlassProgressRing,
 } from './glass';
+import {EmptyStateIllustration, IllustrationKind} from './visuals';
 
 export {
   GlassCard,
   GlassButton,
   GlassIconButton,
+  GlassNavigation,
   GlassNavigationBar,
+  GlassToolbar,
+  GlassPlayer,
   GlassTabBar,
+  GlassCollapsible,
   GlassDialog,
   GlassBottomSheet,
   GlassInput,
   GlassSearchBar,
   GlassDropdown,
+  GlassProgress,
   GlassProgressBar,
   GlassProgressRing,
+  GlassAnimatedNumber,
+  GlassSkeleton,
   GlassSlider,
   GlassSwitch,
   GlassCheckbox,
@@ -26,6 +34,11 @@ export {
   GlassTooltip,
   GlassMenu,
   GlassLoadingIndicator,
+  GlassBackBar,
+  GlassPageHeader,
+  GlassSectionHeader,
+  GlassStatTile,
+  usePresence,
 } from './glass';
 
 /**
@@ -98,24 +111,35 @@ export function ProgressRing({
 export function Card({
   children,
   className = '',
+  interactive = false,
+  variant = 'default',
 }: {
   children: React.ReactNode;
   className?: string;
+  interactive?: boolean;
+  variant?: 'default' | 'elevated' | 'subtle';
 }) {
-  return <GlassCard className={className}>{children}</GlassCard>;
+  return (
+    <GlassCard interactive={interactive} variant={variant} className={className}>
+      {children}
+    </GlassCard>
+  );
 }
 
 export function EmptyState({
   title,
   description,
   action,
+  illustration,
 }: {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  illustration?: IllustrationKind;
 }) {
   return (
-    <div className="py-10 px-4 text-center space-y-2">
+    <div className="py-10 px-4 text-center space-y-2 animate-empty-rise">
+      {illustration && <EmptyStateIllustration kind={illustration} size="sm" />}
       <p className="text-sm font-medium text-[var(--lg-text)]">{title}</p>
       {description && (
         <p className="text-xs text-[var(--lg-text-secondary)] max-w-sm mx-auto leading-relaxed">

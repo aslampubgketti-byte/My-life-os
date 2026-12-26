@@ -1,6 +1,6 @@
 import React, {useRef, useState} from 'react';
-import {Download, Lock, Smartphone, Trash2, Upload} from 'lucide-react';
-import {AppDataState, Language, ThemeMode} from '../types';
+import {Cloud, Download, Lock, Smartphone, Trash2, Upload} from 'lucide-react';
+import {AppDataState, Language, NavSection, ThemeMode} from '../types';
 import {BackupPreview, clearAllAppData, mergeBackupStates, parseBackupWithPreview} from '../lib/db';
 import {clearAllArchiveBlobs} from '../lib/archiveDb';
 import {hashPin} from '../lib/crypto';
@@ -12,9 +12,10 @@ interface Props {
   state: AppDataState;
   onUpdate: (fn: (prev: AppDataState) => AppDataState) => void;
   onReplaceAll: (next: AppDataState) => void;
+  onNavigate?: (next: NavSection) => void;
 }
 
-export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) => {
+export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll, onNavigate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
   const fileRef = useRef<HTMLInputElement>(null);
@@ -145,7 +146,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {lang === 'uz' ? 'Til, koʻrinish, xavfsizlik, zaxira va shaxsiylashtirish' : 'Language, appearance, security, backup & preferences'}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+        <h1 className="os-page-title mt-0.5">
           {lang === 'uz' ? 'Sozlamalar va maxfiylik' : 'Settings & Privacy'}
         </h1>
       </div>
@@ -154,6 +155,29 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
         <div className="p-3.5 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-sm text-[var(--lg-accent)]">
           {message}
         </div>
+      )}
+
+      {onNavigate && (
+        <Card className="p-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] flex items-center justify-center shrink-0">
+              <Cloud className="w-5 h-5 text-[var(--lg-accent)]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {lang === 'uz' ? 'Hisob va bulut sinxronizatsiyasi' : 'Account & Cloud Sync'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {lang === 'uz'
+                  ? 'Google Sign-In, Email/Parol, zaxira nusxa va qurilmalararo sinxronlash'
+                  : 'Google Sign-In, Email/Password, migration & multi-device sync'}
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={() => onNavigate('account')} className={primaryBtnCls}>
+            {lang === 'uz' ? 'Ochish' : 'Open'}
+          </button>
+        </Card>
       )}
 
       {/* Language & Theme */}
@@ -265,7 +289,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
                 role="switch"
                 aria-checked={row.val}
                 onClick={row.onToggle}
-                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${row.val ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${row.val ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'}`}
               >
                 <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${row.val ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
@@ -392,23 +416,23 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll}) =
               {backupPreview.exportedAt ? `${lang === 'uz' ? 'Sana:' : 'Exported:'} ${backupPreview.exportedAt.slice(0, 16).replace('T', ' ')}` : 'MY LIFE OS JSON Backup'}
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Vazifalar:' : 'Tasks:'} <strong>{backupPreview.counts.tasks}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Odatlar:' : 'Habits:'} <strong>{backupPreview.counts.habits}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Mashgʻulot:' : 'Workouts:'} <strong>{backupPreview.counts.workouts}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Qayd / Kundalik:' : 'Notes/Journal:'} <strong>{backupPreview.counts.notesAndJournal}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Ilm:' : 'Learning:'} <strong>{backupPreview.counts.learningItems}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Moliya:' : 'Finance:'} <strong>{backupPreview.counts.transactions}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Maqsadlar:' : 'Goals:'} <strong>{backupPreview.counts.goals}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Fokus / Eslatma:' : 'Focus/Reminders:'} <strong>{backupPreview.counts.focusSessions + backupPreview.counts.reminders}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Ikkinchi miya:' : 'Second Brain:'} <strong>{backupPreview.counts.brainNotes}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Loyihalar:' : 'Projects:'} <strong>{backupPreview.counts.projects}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Koʻnikmalar:' : 'Skills:'} <strong>{backupPreview.counts.skills}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Qarorlar:' : 'Decisions:'} <strong>{backupPreview.counts.decisions}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Vaqt auditi:' : 'Time Records:'} <strong>{backupPreview.counts.timeRecords}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Aktiv / Arxiv / Tarix:' : 'Assets/Archive/Timeline:'} <strong>{backupPreview.counts.assets}/{backupPreview.counts.archiveFiles}/{backupPreview.counts.timelineEntries}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Xavfsiz rejim (qoida/hodisa):' : 'Safe Mode (rules/events):'} <strong>{backupPreview.counts.safeKeywords}/{backupPreview.counts.safeEvents}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10]">{lang === 'uz' ? 'Telefon ilova / Qazo qayd:' : 'Apps / Qaza logs:'} <strong>{backupPreview.counts.wellbeingApps}/{backupPreview.counts.qazaLogs}</strong></div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] col-span-2">{lang === 'uz' ? 'Ingliz akademiyasi qoralamalari:' : 'English Academy drafts:'} <strong>{backupPreview.counts.academyDrafts}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Vazifalar:' : 'Tasks:'} <strong>{backupPreview.counts.tasks}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Odatlar:' : 'Habits:'} <strong>{backupPreview.counts.habits}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Mashgʻulot:' : 'Workouts:'} <strong>{backupPreview.counts.workouts}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Qayd / Kundalik:' : 'Notes/Journal:'} <strong>{backupPreview.counts.notesAndJournal}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Ilm:' : 'Learning:'} <strong>{backupPreview.counts.learningItems}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Moliya:' : 'Finance:'} <strong>{backupPreview.counts.transactions}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Maqsadlar:' : 'Goals:'} <strong>{backupPreview.counts.goals}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Fokus / Eslatma:' : 'Focus/Reminders:'} <strong>{backupPreview.counts.focusSessions + backupPreview.counts.reminders}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Ikkinchi miya:' : 'Second Brain:'} <strong>{backupPreview.counts.brainNotes}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Loyihalar:' : 'Projects:'} <strong>{backupPreview.counts.projects}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Koʻnikmalar:' : 'Skills:'} <strong>{backupPreview.counts.skills}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Qarorlar:' : 'Decisions:'} <strong>{backupPreview.counts.decisions}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Vaqt auditi:' : 'Time Records:'} <strong>{backupPreview.counts.timeRecords}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Aktiv / Arxiv / Tarix:' : 'Assets/Archive/Timeline:'} <strong>{backupPreview.counts.assets}/{backupPreview.counts.archiveFiles}/{backupPreview.counts.timelineEntries}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Xavfsiz rejim (qoida/hodisa):' : 'Safe Mode (rules/events):'} <strong>{backupPreview.counts.safeKeywords}/{backupPreview.counts.safeEvents}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle">{lang === 'uz' ? 'Telefon ilova / Qazo qayd:' : 'Apps / Qaza logs:'} <strong>{backupPreview.counts.wellbeingApps}/{backupPreview.counts.qazaLogs}</strong></div>
+              <div className="p-2.5 rounded-xl glass-surface-subtle col-span-2">{lang === 'uz' ? 'Ingliz akademiyasi qoralamalari:' : 'English Academy drafts:'} <strong>{backupPreview.counts.academyDrafts}</strong></div>
             </div>
             <p className="text-xs text-slate-500">
               {lang === 'uz'

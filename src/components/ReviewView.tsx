@@ -2,7 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {Save, Trash2} from 'lucide-react';
 import {AppDataState, WeeklyReviewReport} from '../types';
 import {formatUZS, genId, getISOWeekKey, getWeekDates, isHabitScheduledOnDate, todayISO} from '../lib/utils';
-import {Card, EmptyState, inputCls, labelCls, primaryBtnCls} from './ui';
+import {Card, EmptyState, GlassPageHeader, GlassTabBar, inputCls, labelCls, primaryBtnCls} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -142,37 +142,22 @@ export const ReviewView: React.FC<Props> = ({state, onUpdate}) => {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Haqiqiy maʼlumotlardan tuzilgan tahlil va tarix' : 'Real saved data snapshots & reflection'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Haftalik, Oylik va Yillik tahlil' : 'Periodic Reviews'}
-          </h1>
-        </div>
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5 self-start">
-          {(
-            [
-              {id: 'weekly', uz: 'Haftalik', en: 'Weekly'},
-              {id: 'monthly', uz: 'Oylik', en: 'Monthly'},
-              {id: 'yearly', uz: 'Yillik', en: 'Yearly'},
-            ] as const
-          ).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPeriodType(p.id)}
-              className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-                periodType === p.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {lang === 'uz' ? p.uz : p.en}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={lang === 'uz' ? 'Haqiqiy maʼlumotlardan tuzilgan tahlil va tarix' : 'Real saved data snapshots & reflection'}
+        title={lang === 'uz' ? 'Haftalik, oylik va yillik tahlil' : 'Periodic Reviews'}
+        actions={
+          <GlassTabBar
+            tabs={[
+              {id: 'weekly', label: lang === 'uz' ? 'Haftalik' : 'Weekly'},
+              {id: 'monthly', label: lang === 'uz' ? 'Oylik' : 'Monthly'},
+              {id: 'yearly', label: lang === 'uz' ? 'Yillik' : 'Yearly'},
+            ]}
+            activeId={periodType}
+            onChange={(id) => setPeriodType(id as 'weekly' | 'monthly' | 'yearly')}
+          />
+        }
+      />
 
       {/* Real Data Snapshot */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

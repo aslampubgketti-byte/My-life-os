@@ -33,6 +33,7 @@ export type NavSection =
   | 'wellbeing'
   | 'qaza'
   | 'settings'
+  | 'account'
   | 'more';
 
 export type LearningTab = 'english' | 'arabic' | 'general' | 'islamic';
@@ -2182,3 +2183,117 @@ export interface MediaCenterState {
   syncedAt?: string;
 }
 
+// =========================================================================
+// MODULE 22: ACCOUNT SYSTEM & CLOUD SYNCHRONIZATION (Firebase)
+// =========================================================================
+export type SyncStatus =
+  | 'unauthenticated'
+  | 'offline'
+  | 'syncing'
+  | 'synced'
+  | 'failed'
+  | 'conflict'
+  | 'verification_required';
+
+export type SyncModuleKey =
+  | 'settings'
+  | 'goals'
+  | 'fitness'
+  | 'learning'
+  | 'books'
+  | 'finance'
+  | 'projects'
+  | 'qaza'
+  | 'aiChats'
+  | 'mediaPreferences'
+  | 'statistics';
+
+export type SyncCollectionKey =
+  | 'tasks'
+  | 'habits'
+  | 'journal'
+  | 'notes'
+  | 'transactions'
+  | SyncModuleKey;
+
+export type SyncModuleToggles = Record<SyncCollectionKey, boolean>;
+
+export interface UserProfileDoc {
+  uid: string;
+  displayName: string;
+  username?: string;
+  photoUrl?: string;
+  preferredLanguage: Language;
+  themePreference: ThemeMode;
+  timeZone: string;
+  onboardingCompleted: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserPrivateAccountDoc {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  providerIds: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SyncMetaDoc {
+  uid: string;
+  schemaVersion: number;
+  migrationStatus: 'pending' | 'in_progress' | 'completed' | 'skipped';
+  lastDeviceId?: string;
+  enabledModules: SyncModuleToggles;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type SyncConflictDomain = 'journal' | 'transactions' | 'tasks' | 'notes';
+
+export interface SyncConflict {
+  id: string;
+  domain: SyncConflictDomain;
+  recordId: string;
+  label: string;
+  localPreview: string;
+  cloudPreview: string;
+  localValue: Record<string, unknown>;
+  cloudValue: Record<string, unknown>;
+  detectedAt: string;
+}
+
+export interface LocalDataSummary {
+  tasksCount: number;
+  habitsCount: number;
+  journalCount: number;
+  notesCount: number;
+  transactionsCount: number;
+  workoutsCount: number;
+  goalsCount: number;
+  booksCount: number;
+  projectsCount: number;
+  aiConversationsCount: number;
+  qazaLogsCount: number;
+  learningRecordsCount: number;
+  totalRecords: number;
+}
+
+export type MigrationMode = 'upload_local' | 'merge_both' | 'use_cloud';
+
+export interface MigrationProgress {
+  status: 'idle' | 'running' | 'verifying' | 'completed' | 'failed';
+  stepLabel: string;
+  completedUnits: number;
+  totalUnits: number;
+  error?: string;
+}
+
+export interface TombstoneMap {
+  tasks: Record<string, string>;
+  habits: Record<string, string>;
+  journal: Record<string, string>;
+  notes: Record<string, string>;
+  transactions: Record<string, string>;
+}

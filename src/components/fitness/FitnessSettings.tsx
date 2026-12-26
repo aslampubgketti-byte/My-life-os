@@ -268,7 +268,7 @@ export const FitnessSettings: React.FC<Props> = ({state, onUpdate}) => {
             {fs.waterServingPresetsMl.map((ml) => (
               <span
                 key={ml}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/10 text-sky-900 dark:text-sky-200 text-xs font-medium tabular-nums"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 text-xs font-medium tabular-nums"
               >
                 {ml} ml
                 <button
@@ -422,7 +422,7 @@ export const FitnessSettings: React.FC<Props> = ({state, onUpdate}) => {
                         ),
                       }))
                     }
-                    className="min-h-[34px] px-2 rounded-lg bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+                    className="min-h-[34px] px-2 rounded-lg glass-input text-xs tabular-nums"
                   />
                   <button
                     type="button"

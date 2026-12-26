@@ -252,8 +252,8 @@ export const ArabicListening: React.FC<Props> = ({state, onUpdate}) => {
               }}
               className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#159B73]/10 dark:bg-[#36C99A]/10 border-[var(--lg-accent)] dark:bg-emerald-500/15 dark:border-emerald-500'
-                  : 'bg-white/80 dark:bg-[#11151B]/85/80 border-slate-200 dark:border-white/[0.09]'
+                  ? 'bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)]'
+                  : 'glass-surface-subtle'
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -288,7 +288,7 @@ export const ArabicListening: React.FC<Props> = ({state, onUpdate}) => {
 
         {/* Real TTS Controls ONLY when a real voice exists */}
         {hasRealVoice && (
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl glass-surface-subtle flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button type="button" onClick={playFull} className={primaryBtnCls}>
                 <Play className="w-4 h-4" />
@@ -336,7 +336,7 @@ export const ArabicListening: React.FC<Props> = ({state, onUpdate}) => {
               className={`p-3.5 rounded-xl border transition-colors ${
                 activeSentenceIdx === idx
                   ? 'bg-emerald-500/10 border-emerald-500/50'
-                  : 'border-slate-200 dark:border-white/[0.09] bg-white/70 dark:bg-[#0B0D10]/60'
+                  : 'border-slate-200 dark:border-white/[0.09] glass-surface-subtle'
               }`}
             >
               <div className="flex items-start justify-between gap-3">

@@ -22,7 +22,17 @@ import {IslamicSection} from './IslamicSection';
 import {EnglishAcademyView} from './english/EnglishAcademyView';
 import {ArabicAcademyView} from './arabic/ArabicAcademyView';
 import {IlmAcademyView} from './ilm/IlmAcademyView';
-import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  EmptyState,
+  GlassPageHeader,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -292,40 +302,24 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          {lang === 'uz' ? 'Ingliz tili · Arab tili · Umumiy bilim · Islomiy kundalik' : 'English · Arabic · General · Islamic'}
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-          {lang === 'uz' ? 'Ilm va taʼlim' : 'Learning Hub'}
-        </h1>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={lang === 'uz' ? 'Ingliz tili · Arab tili · Umumiy bilim · Islomiy kundalik' : 'English · Arabic · General · Islamic'}
+        title={lang === 'uz' ? 'Ilm va taʼlim' : 'Learning Hub'}
+      />
 
       {/* Top Section Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
-        {(
-          [
-            {id: 'english', uz: 'English', en: 'English'},
-            {id: 'arabic', uz: 'Arab tili', en: 'Arabic'},
-            {id: 'general', uz: 'Umumiy', en: 'General'},
-            {id: 'islamic', uz: 'Islomiy', en: 'Islamic'},
-          ] as {id: LearningTab; uz: string; en: string}[]
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`min-h-[40px] px-2 rounded-lg text-xs font-medium whitespace-nowrap truncate cursor-pointer transition-colors ${
-              tab === item.id
-                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {lang === 'uz' ? item.uz : item.en}
-          </button>
-        ))}
-      </div>
+      <GlassTabBar
+        tabs={[
+          {id: 'english', label: lang === 'uz' ? 'Ingliz tili' : 'English'},
+          {id: 'arabic', label: lang === 'uz' ? 'Arab tili' : 'Arabic'},
+          {id: 'general', label: lang === 'uz' ? 'Umumiy' : 'General'},
+          {id: 'islamic', label: lang === 'uz' ? 'Islomiy' : 'Islamic'},
+        ]}
+        activeId={tab}
+        onChange={(id) => setTab(id as LearningTab)}
+        className="w-full sm:w-auto"
+      />
 
       {/* ENGLISH TAB */}
       {tab === 'english' && (
@@ -340,7 +334,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
               </span>
             </div>
             <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-              <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${engGoalPct}%`}} />
+              <div className="h-full rounded-full bg-[var(--lg-accent)] transition-all" style={{width: `${engGoalPct}%`}} />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {lang === 'uz' ? 'Soʻzlar:' : 'Words:'} {state.englishVocab.length} ·{' '}
@@ -693,7 +687,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                       {label: lang === 'uz' ? 'Oxirida' : 'Final', val: selectedLetter.final},
                     ]
                   ).map((f) => (
-                    <div key={f.label} className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-center">
+                    <div key={f.label} className="p-3 rounded-xl glass-surface-subtle text-center">
                       <p className="font-arabic text-4xl text-slate-900 dark:text-slate-100 leading-none py-2">{f.val}</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{f.label}</p>
                     </div>
@@ -717,7 +711,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                           active
                             ? 'bg-slate-900 border-slate-900 text-white dark:bg-slate-100 dark:border-slate-100 dark:text-slate-900'
                             : learned
-                            ? 'bg-[#159B73]/10 dark:bg-[#36C99A]/10 border-[var(--lg-accent-border)] text-[#159B73] dark:text-[#36C99A] dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
+                            ? 'bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)] text-[var(--lg-accent-text)]'
                             : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                         }`}
                       >
@@ -744,7 +738,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                     key={opt.id}
                     type="button"
                     onClick={() => setQuizFeedback(opt.id === quizLetter.id ? 'correct' : 'wrong')}
-                    className="min-h-[48px] px-4 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#0B0D10] hover:bg-slate-50 dark:hover:bg-white/5 text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer"
+                    className="min-h-[48px] px-4 rounded-xl border glass-surface-subtle hover:bg-slate-50 dark:hover:bg-white/5 text-sm font-medium text-slate-900 dark:text-slate-100 cursor-pointer"
                   >
                     {opt.nameUz}
                   </button>
@@ -1005,7 +999,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                         </div>
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${pct}%`}} />
+                        <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${pct}%`}} />
                       </div>
                     </div>
                   );

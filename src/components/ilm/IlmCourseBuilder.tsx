@@ -325,7 +325,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <FolderPlus className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+          <FolderPlus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           {lang === 'uz' ? 'Shaxsiy kurs tuzuvchi' : 'Personal Course Builder'}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -404,7 +404,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
         <Card className="p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={activeCourse.id}
                 onChange={(e) => setSelectedId(e.target.value)}
@@ -494,10 +494,10 @@ export const IlmCourseBuilder: React.FC<Props> = ({
                   const ld = lessonDrafts[unit.id] ?? {title: '', min: 15, text: '', example: '', video: ''};
                   const sortedLessons = [...unit.lessons].sort((a, b) => a.order - b.order);
                   return (
-                    <div key={unit.id} className="pl-3 border-l-2 border-sky-500/40 space-y-2.5">
+                    <div key={unit.id} className="pl-3 border-l-2 border-emerald-500/40 space-y-2.5">
                       <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{unit.title}</p>
                       {sortedLessons.map((l, li) => (
-                        <div key={l.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div key={l.id} className="p-2.5 rounded-xl glass-surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="min-w-0">
                             <p className="font-medium text-slate-900 dark:text-slate-100">{l.title}</p>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
@@ -589,7 +589,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
           </div>
 
           {/* Add Exercise to Active Course */}
-          <form onSubmit={addExercise} className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-3">
+          <form onSubmit={addExercise} className="p-4 rounded-2xl glass-surface-subtle space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
               <BookMarked className="w-4 h-4" />
               {lang === 'uz' ? 'Kursga mashq / savol qoʻshish' : 'Add Exercise / Question'}

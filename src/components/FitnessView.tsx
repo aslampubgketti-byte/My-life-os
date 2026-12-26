@@ -87,7 +87,7 @@ export const FitnessView: React.FC<Props> = ({state, onUpdate}) => {
             <Dumbbell className="w-3.5 h-3.5" />
             {lang === 'uz' ? 'Jismoniy tayyorgarlik va tiklanish' : 'Training & Recovery'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Fitness' : 'Fitness'}
           </h1>
         </div>
@@ -147,7 +147,7 @@ export const FitnessView: React.FC<Props> = ({state, onUpdate}) => {
               {lang === 'uz' ? 'set' : 'sets'} ({activeMeta.pct}%)
             </p>
           </div>
-          <span className="min-h-[34px] px-3 rounded-xl bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0">
+          <span className="min-h-[34px] px-3 rounded-xl bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-medium inline-flex items-center gap-1.5 shrink-0">
             <Play className="w-3.5 h-3.5" />
             {lang === 'uz' ? 'Davom' : 'Resume'}
           </span>

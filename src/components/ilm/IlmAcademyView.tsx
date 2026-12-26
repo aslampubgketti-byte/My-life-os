@@ -79,13 +79,13 @@ export const IlmAcademyView: React.FC<Props> = ({state, onUpdate, onNavigateApp}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-medium text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" />
             {lang === 'uz'
               ? 'Koʻp fanli taʼlim · Shaxsiy kurslar · Interaktiv mashqlar · Oflayn'
               : 'Multi-subject learning · Personal courses · Interactive practice · Offline'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'ILM Akademiyasi' : 'ILM Academy'}
           </h1>
         </div>
@@ -103,7 +103,7 @@ export const IlmAcademyView: React.FC<Props> = ({state, onUpdate, onNavigateApp}
               onClick={() => setActiveTab(t.id)}
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer transition-colors ${
                 active
-                  ? 'bg-sky-700 text-white dark:bg-sky-500 dark:text-slate-950 shadow-sm'
+                  ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-sm'
                   : 'glass-card text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >

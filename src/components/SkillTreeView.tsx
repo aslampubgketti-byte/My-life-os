@@ -185,7 +185,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               ? 'Oʻsish faqat bajarilgan bosqich va amaliyot asosida hisoblanadi (vaqt oʻtishi bilan avtomatik emas)'
               : 'Progress comes only from completed stages & practice — never auto-mastered by time'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Koʻnikmalar daraxti (Skill Tree)' : 'Skill Tree'}
           </h1>
         </div>
@@ -296,7 +296,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
               {selected.description && <p className="text-sm text-slate-600 dark:text-slate-300">{selected.description}</p>}
 
               <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${progressFor(selected).pct}%`}} />
+                <div className="h-full rounded-full bg-[var(--lg-accent)] transition-all" style={{width: `${progressFor(selected).pct}%`}} />
               </div>
 
               {/* Dependencies & Subskills */}

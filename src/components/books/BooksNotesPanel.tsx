@@ -109,7 +109,7 @@ export const BooksNotesPanel: React.FC<BooksNotesPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('brain')}
-                className="text-xs font-medium text-indigo-500 hover:text-indigo-400 flex items-center gap-1"
+                className="text-xs font-medium text-emerald-500 hover:text-emerald-400 flex items-center gap-1"
               >
                 <span>{lang === 'uz' ? 'Ikkinchi miya' : 'Second Brain'}</span>
                 <ExternalLink className="w-3 h-3" />
@@ -311,7 +311,7 @@ export const BooksNotesPanel: React.FC<BooksNotesPanelProps> = ({
                     {note.kind === 'quote' ? (
                       <Quote className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     ) : (
-                      <StickyNote className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                      <StickyNote className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                     )}
                     <span className="font-semibold text-slate-800 dark:text-slate-200">
                       {note.kind === 'quote'
@@ -360,7 +360,7 @@ export const BooksNotesPanel: React.FC<BooksNotesPanelProps> = ({
                   {note.linkedBrainNoteId && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-indigo-500">
+                      <span className="text-emerald-500">
                         {lang === 'uz' ? 'Ikkinchi miyaga ulangan' : 'Linked to Second Brain'}
                       </span>
                     </>

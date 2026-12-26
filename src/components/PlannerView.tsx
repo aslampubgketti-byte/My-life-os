@@ -13,7 +13,18 @@ import {
 import {parseVoiceTask} from '../lib/voiceParser';
 import {copy, priorityLabels, taskCategoryLabels, taskTierLabels} from '../lib/i18n';
 import {VoiceInputButton} from './VoiceInputButton';
-import {Card, ConfirmDialog, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  GlassPageHeader,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -269,21 +280,17 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Aqlli rejalash · Barcha boshqaruv sizning qoʻlingizda' : 'Smart Daily Planner · You stay in control'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Vazifalar va kunlik reja' : 'Tasks & Planner'}
-          </h1>
-        </div>
-        <button type="button" onClick={openNew} className={primaryBtnCls}>
-          <Plus className="w-4 h-4" />
-          {lang === 'uz' ? 'Vazifa qoʻshish' : 'Add task'}
-        </button>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={lang === 'uz' ? 'Aqlli rejalash · Barcha boshqaruv sizning qoʻlingizda' : 'Smart Daily Planner · You stay in control'}
+        title={lang === 'uz' ? 'Vazifalar va kunlik reja' : 'Tasks & Planner'}
+        actions={
+          <button type="button" onClick={openNew} className={primaryBtnCls}>
+            <Plus className="w-4 h-4" />
+            {lang === 'uz' ? 'Vazifa qoʻshish' : 'Add task'}
+          </button>
+        }
+      />
 
       {/* Week selector */}
       <div className="grid grid-cols-7 gap-1.5">
@@ -323,7 +330,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
         </div>
         <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all ${overloaded ? 'bg-red-600' : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500'}`}
+            className={`h-full rounded-full transition-all ${overloaded ? 'bg-red-600' : 'bg-[var(--lg-accent)]'}`}
             style={{width: `${Math.min(100, Math.round((scheduledMin / availableMin) * 100))}%`}}
           />
         </div>
@@ -373,34 +380,21 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
 
       {/* View mode + category filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode('priority')}
-            className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-              viewMode === 'priority' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {lang === 'uz' ? 'Muhimlik boʻyicha' : 'By Priority'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('timeline')}
-            className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${
-              viewMode === 'timeline' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {lang === 'uz' ? 'Vaqt jadvali' : 'Timeline'}
-          </button>
-        </div>
+        <GlassTabBar
+          tabs={[
+            {id: 'priority', label: lang === 'uz' ? 'Muhimlik boʻyicha' : 'By Priority'},
+            {id: 'timeline', label: lang === 'uz' ? 'Vaqt jadvali' : 'Timeline'},
+          ]}
+          activeId={viewMode}
+          onChange={(id) => setViewMode(id as 'priority' | 'timeline')}
+          className="self-start"
+        />
 
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
           <button
             type="button"
             onClick={() => setCatFilter('all')}
-            className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
-              catFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-600 dark:text-slate-400'
-            }`}
+            className={`os-chip ${catFilter === 'all' ? 'os-chip-active' : ''}`}
           >
             {lang === 'uz' ? 'Barchasi' : 'All'}
           </button>
@@ -409,9 +403,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
               key={c}
               type="button"
               onClick={() => setCatFilter(c)}
-              className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
-                catFilter === c ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-600 dark:text-slate-400'
-              }`}
+              className={`os-chip ${catFilter === c ? 'os-chip-active' : ''}`}
             >
               {taskCategoryLabels[lang][c]}
             </button>
@@ -423,6 +415,7 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
       {dayTasks.length === 0 ? (
         <Card>
           <EmptyState
+            illustration="tasks"
             title={lang === 'uz' ? 'Bu kunga vazifalar yoʻq' : 'No tasks scheduled for this day'}
             action={
               <button type="button" onClick={openNew} className={secondaryBtnCls}>

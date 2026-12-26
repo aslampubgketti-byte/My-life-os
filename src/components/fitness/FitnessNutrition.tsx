@@ -308,7 +308,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums text-slate-800 dark:text-slate-200"
+            className="min-h-[40px] px-3 rounded-xl glass-input text-xs tabular-nums text-slate-800 dark:text-slate-200"
           />
           <div className="inline-flex rounded-xl bg-slate-100 dark:bg-white/[0.06] p-1">
             <button
@@ -551,7 +551,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                 value={foodQuery}
                 onChange={(e) => setFoodQuery(e.target.value)}
                 placeholder={lang === 'uz' ? 'Masalan: tuxum, grechka, tovuq...' : 'Search eggs, oats, rice...'}
-                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl glass-input text-xs"
               />
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -579,7 +579,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                 value={customFoodName}
                 onChange={(e) => setCustomFoodName(e.target.value)}
                 placeholder={lang === 'uz' ? 'Masalan: Palov' : 'e.g. Homemade soup'}
-                className="min-h-[40px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+                className="min-h-[40px] px-3 rounded-xl glass-input text-xs"
               />
               <input
                 type="number"
@@ -587,12 +587,12 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                 step="0.5"
                 value={customQty}
                 onChange={(e) => setCustomQty(e.target.value)}
-                className="min-h-[40px] px-2 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+                className="min-h-[40px] px-2 rounded-xl glass-input text-xs tabular-nums"
               />
               <select
                 value={customUnit}
                 onChange={(e) => setCustomUnit(e.target.value as MealFoodItem['unit'])}
-                className="min-h-[40px] px-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+                className="min-h-[40px] px-1.5 rounded-xl glass-input text-xs"
               >
                 <option value="portion">{unitLabel('portion', lang)}</option>
                 <option value="g">{unitLabel('g', lang)}</option>
@@ -603,7 +603,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                 type="button"
                 onClick={addCustomFoodItem}
                 aria-label="Add custom item"
-                className="min-h-[40px] min-w-[40px] rounded-xl bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white flex items-center justify-center cursor-pointer"
+                className="min-h-[40px] min-w-[40px] rounded-xl bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -639,7 +639,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                     step="1"
                     value={it.quantity}
                     onChange={(e) => handleItemQtyChange(it.id, Number(e.target.value) || 1)}
-                    className="w-16 min-h-[32px] px-2 rounded-lg bg-white dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs tabular-nums"
+                    className="w-16 min-h-[32px] px-2 rounded-lg glass-input text-xs tabular-nums"
                   />
                   <span className="text-slate-500 shrink-0">{unitLabel(it.unit, lang)}</span>
                   <button

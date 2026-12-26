@@ -165,7 +165,7 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
     const mm = String(Math.floor(timerSec / 60)).padStart(2, '0');
     const ss = String(timerSec % 60).padStart(2, '0');
     return (
-      <div className="fixed inset-0 z-50 bg-[#0E1116] text-slate-100 flex flex-col items-center justify-center p-6 gap-6">
+      <div className="fixed inset-0 z-50 bg-[#080B0A] text-[#F5F7F5] flex flex-col items-center justify-center p-6 gap-6">
         <p className="text-xs uppercase tracking-wide text-slate-400">{activeItem.title}</p>
 
         {currentStep ? (
@@ -220,7 +220,7 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {lang === 'uz' ? 'Katta vazifani eng kichik qadamga boʻling va boshlang · Tanbehsiz yondashuv' : 'Break hard tasks into tiny first steps · Calm, no-shame approach'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Boshlash rejimi (Anti-Procrastination)' : 'Anti-Procrastination Mode'}
           </h1>
         </div>

@@ -13,7 +13,19 @@ import {
   todayISO,
 } from '../lib/utils';
 import {copy, habitCategoryLabels, weekdayShort} from '../lib/i18n';
-import {Card, ConfirmDialog, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  GlassPageHeader,
+  GlassStatTile,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -154,76 +166,46 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
   }, [selectedHabitId, filtered, state.habits]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Mukammallik emas — barqarorlik' : 'Consistency over perfection'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Odatlar tizimi' : 'Habit Tracker'}
-          </h1>
-        </div>
-        <button type="button" onClick={openNew} className={primaryBtnCls}>
-          <Plus className="w-4 h-4" />
-          {lang === 'uz' ? 'Odat qoʻshish' : 'Add habit'}
-        </button>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={lang === 'uz' ? 'Mukammallik emas — barqarorlik' : 'Consistency over perfection'}
+        title={lang === 'uz' ? 'Odatlar tizimi' : 'Habit Tracker'}
+        actions={
+          <button type="button" onClick={openNew} className={primaryBtnCls}>
+            <Plus className="w-4 h-4" />
+            {lang === 'uz' ? 'Odat qoʻshish' : 'Add habit'}
+          </button>
+        }
+      />
 
       {/* Summary Bar */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Jami odat' : 'Total habits'}</p>
-          <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1">{state.habits.length}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Bugun bajarildi' : 'Done today'}</p>
-          <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            {state.habits.filter((h) => h.completedDates.includes(today)).length}/{state.habits.length}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? '30 kunlik oʻrtacha' : '30-day avg'}</p>
-          <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1">{overallRate}%</p>
-        </Card>
+        <GlassStatTile label={lang === 'uz' ? 'Jami odat' : 'Total habits'} value={state.habits.length} />
+        <GlassStatTile
+          label={lang === 'uz' ? 'Bugun bajarildi' : 'Done today'}
+          value={`${state.habits.filter((h) => h.completedDates.includes(today)).length}/${state.habits.length}`}
+          accent
+        />
+        <GlassStatTile label={lang === 'uz' ? '30 kunlik oʻrtacha' : '30-day avg'} value={`${overallRate}%`} />
       </div>
 
       {/* View Toggle & Category Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode('week')}
-            className={`min-h-[36px] px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              viewMode === 'week'
-                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {lang === 'uz' ? 'Haftalik' : 'Weekly'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('month')}
-            className={`min-h-[36px] px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              viewMode === 'month'
-                ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {lang === 'uz' ? 'Oylik taqvim' : 'Monthly calendar'}
-          </button>
-        </div>
+        <GlassTabBar
+          tabs={[
+            {id: 'week', label: lang === 'uz' ? 'Haftalik' : 'Weekly'},
+            {id: 'month', label: lang === 'uz' ? 'Oylik taqvim' : 'Monthly calendar'},
+          ]}
+          activeId={viewMode}
+          onChange={(id) => setViewMode(id as 'week' | 'month')}
+          className="self-start"
+        />
 
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
           <button
             type="button"
             onClick={() => setCatFilter('all')}
-            className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-              catFilter === 'all'
-                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
-            }`}
+            className={`os-chip ${catFilter === 'all' ? 'os-chip-active' : ''}`}
           >
             {lang === 'uz' ? 'Barchasi' : 'All'}
           </button>
@@ -232,11 +214,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
               key={cat}
               type="button"
               onClick={() => setCatFilter(cat)}
-              className={`min-h-[34px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                catFilter === cat
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
-              }`}
+              className={`os-chip ${catFilter === cat ? 'os-chip-active' : ''}`}
             >
               {habitCategoryLabels[lang][cat]}
             </button>
@@ -247,6 +225,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
       {filtered.length === 0 ? (
         <Card>
           <EmptyState
+            illustration="habits"
             title={lang === 'uz' ? 'Hali odatlar qoʻshilmagan' : 'No habits yet'}
             description={
               lang === 'uz'
@@ -329,7 +308,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
                             : isToday
                             ? 'bg-slate-50 dark:bg-white/5 border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-200'
                             : scheduled
-                            ? 'bg-white dark:bg-[#0B0D10] border-slate-200 dark:border-white/[0.09] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'bg-white dark:bg-[#080B0A] border-slate-200 dark:border-white/[0.09] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
                             : 'bg-slate-50/50 dark:bg-transparent border-dashed border-slate-200 dark:border-white/[0.09] text-slate-400'
                         }`}
                       >

@@ -145,7 +145,7 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
       >
         <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
+            <Sparkles className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                 {lang === 'uz' ? 'AI Mutolaa yordamchisi' : 'AI Reading Assistant'}
@@ -174,7 +174,7 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
                 onClick={() => setPreset(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   preset === p.id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-emerald-600 text-white'
                     : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
                 }`}
               >

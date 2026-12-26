@@ -162,7 +162,7 @@ export const IlmReminders: React.FC<Props> = ({state, onUpdate, onNavigateApp}) 
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Bell className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+              <Bell className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               {lang === 'uz' ? 'Taʼlim eslatmalari' : 'Learning Notifications'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">

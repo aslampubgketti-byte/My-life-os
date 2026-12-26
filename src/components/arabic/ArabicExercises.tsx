@@ -202,7 +202,7 @@ export const ArabicExercises: React.FC<Props> = ({state, onUpdate}) => {
                     isArabicOpt ? 'font-arabic text-xl' : ''
                   } ${
                     active
-                      ? 'bg-[#159B73]/15 dark:bg-[#36C99A]/15 border-[var(--lg-accent)] text-[#159B73] dark:text-[#36C99A] dark:bg-emerald-500/20 dark:border-emerald-400 dark:text-emerald-200'
+                      ? 'bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)] text-[var(--lg-accent-text)]'
                       : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5'
                   }`}
                 >
@@ -217,7 +217,7 @@ export const ArabicExercises: React.FC<Props> = ({state, onUpdate}) => {
         {current.type === 'ordering' && (
           <div className="space-y-3">
             <div
-              className="min-h-[56px] p-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-dashed border-slate-300 dark:border-white/[0.09] flex flex-wrap gap-2 items-center"
+              className="min-h-[56px] p-3 rounded-xl glass-surface-subtle border-dashed flex flex-wrap gap-2 items-center"
               dir="rtl"
             >
               {orderTokens.length === 0 && (

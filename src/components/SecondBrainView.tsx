@@ -197,7 +197,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
               ? `${state.brainNotes.length} ta qayd · ${reviewDueCount} ta takrorlash kutilmoqda · Avtomatik oflayn saqlanadi`
               : `${state.brainNotes.length} notes · ${reviewDueCount} due for review · Auto-saved offline`}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Ikkinchi miya (Second Brain)' : 'Second Brain'}
           </h1>
         </div>
@@ -273,6 +273,7 @@ export const SecondBrainView: React.FC<Props> = ({state, onUpdate}) => {
           </div>
           {filteredNotes.length === 0 ? (
             <EmptyState
+              illustration="notes"
               title={lang === 'uz' ? 'Qaydlar topilmadi' : 'No notes yet'}
               description={lang === 'uz' ? 'Bilim, konspekt va gʻoyalaringizni bogʻlab saqlang.' : 'Capture and link your knowledge offline.'}
               action={

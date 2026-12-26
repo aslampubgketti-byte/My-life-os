@@ -22,7 +22,7 @@ export const NutritionView: React.FC<Props> = ({state, onUpdate}) => {
               ? 'Muvozanatli kundalik ovqatlanish va suv jurnali'
               : 'Balanced daily meals & hydration log'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Ovqatlanish va suv' : 'Nutrition & Hydration'}
           </h1>
         </div>
@@ -44,7 +44,7 @@ export const NutritionView: React.FC<Props> = ({state, onUpdate}) => {
             onClick={() => setSub('water')}
             className={`min-h-[38px] px-4 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               sub === 'water'
-                ? 'bg-sky-600 text-white'
+                ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >

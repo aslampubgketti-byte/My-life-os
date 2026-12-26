@@ -480,7 +480,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
 
         <div className="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400 transition-all duration-300"
+            className="h-full rounded-full bg-[var(--lg-accent)] transition-all duration-300"
             style={{width: `${progress.pct}%`}}
           />
         </div>
@@ -520,7 +520,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
           <button
             type="button"
             onClick={togglePauseRest}
-            className="min-h-[38px] px-3.5 rounded-xl bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             {isRestRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             {isRestRunning
@@ -640,7 +640,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
                         updateSetField(exIdx, sIdx, {reps: Math.max(0, Number(e.target.value) || 0)})
                       }
                       aria-label={`Set ${sIdx + 1} reps`}
-                      className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-sm font-medium tabular-nums text-slate-900 dark:text-white"
+                      className="min-h-[40px] px-2.5 rounded-xl glass-input text-sm font-medium tabular-nums text-slate-900 dark:text-white"
                     />
                     <input
                       type="number"
@@ -654,7 +654,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
                         })
                       }
                       aria-label={`Set ${sIdx + 1} weight`}
-                      className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-sm font-medium tabular-nums text-slate-900 dark:text-white"
+                      className="min-h-[40px] px-2.5 rounded-xl glass-input text-sm font-medium tabular-nums text-slate-900 dark:text-white"
                     />
                     <button
                       type="button"
@@ -667,7 +667,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
                       aria-label={lang === 'uz' ? 'Bajarildi' : 'Complete set'}
                       className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
                         s.completed && !s.skipped
-                          ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 text-white'
+                          ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                           : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300'
                       }`}
                     >

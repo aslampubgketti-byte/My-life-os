@@ -194,7 +194,7 @@ export const PersonalArchiveView: React.FC<Props> = ({state, onUpdate}) => {
               ? 'Hech qanday fayl tashqi serverga yuklanmaydi · Mahalliy IndexedDB saqlash'
               : 'Private local storage · No external uploads'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Shaxsiy arxiv' : 'Personal Archive'}
           </h1>
         </div>
@@ -280,7 +280,7 @@ export const PersonalArchiveView: React.FC<Props> = ({state, onUpdate}) => {
                     </div>
                   </div>
                   <div className="flex items-center shrink-0">
-                    <button type="button" onClick={() => void openPreview(f)} className="p-2 text-slate-500 hover:text-[#159B73] dark:text-[#36C99A] cursor-pointer" aria-label="Preview"><Eye className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => void openPreview(f)} className="p-2 text-slate-500 hover:text-[var(--lg-accent-text)] cursor-pointer" aria-label="Preview"><Eye className="w-4 h-4" /></button>
                     <button type="button" onClick={() => openEdit(f)} className="p-2 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label={t.edit}><Pencil className="w-4 h-4" /></button>
                     <button type="button" onClick={() => setDeleteId(f.id)} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer" aria-label={t.delete}><Trash2 className="w-4 h-4" /></button>
                   </div>

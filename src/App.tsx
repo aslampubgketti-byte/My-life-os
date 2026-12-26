@@ -1,41 +1,16 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
-  Archive,
-  BarChart3,
-  Bell,
-  BookMarked,
   BookOpen,
   Bot,
-  Brain,
   CalendarCheck,
-  CalendarRange,
   CheckSquare,
-  ChevronRight,
-  Clapperboard,
-  Clock,
+  Cloud,
   Download,
-  Dumbbell,
-  FolderKanban,
-  GitBranch,
-  GraduationCap,
   Grid2x2,
-  History,
   Home,
-  Languages,
-  Layers,
   Moon,
-  NotebookPen,
-  Play,
-  Scale,
   Search,
-  Settings,
-  Shield,
-  Smartphone,
   Sun,
-  Target,
-  Timer,
-  Utensils,
-  Wallet,
 } from 'lucide-react';
 import {AppDataState, NavSection} from './types';
 import {loadAppState, saveAppState} from './lib/db';
@@ -47,7 +22,10 @@ import {
 } from './lib/safeModeEngine';
 import {playSoftChime, triggerVibration} from './lib/crypto';
 import {copy, navLabels} from './lib/i18n';
+import {NAV_GROUPS, PRIMARY_TAB_SECTIONS, findNavGroupForSection} from './lib/navigation';
+import {clearExpiredImageCache, prefetchVisualAssets} from './lib/visualAssets';
 import {useOnlineStatus, usePWAInstall} from './hooks/usePWA';
+import {useCloudAccount} from './hooks/useCloudAccount';
 import {DashboardView} from './components/DashboardView';
 import {PlannerView} from './components/PlannerView';
 import {HabitsView} from './components/HabitsView';
@@ -57,6 +35,10 @@ import {LearningView} from './components/LearningView';
 import {SecondBrainView} from './components/SecondBrainView';
 import {ReadingTrackerView} from './components/ReadingTrackerView';
 import {MediaCenterView} from './components/MediaCenterView';
+import {GlobalMiniPlayer} from './components/media/GlobalMiniPlayer';
+import {ExpandedPlayerModal} from './components/media/ExpandedPlayerModal';
+import {playbackService} from './lib/playback/playbackService';
+import {SURAH_INDEX} from './data/surahIndex';
 import {SkillTreeView} from './components/SkillTreeView';
 import {ProjectManagerView} from './components/ProjectManagerView';
 import {DecisionJournalView} from './components/DecisionJournalView';
@@ -79,14 +61,18 @@ import {SafeModeView} from './components/SafeModeView';
 import {DigitalWellbeingView} from './components/DigitalWellbeingView';
 import {QazaTrackerView} from './components/QazaTrackerView';
 import {SettingsView} from './components/SettingsView';
+import {AccountView} from './components/AccountView';
 import {QuickCaptureFAB} from './components/QuickCapture';
 import {GlobalSearchModal} from './components/GlobalSearchModal';
 import {AppLockGate} from './components/AppLockGate';
 import {Card} from './components/ui';
 import {
+  GlassBackBar,
   GlassIconButton,
   GlassLoadingIndicator,
   GlassNavigationBar,
+  GlassPageHeader,
+  GlassTabBar,
   GlassToast,
 } from './components/glass';
 
@@ -98,12 +84,21 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const [toast, setToast] = useState('');
+  const [scrolled, setScrolled] = useState(false);
   const lastActivityRef = useRef<number>(Date.now());
 
   const isOnline = useOnlineStatus();
   const {isInstallable, isInstalled, install} = usePWAInstall();
 
-  // Initial load + Smart Daily Reset + Lock check
+  // Passive scroll listener for smooth scroll-aware glass header elevation
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, {passive: true});
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Initial load + Smart Daily Reset + Lock check + offline visual warm-up
   useEffect(() => {
     void loadAppState().then((loaded) => {
       const {next} = applySmartDailyReset(loaded);
@@ -112,6 +107,8 @@ export default function App() {
         setLocked(true);
       }
     });
+    void clearExpiredImageCache();
+    prefetchVisualAssets();
   }, []);
 
   // Re-run Smart Daily Reset if user returns on a new local date
@@ -148,7 +145,7 @@ export default function App() {
         (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', isDark);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#0B0D10' : '#F4F6F8');
+      if (meta) meta.setAttribute('content', isDark ? '#080B0A' : '#F4F7F5');
     };
     apply();
     if (state.settings.theme === 'system') {
@@ -325,6 +322,140 @@ export default function App() {
     setState((prev) => (prev ? fn(prev) : prev));
   }, []);
 
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(''), 5000);
+  }, []);
+
+  // Register centralized background audio callbacks at the App root so
+  // progress, history, memorization loops, and sleep timers keep working
+  // across every module navigation.
+  useEffect(() => {
+    return playbackService.registerHostCallbacks({
+      onMusicProgress: (itemId, positionSec, durationSec, recordHistory) => {
+        const safeSec = Math.max(0, Math.floor(positionSec));
+        const safeDur = Math.max(0, Math.floor(durationSec));
+        const nowIso = new Date().toISOString();
+        updateState((prev) => {
+          const item = prev.mediaCenter.items.find((x) => x.id === itemId);
+          if (!item) return prev;
+          return {
+            ...prev,
+            mediaCenter: {
+              ...prev.mediaCenter,
+              items: prev.mediaCenter.items.map((x) =>
+                x.id === itemId
+                  ? {
+                      ...x,
+                      lastPositionSec: safeSec,
+                      durationSec: safeDur || x.durationSec,
+                      lastPlayedAt: nowIso,
+                      playCount: recordHistory ? x.playCount + 1 : x.playCount,
+                    }
+                  : x,
+              ),
+              history: recordHistory
+                ? [
+                    {
+                      id: genId('mh'),
+                      kind: 'music' as const,
+                      itemId: item.id,
+                      title: item.title,
+                      subtitle: item.artist || item.album,
+                      positionSec: safeSec,
+                      playedAt: nowIso,
+                    },
+                    ...prev.mediaCenter.history.filter(
+                      (h) => !(h.kind === 'music' && h.itemId === item.id),
+                    ),
+                  ].slice(0, 60)
+                : prev.mediaCenter.history,
+              musicPrefs: {...prev.mediaCenter.musicPrefs, lastItemId: item.id},
+            },
+          };
+        });
+      },
+      onQuranPosition: (surahNumber, ayahNumber, recordHistory) => {
+        const meta = SURAH_INDEX.find((s) => s.number === surahNumber);
+        const nowIso = new Date().toISOString();
+        updateState((prev) => ({
+          ...prev,
+          mediaCenter: {
+            ...prev.mediaCenter,
+            quranPrefs: {
+              ...prev.mediaCenter.quranPrefs,
+              lastSurah: surahNumber,
+              lastAyah: ayahNumber,
+            },
+            history: recordHistory
+              ? [
+                  {
+                    id: genId('mh'),
+                    kind: 'quran' as const,
+                    itemId: `surah:${surahNumber}:ayah:${ayahNumber}`,
+                    title: meta
+                      ? `${meta.number}. ${meta.nameEn} (${ayahNumber}-oyat)`
+                      : `Surah ${surahNumber}:${ayahNumber}`,
+                    subtitle: meta?.nameAr,
+                    positionSec: ayahNumber,
+                    playedAt: nowIso,
+                  },
+                  ...prev.mediaCenter.history.filter(
+                    (h) => !(h.kind === 'quran' && h.itemId.startsWith(`surah:${surahNumber}:`)),
+                  ),
+                ].slice(0, 60)
+              : prev.mediaCenter.history,
+          },
+        }));
+      },
+      onMemorizationLoopProgress: (memId, completedRepeats) => {
+        updateState((prev) => ({
+          ...prev,
+          mediaCenter: {
+            ...prev.mediaCenter,
+            quranMemorization: prev.mediaCenter.quranMemorization.map((m) =>
+              m.id === memId
+                ? {
+                    ...m,
+                    completedRepeats: Math.max(m.completedRepeats + 1, completedRepeats),
+                    updatedAt: new Date().toISOString(),
+                  }
+                : m,
+            ),
+          },
+        }));
+      },
+      onSleepExpired: (type) => {
+        updateState((prev) => ({
+          ...prev,
+          mediaCenter: {
+            ...prev.mediaCenter,
+            musicPrefs:
+              type === 'music'
+                ? {...prev.mediaCenter.musicPrefs, sleepMin: 0}
+                : prev.mediaCenter.musicPrefs,
+            quranPrefs:
+              type === 'quran'
+                ? {...prev.mediaCenter.quranPrefs, sleepMin: 0}
+                : prev.mediaCenter.quranPrefs,
+          },
+        }));
+        notify(
+          type === 'quran'
+            ? 'Uyqu taymeri yakunlandi — Qurʼon tilovati toʻxtatildi.'
+            : 'Uyqu taymeri yakunlandi — musiqa toʻxtatildi.',
+        );
+      },
+    });
+  }, [notify, updateState]);
+
+  const cloudAccount = useCloudAccount({
+    state,
+    isOnline,
+    onApplySyncedState: setState,
+    onNotify: notify,
+  });
+
   const navigate = (next: NavSection) => {
     if (next === 'fitness') setBodySubTab('fitness');
     if (next === 'nutrition') setBodySubTab('nutrition');
@@ -374,41 +505,7 @@ export default function App() {
     }));
   };
 
-  const sidebarItems: {id: NavSection; label: string; icon: React.ComponentType<{className?: string}>}[] = [
-    {id: 'dashboard', label: labels.dashboard, icon: Home},
-    {id: 'tasks', label: labels.tasks, icon: CheckSquare},
-    {id: 'habits', label: labels.habits, icon: CalendarCheck},
-    {id: 'learning', label: labels.learning, icon: BookOpen},
-    {id: 'ilmAcademy', label: labels.ilmAcademy, icon: Layers},
-    {id: 'englishAcademy', label: labels.englishAcademy, icon: GraduationCap},
-    {id: 'arabicAcademy', label: labels.arabicAcademy, icon: Languages},
-    {id: 'brain', label: labels.brain, icon: Brain},
-    {id: 'reading', label: labels.reading, icon: BookMarked},
-    {id: 'media', label: labels.media, icon: Clapperboard},
-    {id: 'skills', label: labels.skills, icon: GitBranch},
-    {id: 'projects', label: labels.projects, icon: FolderKanban},
-    {id: 'decisions', label: labels.decisions, icon: Scale},
-    {id: 'timeAudit', label: labels.timeAudit, icon: Clock},
-    {id: 'antiProcrastination', label: labels.antiProcrastination, icon: Play},
-    {id: 'focus', label: labels.focus, icon: Timer},
-    {id: 'fitness', label: labels.fitness, icon: Dumbbell},
-    {id: 'nutrition', label: labels.nutrition, icon: Utensils},
-    {id: 'finance', label: labels.finance, icon: Wallet},
-    {id: 'goals', label: labels.goals, icon: Target},
-    {id: 'archive', label: labels.archive, icon: Archive},
-    {id: 'timeline', label: labels.timeline, icon: History},
-    {id: 'review', label: labels.review, icon: CalendarRange},
-    {id: 'reminders', label: labels.reminders, icon: Bell},
-    {id: 'journal', label: labels.journal, icon: NotebookPen},
-    {id: 'stats', label: labels.stats, icon: BarChart3},
-    {id: 'coach', label: labels.coach, icon: Bot},
-    {id: 'safeMode', label: labels.safeMode, icon: Shield},
-    {id: 'wellbeing', label: labels.wellbeing, icon: Smartphone},
-    {id: 'qaza', label: labels.qaza, icon: Moon},
-    {id: 'settings', label: labels.settings, icon: Settings},
-  ];
-
-  // Exact requested 5-tab mobile bottom nav: Home, Tasks, Habits, Learning, More
+  // Exact 5-tab mobile bottom nav: Home, Tasks, Habits, Learning, More
   const mobileTabs: {id: NavSection; label: string; icon: React.ComponentType<{className?: string}>}[] = [
     {id: 'dashboard', label: labels.dashboard, icon: Home},
     {id: 'tasks', label: labels.tasks, icon: CheckSquare},
@@ -417,36 +514,19 @@ export default function App() {
     {id: 'more', label: labels.more, icon: Grid2x2},
   ];
 
-  const moreActive = [
-    'more',
-    'brain',
-    'reading',
-    'media',
-    'skills',
-    'projects',
-    'decisions',
-    'timeAudit',
-    'antiProcrastination',
-    'archive',
-    'timeline',
-    'focus',
-    'fitness',
-    'nutrition',
-    'review',
-    'reminders',
-    'journal',
-    'finance',
-    'goals',
-    'stats',
-    'coach',
-    'ilmAcademy',
-    'englishAcademy',
-    'arabicAcademy',
-    'safeMode',
-    'wellbeing',
-    'qaza',
-    'settings',
-  ].includes(section);
+  const isPrimaryTab = PRIMARY_TAB_SECTIONS.includes(section);
+  const moreActive = !isPrimaryTab || section === 'more';
+  const activeGroup = findNavGroupForSection(section);
+  const isLearningSub = ['ilmAcademy', 'englishAcademy', 'arabicAcademy', 'reading', 'media'].includes(section);
+  const backTarget: NavSection = isLearningSub ? 'learning' : 'more';
+  const backLabel =
+    lang === 'uz'
+      ? isLearningSub
+        ? labels.learning
+        : labels.more
+      : isLearningSub
+      ? labels.learning
+      : labels.more;
 
   return (
     <div className="min-h-[100dvh] lg-canvas text-[var(--lg-text)] flex">
@@ -458,33 +538,40 @@ export default function App() {
           </span>
           <GlassIconButton
             size="sm"
-            label="Global search"
+            label={lang === 'uz' ? 'Global qidiruv' : 'Global search'}
             onClick={() => setSearchOpen(true)}
           >
             <Search className="w-4 h-4" />
           </GlassIconButton>
         </div>
-        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
-          {sidebarItems.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                aria-current={active ? 'page' : undefined}
-                className={`w-full min-h-[40px] px-3 rounded-[12px] flex items-center gap-3 text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] border border-[var(--lg-accent-border)]'
-                    : 'text-[var(--lg-text-secondary)] hover:bg-[var(--lg-surface-subtle)] hover:text-[var(--lg-text)] border border-transparent'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.id} className="space-y-1">
+              <p className="os-eyebrow px-3 pb-1 opacity-80">
+                {lang === 'uz' ? group.titleUz : group.titleEn}
+              </p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full min-h-[38px] px-3 rounded-[12px] flex items-center gap-2.5 text-[13px] font-medium transition-all duration-150 active:scale-[0.985] cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] border border-[var(--lg-accent-border)]'
+                        : 'text-[var(--lg-text-secondary)] hover:bg-[var(--lg-surface-subtle)] hover:text-[var(--lg-text)] border border-transparent'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 transition-transform duration-150 ${active ? 'scale-105' : ''}`} />
+                    <span className="truncate">{labels[item.id]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <div className="p-3 border-t border-[var(--lg-border)] space-y-2">
           {!isInstalled && isInstallable && (
@@ -512,7 +599,7 @@ export default function App() {
             </button>
             <GlassIconButton
               size="sm"
-              label="Toggle theme"
+              label={lang === 'uz' ? 'Mavzuni almashtirish' : 'Toggle theme'}
               onClick={toggleThemeQuick}
             >
               {isDarkActive ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -523,38 +610,66 @@ export default function App() {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Compact Floating Glass Mobile Header */}
+        {/* Compact Floating Glass Mobile Header with scroll-aware elevation */}
         <header className="lg:hidden sticky top-0 z-30 px-3 pt-2 pt-safe">
-          <div className="h-[52px] px-3.5 rounded-[18px] glass-chrome flex items-center justify-between gap-2">
+          <div
+            className={`h-[52px] px-3.5 rounded-[18px] glass-chrome flex items-center justify-between gap-2 ${
+              scrolled ? 'glass-toolbar-scrolled border-[var(--lg-border-strong)]' : ''
+            }`}
+          >
             <span className="text-[15px] font-bold tracking-tight text-[var(--lg-text)] whitespace-nowrap shrink-0">
               MY LIFE OS
             </span>
             <div className="flex items-center gap-1 shrink-0">
-              <GlassIconButton size="sm" label="Search" onClick={() => setSearchOpen(true)}>
+              <GlassIconButton
+                size="sm"
+                label={lang === 'uz' ? 'Qidiruv' : 'Search'}
+                onClick={() => setSearchOpen(true)}
+              >
                 <Search className="w-4 h-4" />
               </GlassIconButton>
               <button
                 type="button"
                 onClick={() => navigate('coach')}
                 aria-label={labels.coach}
-                className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
                   section === 'coach'
                     ? 'glass-btn-primary'
-                    : 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)]'
+                    : 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)] hover:brightness-110'
                 }`}
               >
                 <Bot className="w-4 h-4 shrink-0" />
                 <span>AI</span>
               </button>
-              <GlassIconButton size="sm" label="Toggle theme" onClick={toggleThemeQuick}>
+              <GlassIconButton
+                size="sm"
+                label={labels.account}
+                variant={section === 'account' ? 'primary' : 'ghost'}
+                onClick={() => navigate('account')}
+              >
+                <Cloud className="w-4 h-4" />
+              </GlassIconButton>
+              <GlassIconButton
+                size="sm"
+                label={lang === 'uz' ? 'Mavzuni almashtirish' : 'Toggle theme'}
+                onClick={toggleThemeQuick}
+              >
                 {isDarkActive ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </GlassIconButton>
             </div>
           </div>
         </header>
 
-        {/* Scrollable Content with safe clearance above floating bottom nav */}
-        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 lg:pb-12 animate-view-enter">
+        {/* Scrollable Content with safe clearance above floating bottom nav & persistent mini-player */}
+        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-40 lg:pb-24 animate-view-enter space-y-4">
+          {!isPrimaryTab && (
+            <GlassBackBar
+              backLabel={backLabel}
+              groupLabel={activeGroup ? (lang === 'uz' ? activeGroup.titleUz : activeGroup.titleEn) : undefined}
+              currentLabel={labels[section]}
+              onBack={() => navigate(backTarget)}
+            />
+          )}
           {section === 'dashboard' && <DashboardView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'tasks' && <PlannerView state={state} onUpdate={updateState} onStartFocus={startFocusForTask} />}
           {section === 'habits' && <HabitsView state={state} onUpdate={updateState} />}
@@ -563,25 +678,15 @@ export default function App() {
           {section === 'reminders' && <RemindersView state={state} onUpdate={updateState} />}
           {section === 'fitness' && (
             <div className="space-y-4">
-              <div className="lg:hidden inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
-                <button
-                  type="button"
-                  onClick={() => setBodySubTab('fitness')}
-                  className={`min-h-[36px] px-4 rounded-lg text-xs font-medium cursor-pointer ${
-                    bodySubTab === 'fitness' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {labels.fitness}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBodySubTab('nutrition')}
-                  className={`min-h-[36px] px-4 rounded-lg text-xs font-medium cursor-pointer ${
-                    bodySubTab === 'nutrition' ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {labels.nutrition}
-                </button>
+              <div className="lg:hidden">
+                <GlassTabBar
+                  activeId={bodySubTab}
+                  onChange={(id) => setBodySubTab(id as 'fitness' | 'nutrition')}
+                  tabs={[
+                    {id: 'fitness', label: labels.fitness},
+                    {id: 'nutrition', label: labels.nutrition},
+                  ]}
+                />
               </div>
               {bodySubTab === 'nutrition' ? (
                 <NutritionView state={state} onUpdate={updateState} />
@@ -611,95 +716,122 @@ export default function App() {
           {section === 'stats' && <StatsView state={state} />}
           {section === 'coach' && <CoachView state={state} onUpdate={updateState} />}
           {section === 'englishAcademy' && (
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {lang === 'uz' ? 'CEFR A1–C1 · 6 koʻnikma · Multilevel tayyorgarlik' : 'CEFR A1–C1 · 6 Skills · Multilevel Prep'}
-                </p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-                  {labels.englishAcademy}
-                </h1>
-              </div>
+            <div className="os-page">
+              <GlassPageHeader
+                eyebrow={lang === 'uz' ? 'CEFR A1–C1 · 6 koʻnikma · Multilevel tayyorgarlik' : 'CEFR A1–C1 · 6 Skills · Multilevel Prep'}
+                title={labels.englishAcademy}
+              />
               <EnglishAcademyView state={state} onUpdate={updateState} />
             </div>
           )}
           {section === 'arabicAcademy' && (
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {lang === 'uz'
-                    ? 'CEFR A1–C2 · Modern Standard Arabic (الفصحى) · Oʻzbekcha izohlar'
-                    : 'CEFR A1–C2 · Modern Standard Arabic (MSA) · Uzbek explanations'}
-                </p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-                  {labels.arabicAcademy}
-                </h1>
-              </div>
+            <div className="os-page">
+              <GlassPageHeader
+                eyebrow={
+                  lang === 'uz'
+                    ? 'CEFR A1–C2 · Modern Standard Arabic (الفصحى)'
+                    : 'CEFR A1–C2 · Modern Standard Arabic (MSA)'
+                }
+                title={labels.arabicAcademy}
+              />
               <ArabicAcademyView state={state} onUpdate={updateState} />
             </div>
           )}
           {section === 'safeMode' && <SafeModeView state={state} onUpdate={updateState} onNavigate={navigate} />}
           {section === 'wellbeing' && <DigitalWellbeingView state={state} onUpdate={updateState} />}
           {section === 'qaza' && <QazaTrackerView state={state} onUpdate={updateState} />}
+          {section === 'account' && (
+            <AccountView
+              state={state}
+              lang={lang}
+              isOnline={isOnline}
+              authReady={cloudAccount.authReady}
+              user={cloudAccount.user}
+              profile={cloudAccount.profile}
+              privateAccount={cloudAccount.privateAccount}
+              syncMeta={cloudAccount.syncMeta}
+              syncStatus={cloudAccount.syncStatus}
+              syncError={cloudAccount.syncError}
+              lastSyncIso={cloudAccount.lastSyncIso}
+              syncToggles={cloudAccount.syncToggles}
+              conflicts={cloudAccount.conflicts}
+              hasCloudData={cloudAccount.hasCloudData}
+              migrationProgress={cloudAccount.migrationProgress}
+              onProfileUpdated={cloudAccount.setProfile}
+              onLanguageChange={(nextLang) =>
+                updateState((prev) => ({...prev, settings: {...prev.settings, language: nextLang}}))
+              }
+              onThemeChange={(nextTheme) =>
+                updateState((prev) => ({...prev, settings: {...prev.settings, theme: nextTheme}}))
+              }
+              onToggleModule={cloudAccount.toggleModule}
+              onManualSync={cloudAccount.manualSync}
+              onStartMigration={cloudAccount.startMigration}
+              onResolveConflict={cloudAccount.resolveConflict}
+              onRefreshAuth={cloudAccount.refreshAuthState}
+              onNotify={notify}
+            />
+          )}
           {section === 'settings' && (
-            <SettingsView state={state} onUpdate={updateState} onReplaceAll={setState} />
+            <SettingsView
+              state={state}
+              onUpdate={updateState}
+              onReplaceAll={setState}
+              onNavigate={navigate}
+            />
           )}
 
           {section === 'more' && (
-            <div className="space-y-4">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{labels.more}</h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {lang === 'uz' ? 'Barcha boʻlimlar, modullar va sozlamalar' : 'All modules and settings'}
-                </p>
-              </div>
-              <Card className="divide-y divide-[var(--lg-border)] overflow-hidden">
-                {[
-                  {id: 'coach' as NavSection, label: labels.coach, icon: Bot},
-                  {id: 'ilmAcademy' as NavSection, label: labels.ilmAcademy, icon: Layers},
-                  {id: 'englishAcademy' as NavSection, label: labels.englishAcademy, icon: GraduationCap},
-                  {id: 'arabicAcademy' as NavSection, label: labels.arabicAcademy, icon: Languages},
-                  {id: 'brain' as NavSection, label: labels.brain, icon: Brain},
-                  {id: 'reading' as NavSection, label: labels.reading, icon: BookMarked},
-                  {id: 'media' as NavSection, label: labels.media, icon: Clapperboard},
-                  {id: 'skills' as NavSection, label: labels.skills, icon: GitBranch},
-                  {id: 'projects' as NavSection, label: labels.projects, icon: FolderKanban},
-                  {id: 'decisions' as NavSection, label: labels.decisions, icon: Scale},
-                  {id: 'timeAudit' as NavSection, label: labels.timeAudit, icon: Clock},
-                  {id: 'antiProcrastination' as NavSection, label: labels.antiProcrastination, icon: Play},
-                  {id: 'archive' as NavSection, label: labels.archive, icon: Archive},
-                  {id: 'timeline' as NavSection, label: labels.timeline, icon: History},
-                  {id: 'focus' as NavSection, label: labels.focus, icon: Timer},
-                  {id: 'review' as NavSection, label: labels.review, icon: CalendarRange},
-                  {id: 'reminders' as NavSection, label: labels.reminders, icon: Bell},
-                  {id: 'safeMode' as NavSection, label: labels.safeMode, icon: Shield},
-                  {id: 'wellbeing' as NavSection, label: labels.wellbeing, icon: Smartphone},
-                  {id: 'qaza' as NavSection, label: labels.qaza, icon: Moon},
-                  {id: 'fitness' as NavSection, label: labels.fitness, icon: Dumbbell},
-                  {id: 'nutrition' as NavSection, label: labels.nutrition, icon: Utensils},
-                  {id: 'journal' as NavSection, label: labels.journal, icon: NotebookPen},
-                  {id: 'finance' as NavSection, label: labels.finance, icon: Wallet},
-                  {id: 'goals' as NavSection, label: labels.goals, icon: Target},
-                  {id: 'stats' as NavSection, label: labels.stats, icon: BarChart3},
-                  {id: 'settings' as NavSection, label: labels.settings, icon: Settings},
-                ].map((item) => {
-                  const Icon = item.icon;
+            <div className="os-page">
+              <GlassPageHeader
+                eyebrow={lang === 'uz' ? 'Barcha modullar' : 'All modules'}
+                title={labels.more}
+                subtitle={
+                  lang === 'uz'
+                    ? 'Boʻlimlar mantiqiy guruhlarga ajratilgan'
+                    : 'Organized by life category'
+                }
+              />
+              <div className="space-y-5">
+                {NAV_GROUPS.map((group) => {
+                  const groupItems = group.items.filter(
+                    (item) => !PRIMARY_TAB_SECTIONS.includes(item.id),
+                  );
+                  if (groupItems.length === 0) return null;
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => navigate(item.id)}
-                      className="w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer"
-                    >
-                      <span className="flex items-center gap-3 text-sm font-medium text-[var(--lg-text)]">
-                        <Icon className="w-5 h-5 text-[var(--lg-accent)]" />
-                        {item.label}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-[var(--lg-text-muted)]" />
-                    </button>
+                    <section key={group.id} className="space-y-2.5">
+                      <h2 className="os-eyebrow px-1">
+                        {lang === 'uz' ? group.titleUz : group.titleEn}
+                      </h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {groupItems.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Card
+                              key={item.id}
+                              interactive
+                              className="p-0 overflow-hidden"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => navigate(item.id)}
+                                className="w-full min-h-[60px] px-3.5 py-3 flex items-center gap-3 text-left cursor-pointer"
+                              >
+                                <span className="w-9 h-9 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent)] flex items-center justify-center shrink-0">
+                                  <Icon className="w-[18px] h-[18px]" />
+                                </span>
+                                <span className="text-[13px] font-semibold text-[var(--lg-text)] leading-tight line-clamp-2">
+                                  {labels[item.id]}
+                                </span>
+                              </button>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </section>
                   );
                 })}
-              </Card>
+              </div>
             </div>
           )}
         </main>
@@ -734,12 +866,16 @@ export default function App() {
         </div>
       </div>
 
+      {/* Persistent Global Audio Mini-Player & Expanded Player (mounted outside MediaCenterView) */}
+      <GlobalMiniPlayer lang={lang} />
+      <ExpandedPlayerModal lang={lang} onOpenMediaCenter={navigate} />
+
       {/* Reminder Toast */}
       <GlassToast message={toast || null} tone="accent" />
 
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="fixed bottom-24 left-4 z-30 px-3.5 py-2 rounded-[14px] glass-elevated border border-amber-500/40 text-amber-500 dark:text-amber-300 text-xs font-medium">
+        <div className="fixed bottom-[158px] lg:bottom-5 left-4 z-30 px-3.5 py-2 rounded-[14px] glass-elevated border border-amber-500/40 text-amber-500 dark:text-amber-300 text-xs font-medium">
           {t.offlineBanner}
         </div>
       )}

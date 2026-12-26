@@ -80,7 +80,7 @@ export const IlmAnalytics: React.FC<Props> = ({state}) => {
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             {lang === 'uz' ? 'Taʼlim tahlili (real maʼlumotlar)' : 'Learning Analytics (Real Data)'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -171,7 +171,7 @@ export const IlmAnalytics: React.FC<Props> = ({state}) => {
                       <div
                         title={`${b.iso}: ${b.minutes} min`}
                         className={`w-full rounded-t ${
-                          b.minutes > 0 ? 'bg-sky-600 dark:bg-sky-400' : 'bg-slate-200/70 dark:bg-white/10'
+                          b.minutes > 0 ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-slate-200/70 dark:bg-white/10'
                         }`}
                         style={{height: `${h}%`}}
                       />

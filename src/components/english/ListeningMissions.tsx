@@ -235,7 +235,7 @@ export const ListeningMissions: React.FC<Props> = ({state, onUpdate, aiStatus}) 
         )}
 
         {submitted && showTranscript && (
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <div className="p-3.5 rounded-xl glass-surface-subtle text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <p className="font-semibold text-slate-900 dark:text-slate-100 mb-1">Transcript</p>
             {mission.transcript}
           </div>

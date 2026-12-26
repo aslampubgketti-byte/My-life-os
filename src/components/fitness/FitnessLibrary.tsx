@@ -5,6 +5,7 @@ import {FITNESS_EXERCISE_CATEGORIES} from '../../data/fitnessLibrary';
 import {genId} from '../../lib/utils';
 import {copy, exerciseCategoryLabels} from '../../lib/i18n';
 import {ConfirmDialog, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from '../ui';
+import {MuscleAnatomyDiagram} from '../visuals/MuscleAnatomyDiagram';
 
 interface Props {
   state: AppDataState;
@@ -207,6 +208,7 @@ export const FitnessLibrary: React.FC<Props> = ({state, onUpdate}) => {
       {filtered.length === 0 ? (
         <div className="glass-surface rounded-3xl">
           <EmptyState
+            illustration="fitness"
             title={lang === 'uz' ? 'Mashq topilmadi' : 'No matching exercises'}
             description={lang === 'uz' ? 'Filtrni tozalang yoki oʻzingizning mashqingizni qoʻshing.' : 'Try clearing your filter or add a custom exercise.'}
           />
@@ -272,12 +274,18 @@ export const FitnessLibrary: React.FC<Props> = ({state, onUpdate}) => {
               {detailEx.equipment || (lang === 'uz' ? 'Jihoz belgilanmagan' : 'Equipment not specified')} ·{' '}
               {detailEx.defaultSets}×{detailEx.defaultReps} · {detailEx.defaultRestSec}s
             </p>
+            <MuscleAnatomyDiagram
+              compact
+              lang={lang}
+              highlightedGroups={detailEx.muscleGroups?.length ? detailEx.muscleGroups : [detailEx.category]}
+              title={lang === 'uz' ? 'Asosiy mushak zonalari' : 'Target muscle zones'}
+            />
             {detailEx.muscleGroups && detailEx.muscleGroups.length > 0 && (
               <div>
-                <p className="font-semibold text-slate-900 dark:text-white mb-1">
+                <p className="font-semibold text-[var(--lg-text)] mb-1">
                   {lang === 'uz' ? 'Asosiy mushaklar' : 'Muscle groups'}
                 </p>
-                <p className="text-slate-700 dark:text-slate-300">{detailEx.muscleGroups.join(', ')}</p>
+                <p className="text-[var(--lg-text-secondary)]">{detailEx.muscleGroups.join(', ')}</p>
               </div>
             )}
             {detailEx.instructions && (

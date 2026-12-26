@@ -11,7 +11,7 @@ import {
   todayISO,
 } from '../lib/utils';
 import {taskCategoryLabels} from '../lib/i18n';
-import {Card, ProgressRing} from './ui';
+import {Card, GlassAnimatedNumber, GlassProgressBar, GlassTabBar, ProgressRing} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -119,34 +119,23 @@ export const StatsView: React.FC<Props> = ({state}) => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-medium text-[var(--lg-text-secondary)]">
             {lang === 'uz' ? 'Faqat shaxsiy oʻsish · Boshqalar bilan taqqoslashsiz' : 'Real saved data · No comparisons with others'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--lg-text)] mt-0.5">
             {lang === 'uz' ? 'Kengaytirilgan statistika' : 'Advanced Analytics'}
           </h1>
         </div>
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5 self-start overflow-x-auto">
-          {(
-            [
-              {id: 'daily', uz: 'Kun', en: 'Day'},
-              {id: 'weekly', uz: 'Hafta', en: 'Week'},
-              {id: 'monthly', uz: 'Oy', en: 'Month'},
-              {id: 'yearly', uz: 'Yil', en: 'Year'},
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setScope(opt.id)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
-                scope === opt.id ? 'glass-surface text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              {lang === 'uz' ? opt.uz : opt.en}
-            </button>
-          ))}
-        </div>
+        <GlassTabBar
+          activeId={scope}
+          onChange={(id) => setScope(id as 'daily' | 'weekly' | 'monthly' | 'yearly')}
+          tabs={[
+            {id: 'daily', label: lang === 'uz' ? 'Kun' : 'Day'},
+            {id: 'weekly', label: lang === 'uz' ? 'Hafta' : 'Week'},
+            {id: 'monthly', label: lang === 'uz' ? 'Oy' : 'Month'},
+            {id: 'yearly', label: lang === 'uz' ? 'Yil' : 'Year'},
+          ]}
+        />
       </div>
 
       {/* Progress Circles Row */}
@@ -154,26 +143,32 @@ export const StatsView: React.FC<Props> = ({state}) => {
         <Card className="p-4 flex items-center gap-3.5">
           <ProgressRing percent={summary.taskPct} size={58} stroke={6} />
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Vazifalar' : 'Tasks'}</p>
-            <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">{summary.tasksDone}/{summary.tasksTotal}</p>
+            <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Vazifalar' : 'Tasks'}</p>
+            <p className="text-sm font-bold tabular-nums text-[var(--lg-text)]">
+              <GlassAnimatedNumber value={summary.tasksDone} />/{summary.tasksTotal}
+            </p>
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3.5">
           <ProgressRing percent={habitAvg30} size={58} stroke={6} />
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Odat (30k)' : 'Habits (30d)'}</p>
-            <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">{streak} {lang === 'uz' ? 'kun' : 'd'}</p>
+            <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Odat (30k)' : 'Habits (30d)'}</p>
+            <p className="text-sm font-bold tabular-nums text-[var(--lg-text)]">
+              <GlassAnimatedNumber value={streak} /> {lang === 'uz' ? 'kun' : 'd'}
+            </p>
           </div>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Oʻqish / Fokus' : 'Study / Focus'}</p>
-          <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            {summary.learningMin}m · {summary.focusMin}m
+          <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Oʻqish / Fokus' : 'Study / Focus'}</p>
+          <p className="text-xl font-bold tabular-nums text-[var(--lg-text)] mt-1">
+            <GlassAnimatedNumber value={summary.learningMin} />m · <GlassAnimatedNumber value={summary.focusMin} />m
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Mashgʻulotlar' : 'Workouts'}</p>
-          <p className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100 mt-1">{summary.workouts}</p>
+          <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Mashgʻulotlar' : 'Workouts'}</p>
+          <p className="text-xl font-bold tabular-nums text-[var(--lg-text)] mt-1">
+            <GlassAnimatedNumber value={summary.workouts} />
+          </p>
         </Card>
       </div>
 
@@ -202,7 +197,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
                   cx={x}
                   cy={y}
                   r={pt.iso === today ? 4 : 2.5}
-                  className="fill-[#159B73] dark:fill-[#36C99A] dark:fill-emerald-400"
+                  className="fill-[var(--lg-accent)]"
                 />
               );
             })}
@@ -226,7 +221,7 @@ export const StatsView: React.FC<Props> = ({state}) => {
                   ? 'bg-emerald-200 dark:bg-emerald-900/60'
                   : d.pct < 75
                   ? 'bg-emerald-500/70 dark:bg-emerald-600/80'
-                  : 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-400';
+                  : 'bg-[var(--lg-accent)]';
               return (
                 <div
                   key={d.iso}
@@ -255,12 +250,10 @@ export const StatsView: React.FC<Props> = ({state}) => {
               {summary.catStats.map((c) => (
                 <div key={c.cat} className="space-y-1 text-xs">
                   <div className="flex justify-between tabular-nums">
-                    <span className="text-slate-700 dark:text-slate-300">{taskCategoryLabels[lang][c.cat]}</span>
-                    <span className="font-medium text-slate-900 dark:text-slate-100">{c.pct}% ({c.done}/{c.total})</span>
+                    <span className="text-[var(--lg-text-secondary)]">{taskCategoryLabels[lang][c.cat]}</span>
+                    <span className="font-medium text-[var(--lg-text)]">{c.pct}% ({c.done}/{c.total})</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
-                  </div>
+                  <GlassProgressBar value={c.pct} max={100} height={6} />
                 </div>
               ))}
             </div>

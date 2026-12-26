@@ -137,7 +137,7 @@ export const JournalView: React.FC<Props> = ({state, onUpdate}) => {
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {lang === 'uz' ? 'Shaxsiy va xavfsiz — faqat qurilmada saqlanadi' : 'Private daily review stored locally'}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Kundalik va tahlil' : 'Journal & Reflection'}
           </h1>
         </div>

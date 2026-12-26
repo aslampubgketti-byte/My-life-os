@@ -337,10 +337,10 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* Active Runner */}
       {activeExercise && (
-        <Card className="p-5 space-y-4 border-sky-500/40 dark:border-sky-500/30">
+        <Card className="p-5 space-y-4 border-emerald-500/40 dark:border-emerald-500/30">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                 {getTypeLabel(activeExercise.type, lang)} · {getCategoryLabel(activeExercise.category, lang)} ·{' '}
                 {getDifficultyLabel(activeExercise.difficulty, lang)}
               </p>
@@ -356,7 +356,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
           </div>
 
           {activeExercise.passage && (
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
+            <div className="p-3.5 rounded-xl glass-surface-subtle text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
               {activeExercise.passage}
             </div>
           )}
@@ -366,7 +366,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
               href={activeExercise.mediaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center text-xs font-medium text-sky-700 dark:text-sky-300 hover:underline"
+              className="inline-flex items-center text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
             >
               {lang === 'uz' ? 'Media havolasini ochish ↗' : 'Open media link ↗'}
             </a>
@@ -386,7 +386,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
                   onClick={() => setAnswerDraft(opt)}
                   className={`min-h-[44px] px-3 py-2 rounded-xl border text-left text-sm cursor-pointer transition-colors ${
                     answerDraft === opt
-                      ? 'bg-sky-600/15 border-sky-600 text-sky-900 dark:text-sky-200 font-semibold'
+                      ? 'bg-emerald-600/15 border-emerald-600 text-emerald-900 dark:text-emerald-200 font-semibold'
                       : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]'
                   }`}
                 >
@@ -405,7 +405,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
                   onClick={() => setAnswerDraft(val)}
                   className={`min-h-[44px] rounded-xl border text-sm font-semibold cursor-pointer ${
                     answerDraft === val
-                      ? 'bg-sky-600/15 border-sky-600 text-sky-900 dark:text-sky-200'
+                      ? 'bg-emerald-600/15 border-emerald-600 text-emerald-900 dark:text-emerald-200'
                       : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200'
                   }`}
                 >
@@ -419,7 +419,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
             <div className="space-y-2">
               {activeExercise.pairs.map((p) => (
                 <div key={p.left} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <div className="p-2.5 rounded-xl glass-surface-subtle text-sm font-medium text-slate-800 dark:text-slate-200">
                     {p.left}
                   </div>
                   <select
@@ -441,7 +441,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
 
           {activeExercise.type === 'ordering' && activeExercise.tokens && (
             <div className="space-y-2.5">
-              <div className="min-h-[48px] p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-dashed border-slate-300 dark:border-white/[0.09] flex flex-wrap gap-1.5">
+              <div className="min-h-[48px] p-2.5 rounded-xl glass-surface-subtle border-dashed flex flex-wrap gap-1.5">
                 {orderingDraft.length === 0 ? (
                   <span className="text-xs text-slate-400">
                     {lang === 'uz' ? 'Quyidagi boʻlaklarni tartib bilan bosing...' : 'Tap tokens below in order...'}
@@ -452,7 +452,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
                       key={`${tok}-${i}`}
                       type="button"
                       onClick={() => setOrderingDraft((prev) => prev.filter((_, idx) => idx !== i))}
-                      className="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium cursor-pointer"
                     >
                       {tok}
                     </button>
@@ -476,7 +476,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
 
           {activeExercise.type === 'flashcard' && (
             <div className="space-y-3">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] text-center space-y-2">
+              <div className="p-4 rounded-2xl glass-surface-subtle text-center space-y-2">
                 {flashRevealed ? (
                   <p className="text-base font-semibold text-emerald-700 dark:text-emerald-300">
                     {activeExercise.correctAnswer || activeExercise.explanation || '—'}
@@ -524,7 +524,7 @@ export const IlmExerciseEngine: React.FC<Props> = ({state, onUpdate}) => {
                     onClick={() => setAnswerDraft(opt)}
                     className={`min-h-[44px] px-3 py-2 rounded-xl border text-left text-sm cursor-pointer ${
                       answerDraft === opt
-                        ? 'bg-sky-600/15 border-sky-600 text-sky-900 dark:text-sky-200 font-semibold'
+                        ? 'bg-emerald-600/15 border-emerald-600 text-emerald-900 dark:text-emerald-200 font-semibold'
                         : 'border-slate-200 dark:border-white/[0.09] text-slate-800 dark:text-slate-200'
                     }`}
                   >

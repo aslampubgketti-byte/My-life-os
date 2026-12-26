@@ -22,6 +22,7 @@ import {
   PLACEMENT_QUESTIONS,
   SKILL_LABELS,
 } from '../../data/englishAcademyData';
+import {GlassVisualHero} from '../visuals';
 import {
   ACADEMY_LEVELS,
   ACADEMY_SKILLS,
@@ -149,26 +150,23 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <Card className="p-4 sm:p-5 bg-gradient-to-br from-[#159B73] to-[#0E6E52] dark:from-[#123A2E] dark:to-[#0B1615] text-white border-0">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium text-emerald-200 tracking-wide uppercase">
-              Multilevel English Academy · {isOnline ? (lang === 'uz' ? 'Onlayn AI tayyor' : 'Online AI ready') : lang === 'uz' ? 'Oflayn rejim' : 'Offline mode'}
-            </p>
-            <h2 className="text-xl font-bold tracking-tight">
-              CEFR {academy.currentLevel} → {academy.targetLevel}
-            </h2>
-            <p className="text-xs text-emerald-100/90 tabular-nums">
-              {lang === 'uz'
-                ? `Daraja ${rankInfo.rank} · ${academy.xp} XP · ${academy.streakDays} kun streak`
-                : `Rank ${rankInfo.rank} · ${academy.xp} XP · ${academy.streakDays}-day streak`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <GlassVisualHero
+        asset="education"
+        lang={lang}
+        compact
+        eyebrow={`Multilevel English Academy · ${isOnline ? (lang === 'uz' ? 'Onlayn AI tayyor' : 'Online AI ready') : lang === 'uz' ? 'Oflayn rejim' : 'Offline mode'}`}
+        title={`CEFR ${academy.currentLevel} → ${academy.targetLevel}`}
+        description={
+          lang === 'uz'
+            ? `Daraja ${rankInfo.rank} · ${academy.xp} XP · ${academy.streakDays} kun streak`
+            : `Rank ${rankInfo.rank} · ${academy.xp} XP · ${academy.streakDays}-day streak`
+        }
+        actions={
+          <>
             <button
               type="button"
               onClick={launchRandom}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Shuffle className="w-3.5 h-3.5" />
               {lang === 'uz' ? 'Tasodifiy mashq' : 'Random challenge'}
@@ -180,7 +178,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                 setPlacementAnswers({});
                 setPlacementOpen(true);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white text-[#159B73] dark:text-[#36C99A] hover:bg-emerald-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#F5F7F5] text-[#047857] hover:bg-emerald-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Target className="w-3.5 h-3.5" />
               {academy.placementCompleted
@@ -191,18 +189,20 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                 ? 'Darajani aniqlash'
                 : 'Placement test'}
             </button>
+          </>
+        }
+        footer={
+          <div className="pt-1 space-y-1">
+            <div className="flex justify-between text-[11px] text-[#DCE5DF]/85 tabular-nums">
+              <span>{lang === 'uz' ? `Keyingi daraja (${rankInfo.rank + 1})` : `Next rank (${rankInfo.rank + 1})`}</span>
+              <span>{rankInfo.currentXp} / {rankInfo.nextXp} XP</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+              <div className="h-full rounded-full bg-[#34D399] transition-all" style={{width: `${rankInfo.pct}%`}} />
+            </div>
           </div>
-        </div>
-        <div className="mt-4 space-y-1">
-          <div className="flex justify-between text-[11px] text-emerald-100 tabular-nums">
-            <span>{lang === 'uz' ? `Keyingi daraja (${rankInfo.rank + 1})` : `Next rank (${rankInfo.rank + 1})`}</span>
-            <span>{rankInfo.currentXp} / {rankInfo.nextXp} XP</span>
-          </div>
-          <div className="h-2 rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full rounded-full bg-emerald-300 transition-all" style={{width: `${rankInfo.pct}%`}} />
-          </div>
-        </div>
-      </Card>
+        }
+      />
 
       {/* Navigation bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -318,7 +318,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                     className={`w-full p-3 rounded-xl border flex items-center justify-between gap-2 text-left cursor-pointer ${
                       m.completed
                         ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
-                        : 'bg-slate-50 dark:bg-[#0B0D10] border-slate-200 dark:border-white/[0.09]'
+                        : 'glass-surface-subtle border-slate-200 dark:border-white/[0.09]'
                     }`}
                   >
                     <span className={`text-xs font-medium ${m.completed ? 'line-through text-slate-500' : 'text-slate-800 dark:text-slate-200'}`}>
@@ -348,7 +348,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
                       className={`p-2.5 rounded-xl border flex items-start gap-2 ${
                         unlocked
                           ? 'bg-emerald-50/60 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
-                          : 'bg-slate-50 dark:bg-[#0B0D10] border-slate-200/70 dark:border-white/[0.09] opacity-60'
+                          : 'glass-surface-subtle border-slate-200/70 dark:border-white/[0.09] opacity-60'
                       }`}
                     >
                       <Award className={`w-4 h-4 shrink-0 mt-0.5 ${unlocked ? 'text-[var(--lg-accent)]' : 'text-slate-400'}`} />

@@ -293,7 +293,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
               ? `${activeCategoryCount}/14 toifa faol · Dublikatsiz bildirishnomalar`
               : `${activeCategoryCount}/14 categories active · Duplicate-safe`}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+          <h1 className="os-page-title mt-0.5">
             {lang === 'uz' ? 'Bildirishnomalar markazi' : 'Notification Center'}
           </h1>
         </div>
@@ -366,7 +366,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                         {formatTimeDisplay(sug.time, state.settings.timeFormat)} · {sug.message}
                       </p>
                     </div>
-                    <button type="button" onClick={() => addSuggestion(sug)} className="min-h-[34px] px-3 rounded-lg bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-medium shrink-0 cursor-pointer">
+                    <button type="button" onClick={() => addSuggestion(sug)} className="min-h-[34px] px-3 rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-medium shrink-0 cursor-pointer">
                       {t.add}
                     </button>
                   </div>
@@ -412,7 +412,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                         }))
                       }
                       className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                        r.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                        r.enabled ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'
                       }`}
                     >
                       <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -505,7 +505,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                       }))
                     }
                     className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
-                      setting.enabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                      setting.enabled ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   >
                     <span className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${setting.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -601,7 +601,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                 }))
               }
               className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                nc.quietHoursEnabled ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                nc.quietHoursEnabled ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${nc.quietHoursEnabled ? 'translate-x-5' : 'translate-x-0'}`} />

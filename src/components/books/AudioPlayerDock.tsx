@@ -18,6 +18,7 @@ import {getLibraryFile} from '../../lib/libraryFiles';
 import {formatDurationClock, isSafeHttpUrl} from '../../lib/libraryUtils';
 import {registerMediaChannel, releaseAudioFocus, requestAudioFocus} from '../../lib/mediaCoordinator';
 import {BookCover} from './BookCover';
+import {GlassCollapsible, GlassPlayer} from '../glass';
 
 interface AudioPlayerDockProps {
   book: ReadingBook;
@@ -294,10 +295,10 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
 
   return (
     <div
-      className={`fixed left-0 right-0 z-40 transition-all duration-200 ${
+      className={`fixed left-0 right-0 z-40 transition-all duration-250 ease-[var(--lg-ease)] ${
         expanded
-          ? 'inset-0 bg-[#0B0D10]/94 glass-blur-subtle flex flex-col p-5 pt-safe pb-safe'
-          : 'bottom-20 lg:bottom-4 mx-3 lg:mx-auto lg:max-w-2xl rounded-[22px] glass-chrome px-3.5 py-2.5'
+          ? 'inset-0 glass-elevated rounded-none flex flex-col p-5 pt-safe pb-safe animate-sheet-up'
+          : 'bottom-20 lg:bottom-4 mx-3 lg:mx-auto lg:max-w-2xl animate-sheet-up'
       }`}
     >
       {/* Hidden/persistent audio engine */}
@@ -359,18 +360,18 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
       )}
 
       {!expanded ? (
-        /* Compact Mini Player */
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-3">
+        /* Compact Floating GlassPlayer Dock */
+        <GlassPlayer progress={pct} max={100} variant="dock">
+          <div className="flex items-center gap-3 px-3.5 py-2.5">
             <button
               type="button"
               onClick={onToggleExpand}
-              className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
             >
               <BookCover book={book} size="xs" className="w-9 h-12" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-white truncate">{book.title}</p>
-                <p className="text-[11px] text-slate-400 truncate tabular-nums">
+                <p className="text-xs font-semibold text-[var(--lg-text)] truncate">{book.title}</p>
+                <p className="text-[11px] text-[var(--lg-text-secondary)] truncate tabular-nums">
                   {activeChapter?.title || book.author || (lang === 'uz' ? 'Audiokitob' : 'Audiobook')} ·{' '}
                   {formatDurationClock(currentSec)} / {formatDurationClock(durationSec)}
                 </p>
@@ -381,16 +382,16 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 type="button"
                 onClick={togglePlay}
                 disabled={loading || !audioSrc}
-                aria-label={playing ? 'Pause' : 'Play'}
-                className="w-10 h-10 rounded-full bg-white text-slate-900 flex items-center justify-center disabled:opacity-40"
+                aria-label={playing ? (lang === 'uz' ? 'Toʻxtatish' : 'Pause') : lang === 'uz' ? 'Ijro etish' : 'Play'}
+                className="w-10 h-10 rounded-full glass-btn-primary flex items-center justify-center disabled:opacity-40 cursor-pointer"
               >
                 {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
               </button>
               <button
                 type="button"
                 onClick={onToggleExpand}
-                aria-label="Expand player"
-                className="p-2 text-slate-300 hover:text-white"
+                aria-label={lang === 'uz' ? 'Pleyerni kengaytirish' : 'Expand player'}
+                className="p-2 rounded-xl text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer"
               >
                 <ChevronUp className="w-4 h-4" />
               </button>
@@ -400,57 +401,56 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                   flushSession(currentSec, durationSec, true);
                   onClose();
                 }}
-                aria-label="Close player"
-                className="p-2 text-slate-400 hover:text-rose-400"
+                aria-label={lang === 'uz' ? 'Pleyerni yopish' : 'Close player'}
+                className="p-2 rounded-xl text-[var(--lg-text-secondary)] hover:text-[var(--lg-danger)] hover:bg-[var(--lg-danger-soft)] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
-          <div className="h-1 rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full bg-emerald-400 transition-all" style={{width: `${pct}%`}} />
-          </div>
-        </div>
+        </GlassPlayer>
       ) : (
-        /* Expanded Full Audiobook Player */
+        /* Expanded Full Glass Audiobook Player */
         <div className="max-w-lg w-full mx-auto flex-1 flex flex-col justify-between min-h-0">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={onToggleExpand}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/10"
+              aria-label={lang === 'uz' ? 'Yigʻish' : 'Collapse'}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer"
             >
               <ChevronDown className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-              <Headphones className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--lg-text-secondary)]">
+              <Headphones className="w-3.5 h-3.5 text-[var(--lg-accent)]" />
               <span>{lang === 'uz' ? 'Audiokitob pleyeri' : 'Audiobook Player'}</span>
             </div>
             <button
               type="button"
               onClick={() => onToggleFavorite(book.id)}
-              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/10 ${
-                book.favorite ? 'text-rose-400' : 'text-slate-300'
+              aria-label={lang === 'uz' ? 'Sevimli' : 'Favorite'}
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--lg-surface-subtle)] transition-transform active:scale-90 cursor-pointer ${
+                book.favorite ? 'text-rose-500' : 'text-[var(--lg-text-secondary)]'
               }`}
             >
-              <Heart className={`w-5 h-5 ${book.favorite ? 'fill-current' : ''}`} />
+              <Heart className={`w-5 h-5 ${book.favorite ? 'fill-current animate-pop-in' : ''}`} />
             </button>
           </div>
 
           <div className="flex flex-col items-center text-center space-y-5 my-auto py-4">
             <BookCover book={book} size="lg" className="w-44 h-60 shadow-2xl" />
             <div className="space-y-1 max-w-sm">
-              <h2 className="text-xl font-bold text-white leading-snug">{book.title}</h2>
-              <p className="text-sm text-slate-400">
+              <h2 className="text-xl font-bold text-[var(--lg-text)] leading-snug">{book.title}</h2>
+              <p className="text-sm text-[var(--lg-text-secondary)]">
                 {book.author || (lang === 'uz' ? 'Muallif koʻrsatilmagan' : 'Author not specified')}
               </p>
               {activeChapter && (
-                <p className="text-xs text-emerald-300 pt-1">{activeChapter.title}</p>
+                <p className="text-xs text-[var(--lg-accent)] font-medium pt-1">{activeChapter.title}</p>
               )}
             </div>
 
             {errorMsg && (
-              <div className="w-full rounded-2xl bg-rose-500/15 border border-rose-500/30 p-3 text-xs text-rose-200">
+              <div className="w-full rounded-2xl bg-[var(--lg-danger-soft)] border border-red-500/30 p-3 text-xs text-[var(--lg-danger)] animate-shake-soft">
                 {errorMsg}
               </div>
             )}
@@ -464,9 +464,9 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 value={currentSec}
                 onChange={(e) => handleSeek(Number(e.target.value))}
                 disabled={!audioSrc || durationSec <= 0}
-                className="w-full accent-emerald-400 cursor-pointer"
+                className="w-full glass-range accent-[var(--lg-accent)] cursor-pointer"
               />
-              <div className="flex items-center justify-between text-xs text-slate-400 tabular-nums">
+              <div className="flex items-center justify-between text-xs text-[var(--lg-text-secondary)] tabular-nums">
                 <span>{formatDurationClock(currentSec)}</span>
                 <span>{formatDurationClock(Math.max(0, durationSec - currentSec))}</span>
               </div>
@@ -478,7 +478,7 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 type="button"
                 onClick={() => skip(-15)}
                 disabled={!audioSrc}
-                className="flex flex-col items-center gap-0.5 text-slate-200 hover:text-white disabled:opacity-40 min-w-[48px]"
+                className="flex flex-col items-center gap-0.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-40 min-w-[48px] transition-transform active:scale-90 cursor-pointer"
               >
                 <RotateCcw className="w-6 h-6" />
                 <span className="text-[10px] tabular-nums">-15s</span>
@@ -487,7 +487,8 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 type="button"
                 onClick={togglePlay}
                 disabled={loading || !audioSrc}
-                className="w-16 h-16 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-xl active:scale-95 transition-transform disabled:opacity-40"
+                aria-label={playing ? (lang === 'uz' ? 'Toʻxtatish' : 'Pause') : lang === 'uz' ? 'Ijro etish' : 'Play'}
+                className="w-16 h-16 rounded-full glass-btn-primary flex items-center justify-center shadow-xl disabled:opacity-40 cursor-pointer"
               >
                 {playing ? (
                   <Pause className="w-7 h-7 fill-current" />
@@ -499,7 +500,7 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 type="button"
                 onClick={() => skip(30)}
                 disabled={!audioSrc}
-                className="flex flex-col items-center gap-0.5 text-slate-200 hover:text-white disabled:opacity-40 min-w-[48px]"
+                className="flex flex-col items-center gap-0.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-40 min-w-[48px] transition-transform active:scale-90 cursor-pointer"
               >
                 <RotateCw className="w-6 h-6" />
                 <span className="text-[10px] tabular-nums">+30s</span>
@@ -513,7 +514,7 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
               <button
                 type="button"
                 onClick={cycleSpeed}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold tabular-nums"
+                className="min-h-[44px] rounded-xl glass-btn-secondary font-semibold tabular-nums cursor-pointer"
               >
                 {rate}×
               </button>
@@ -523,8 +524,10 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                   const idx = SLEEP_OPTIONS.indexOf(sleepMin);
                   selectSleep(SLEEP_OPTIONS[(idx + 1) % SLEEP_OPTIONS.length]);
                 }}
-                className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 font-medium ${
-                  sleepMin > 0 ? 'bg-indigo-500/30 text-indigo-200 border border-indigo-400/40' : 'bg-white/10 text-slate-200'
+                className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 font-medium cursor-pointer transition-all ${
+                  sleepMin > 0
+                    ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)]'
+                    : 'glass-btn-secondary'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -533,7 +536,7 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
               <button
                 type="button"
                 onClick={handleBookmarkNow}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 flex items-center justify-center gap-1"
+                className="min-h-[44px] rounded-xl glass-btn-secondary flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Bookmark className="w-3.5 h-3.5" />
                 <span>{bookmarkFeedback || (lang === 'uz' ? 'Belgi' : 'Mark')}</span>
@@ -542,34 +545,40 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
                 type="button"
                 onClick={() => setShowChapters((v) => !v)}
                 disabled={chapters.length === 0}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 disabled:opacity-40 flex items-center justify-center gap-1"
+                className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer ${
+                  showChapters
+                    ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)]'
+                    : 'glass-btn-secondary'
+                }`}
               >
                 <ListMusic className="w-3.5 h-3.5" />
                 <span>{lang === 'uz' ? 'Boblar' : 'Ch.'}</span>
               </button>
             </div>
 
-            {showChapters && chapters.length > 0 && (
-              <div className="max-h-44 overflow-y-auto rounded-2xl bg-white/5 border border-white/10 divide-y divide-white/10">
+            <GlassCollapsible open={showChapters && chapters.length > 0}>
+              <div className="max-h-44 overflow-y-auto rounded-2xl glass-surface-subtle divide-y divide-[var(--lg-border)]">
                 {chapters.map((ch, i) => (
                   <button
                     key={ch.id}
                     type="button"
                     onClick={() => jumpToChapter(i)}
-                    className={`w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between ${
-                      i === chapterIdx ? 'bg-emerald-500/15 text-emerald-200 font-semibold' : 'text-slate-200 hover:bg-white/5'
+                    className={`w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      i === chapterIdx
+                        ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] font-semibold'
+                        : 'text-[var(--lg-text)] hover:bg-[var(--lg-surface-hover)]'
                     }`}
                   >
                     <span className="truncate">{ch.title}</span>
-                    <span className="text-[11px] text-slate-400 tabular-nums shrink-0 ml-2">
+                    <span className="text-[11px] text-[var(--lg-text-secondary)] tabular-nums shrink-0 ml-2">
                       {formatDurationClock(ch.startSec)}
                     </span>
                   </button>
                 ))}
               </div>
-            )}
+            </GlassCollapsible>
 
-            <p className="text-[10px] text-center text-slate-500">
+            <p className="text-[10px] text-center text-[var(--lg-text-muted)]">
               {lang === 'uz'
                 ? 'Qulf ekranida boshqaruv (MediaSession) faol · Pozitsiya avtomatik saqlanadi'
                 : 'Lock-screen controls active (MediaSession) · Position auto-saved'}

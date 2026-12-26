@@ -904,7 +904,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
       <div className="ai-hero-ambient rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 flex items-center justify-center text-white shadow-md shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-500 to-emerald-500 flex items-center justify-center text-white shadow-md shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -933,7 +933,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
             <button
               type="button"
               onClick={() => handleNewChat()}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               {lang === 'uz' ? 'Yangi suhbat' : 'New Chat'}
@@ -1016,7 +1016,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     onClick={() => handleModeChange(m.k)}
                     className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
                       activeMode === m.k
-                        ? 'bg-indigo-600 text-white shadow-sm'
+                        ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/5'
                     }`}
                   >
@@ -1076,7 +1076,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                 <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {activeConversation?.title || defaultChatTitle(lang)}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 font-medium shrink-0">
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 font-medium shrink-0">
                   {activeMode === 'coach'
                     ? lang === 'uz'
                       ? 'Murabbiy'
@@ -1100,7 +1100,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     }}
                     className={`px-2 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors ${
                       selectMode
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                         : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/10'
                     }`}
                   >
@@ -1115,8 +1115,8 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
 
             {/* Multi-select action bar */}
             {selectMode && (
-              <div className="px-4 py-2 bg-indigo-500/10 border-b border-indigo-400/25 flex items-center justify-between text-xs">
-                <span className="text-indigo-700 dark:text-indigo-300 font-medium">
+              <div className="px-4 py-2 bg-emerald-500/10 border-b border-emerald-400/25 flex items-center justify-between text-xs">
+                <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                   {selectedMsgIds.length} {lang === 'uz' ? 'xabar tanlandi' : 'selected'}
                 </span>
                 <div className="flex items-center gap-2">
@@ -1124,7 +1124,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     type="button"
                     disabled={selectedMsgIds.length === 0}
                     onClick={() => void copySelected()}
-                    className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium disabled:opacity-40 flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] font-medium disabled:opacity-40 flex items-center gap-1"
                   >
                     <Copy className="w-3 h-3" />
                     {lang === 'uz' ? 'Nusxalash' : 'Copy'}
@@ -1147,7 +1147,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
             <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
               {activeMessages.length === 0 && !generating ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-8 px-2 space-y-5">
-                  <div className="w-14 h-14 rounded-3xl bg-gradient-to-br from-indigo-500/20 to-sky-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                  <div className="w-14 h-14 rounded-3xl bg-gradient-to-br from-[#10B981]/20 to-[#064E3B]/30 border border-emerald-400/30 flex items-center justify-center text-[var(--lg-accent-text)]">
                     <Sparkles className="w-7 h-7" />
                   </div>
                   <div className="space-y-1.5 max-w-md">
@@ -1166,7 +1166,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                         key={p}
                         type="button"
                         onClick={() => void executePrompt(p)}
-                        className="text-left p-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-indigo-400/50 hover:bg-indigo-500/[0.06] text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                        className="text-left p-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-emerald-400/50 hover:bg-emerald-500/[0.06] text-xs text-slate-700 dark:text-slate-200 transition-colors"
                       >
                         {p}
                       </button>
@@ -1189,7 +1189,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                           onClick={() => toggleSelectMsg(msg.id)}
                           className={`mt-2 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                             isSelected
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
+                              ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                               : 'border-slate-300 dark:border-white/25'
                           }`}
                         >
@@ -1200,7 +1200,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       <div
                         className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm ${
                           isUser
-                            ? 'bg-indigo-600 text-white rounded-br-md shadow-sm'
+                            ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] rounded-br-md shadow-sm'
                             : msg.source === 'error'
                             ? 'bg-rose-500/10 border border-rose-500/35 text-rose-900 dark:text-rose-200 rounded-bl-md'
                             : 'bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/[0.08] text-slate-900 dark:text-slate-100 rounded-bl-md'
@@ -1274,7 +1274,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                                     className="p-1 rounded-md hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors"
                                   >
                                     {voice.speakingId === msg.id ? (
-                                      <VolumeX className="w-3.5 h-3.5 text-indigo-400" />
+                                      <VolumeX className="w-3.5 h-3.5 text-[var(--lg-accent-text)]" />
                                     ) : (
                                       <Volume2 className="w-3.5 h-3.5" />
                                     )}
@@ -1304,15 +1304,15 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
               {/* Live Streaming Bubble */}
               {generating && (
                 <div className="flex justify-start">
-                  <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-bl-md px-4 py-3 bg-slate-100/90 dark:bg-white/[0.05] border border-indigo-400/35 text-sm">
+                  <div className="max-w-[90%] sm:max-w-[82%] rounded-2xl rounded-bl-md px-4 py-3 bg-slate-100/90 dark:bg-white/[0.05] border border-emerald-400/35 text-sm">
                     {streamingText ? (
                       <MarkdownMessage text={streamingText} streaming />
                     ) : (
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-300">
                         <span className="inline-flex gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse [animation-delay:150ms]" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse [animation-delay:300ms]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse [animation-delay:150ms]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse [animation-delay:300ms]" />
                         </span>
                         {lang === 'uz' ? 'Gemini javob tayyorlamoqda…' : 'Gemini is thinking…'}
                       </div>
@@ -1349,7 +1349,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                   {attachments.map((att) => (
                     <span
                       key={att.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 text-[11px]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 text-[11px]"
                     >
                       <Paperclip className="w-3 h-3" />
                       <span className="truncate max-w-[160px]">{att.name}</span>
@@ -1416,7 +1416,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       ? 'Xabar yozing… (Enter — yuborish)'
                       : 'Message MY LIFE AI… (Enter to send)'
                   }
-                  className="flex-1 min-w-0 max-h-32 py-2.5 px-3.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                  className="flex-1 min-w-0 max-h-32 py-2.5 px-3.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                 />
 
                 {generating ? (
@@ -1434,7 +1434,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     disabled={!question.trim() && attachments.length === 0}
                     onClick={() => void executePrompt(question)}
                     title={lang === 'uz' ? 'Yuborish' : 'Send'}
-                    className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white shrink-0 shadow-sm transition-colors"
+                    className="p-2.5 rounded-xl glass-btn-primary disabled:opacity-40 shrink-0 shadow-sm transition-colors"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -1482,7 +1482,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       geminiAI: {...prev.geminiAI, enabled: e.target.checked},
                     }))
                   }
-                  className="rounded border-slate-300 text-indigo-600"
+                  className="rounded border-slate-300 text-emerald-600"
                 />
                 {ai.enabled ? (lang === 'uz' ? 'Faol' : 'On') : lang === 'uz' ? 'Pauza' : 'Paused'}
               </label>
@@ -1507,7 +1507,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       geminiAI: {...prev.geminiAI, streamEnabled: e.target.checked},
                     }))
                   }
-                  className="rounded border-slate-300 text-indigo-600"
+                  className="rounded border-slate-300 text-emerald-600"
                 />
               </label>
 
@@ -1529,7 +1529,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       geminiAI: {...prev.geminiAI, fastMode: e.target.checked},
                     }))
                   }
-                  className="rounded border-slate-300 text-indigo-600"
+                  className="rounded border-slate-300 text-emerald-600"
                 />
               </label>
             </div>
@@ -1617,7 +1617,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     geminiAI: {...prev.geminiAI, autoSpeak: e.target.checked},
                   }))
                 }
-                className="rounded border-slate-300 text-indigo-600"
+                className="rounded border-slate-300 text-emerald-600"
               />
             </label>
           </Card>
@@ -1626,7 +1626,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
           <Card className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Gauge className="w-4 h-4 text-indigo-400" />
+                <Gauge className="w-4 h-4 text-[var(--lg-accent-text)]" />
                 {lang === 'uz' ? 'Bugungi foydalanish' : "Today's Usage"}
               </h3>
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -1636,7 +1636,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
             <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
-                  quotaPct >= 90 ? 'bg-rose-500' : quotaPct >= 70 ? 'bg-amber-500' : 'bg-indigo-500'
+                  quotaPct >= 90 ? 'bg-rose-500' : quotaPct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'
                 }`}
                 style={{width: `${quotaPct}%`}}
               />
@@ -1661,7 +1661,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-emerald-400" />
+                  <Shield className="w-4 h-4 text-[var(--lg-accent-text)]" />
                   {lang === 'uz' ? 'Modul maʼlumotlariga ruxsatlar' : 'Module Data Permissions'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1680,7 +1680,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       geminiAI: {...prev.geminiAI, contextSharing: e.target.checked},
                     }))
                   }
-                  className="rounded border-slate-300 text-indigo-600"
+                  className="rounded border-slate-300 text-emerald-600"
                 />
                 {lang === 'uz' ? 'Kontekst' : 'Context'}
               </label>
@@ -1719,7 +1719,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                           },
                         }))
                       }
-                      className="rounded border-slate-300 text-indigo-600 shrink-0"
+                      className="rounded border-slate-300 text-emerald-600 shrink-0"
                     />
                   </label>
                 );
@@ -1816,9 +1816,9 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     key={n.id}
                     type="button"
                     onClick={() => attachNoteRef(n.id)}
-                    className="w-full text-left px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-indigo-500/10 text-xs flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-emerald-500/10 text-xs flex items-center gap-2"
                   >
-                    <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <FileText className="w-3.5 h-3.5 text-[var(--lg-accent-text)] shrink-0" />
                     <span className="truncate">{n.title}</span>
                   </button>
                 ))}
@@ -1835,9 +1835,9 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                     key={b.id}
                     type="button"
                     onClick={() => attachBookRef(b.id)}
-                    className="w-full text-left px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-indigo-500/10 text-xs flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-emerald-500/10 text-xs flex items-center gap-2"
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <BookOpen className="w-3.5 h-3.5 text-[var(--lg-accent-text)] shrink-0" />
                     <span className="truncate">
                       {b.title} ({b.pagesRead}/{b.totalPages})
                     </span>

@@ -3,7 +3,17 @@ import {AlertTriangle, Pause, Pencil, Play, Plus, Square, Trash2} from 'lucide-r
 import {AppDataState, TimeRecord} from '../types';
 import {dateOffsetISO, genId, getWeekDates, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
-import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  EmptyState,
+  GlassPageHeader,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -220,23 +230,21 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
   const ss = String(elapsedSec % 60).padStart(2, '0');
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz'
-              ? 'Qayd etilmagan vaqt hech qaysi faoliyatga yozilmaydi'
-              : 'Untracked time is never assumed to belong to any activity'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Vaqt auditi (Time Audit)' : 'Time Audit'}
-          </h1>
-        </div>
-        <button type="button" onClick={openNew} className={primaryBtnCls}>
-          <Plus className="w-4 h-4" />
-          {lang === 'uz' ? 'Qoʻlda yozish' : 'Add entry'}
-        </button>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={
+          lang === 'uz'
+            ? 'Qayd etilmagan vaqt hech qaysi faoliyatga yozilmaydi'
+            : 'Untracked time is never assumed to belong to any activity'
+        }
+        title={lang === 'uz' ? 'Vaqt auditi' : 'Time Audit'}
+        actions={
+          <button type="button" onClick={openNew} className={primaryBtnCls}>
+            <Plus className="w-4 h-4" />
+            {lang === 'uz' ? 'Qoʻlda yozish' : 'Add entry'}
+          </button>
+        }
+      />
 
       {/* Live Timer Card */}
       <Card className="p-5 space-y-3">
@@ -277,13 +285,15 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* Scope & Summary */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
-          {([['daily', lang === 'uz' ? 'Kunlik' : 'Daily'], ['weekly', lang === 'uz' ? 'Haftalik' : 'Weekly'], ['monthly', lang === 'uz' ? 'Oylik' : 'Monthly']] as const).map(([id, lbl]) => (
-            <button key={id} type="button" onClick={() => setScope(id)} className={`min-h-[36px] px-3.5 rounded-lg text-xs font-medium cursor-pointer ${scope === id ? 'glass-surface shadow-sm text-slate-900 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400'}`}>
-              {lbl}
-            </button>
-          ))}
-        </div>
+        <GlassTabBar
+          tabs={[
+            {id: 'daily', label: lang === 'uz' ? 'Kunlik' : 'Daily'},
+            {id: 'weekly', label: lang === 'uz' ? 'Haftalik' : 'Weekly'},
+            {id: 'monthly', label: lang === 'uz' ? 'Oylik' : 'Monthly'},
+          ]}
+          activeId={scope}
+          onChange={(id) => setScope(id as 'daily' | 'weekly' | 'monthly')}
+        />
         <input type="date" className={`${inputCls} w-auto`} value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
       </div>
 
@@ -310,7 +320,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
                     <span className="font-semibold">{(c.mins / 60).toFixed(1)} {t.hoursShort} ({c.pct}%)</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500" style={{width: `${c.pct}%`}} />
+                    <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${c.pct}%`}} />
                   </div>
                 </div>
               ))

@@ -300,7 +300,7 @@ export const VocabularyLab: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
               <p className="text-xs text-slate-500 tabular-nums">
                 {activeCard.level} · {activeCard.listName} · Box {activeMeta?.box ?? 0}
               </p>
-              <div className="py-8 px-4 rounded-2xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/[0.09] space-y-3">
+              <div className="py-8 px-4 rounded-2xl glass-surface-subtle space-y-3">
                 <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{activeCard.word}</p>
                 {reveal && (
                   <div className="space-y-2 text-left text-xs border-t border-slate-200 dark:border-white/[0.09] pt-3">
@@ -327,7 +327,7 @@ export const VocabularyLab: React.FC<Props> = ({state, onUpdate, aiStatus}) => {
                       {q: 0 as const, uz: 'Yana', en: 'Again', cls: 'bg-red-50 text-red-800 border-red-200 dark:bg-red-500/10 dark:text-red-300'},
                       {q: 1 as const, uz: 'Qiyin', en: 'Hard', cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300'},
                       {q: 2 as const, uz: 'Yaxshi', en: 'Good', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300'},
-                      {q: 3 as const, uz: 'Oson', en: 'Easy', cls: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300'},
+                      {q: 3 as const, uz: 'Oson', en: 'Easy', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300'},
                     ]
                   ).map((btn) => (
                     <button

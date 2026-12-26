@@ -4,6 +4,7 @@ import {AppDataState, GoalHorizon, LifeGoal} from '../types';
 import {genId} from '../lib/utils';
 import {copy} from '../lib/i18n';
 import {Card, ConfirmDialog, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {GlassVisualHero, GoalCategoryVisual} from './visuals';
 
 interface Props {
   state: AppDataState;
@@ -102,24 +103,29 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Katta maqsadlarni kichik bosqichlarga boʻling' : 'Break long-term goals into milestones'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Maqsadlar va bosqichlar' : 'Goals & Milestones'}
-          </h1>
-        </div>
-        <button type="button" onClick={openNew} className={primaryBtnCls}>
-          <Plus className="w-4 h-4" />
-          {lang === 'uz' ? 'Maqsad qoʻshish' : 'Add goal'}
-        </button>
-      </div>
+      <GlassVisualHero
+        asset="goals"
+        lang={lang}
+        compact
+        eyebrow={lang === 'uz' ? 'Strategik rejalashtirish' : 'Strategic Planning'}
+        title={lang === 'uz' ? 'Maqsadlar va bosqichlar' : 'Goals & Milestones'}
+        description={
+          lang === 'uz'
+            ? 'Katta maqsadlarni aniq bosqichlarga boʻling va real oʻsishingizni kuzating.'
+            : 'Break long-term goals into concrete milestones and track real progress.'
+        }
+        actions={
+          <button type="button" onClick={openNew} className={primaryBtnCls}>
+            <Plus className="w-4 h-4" />
+            {lang === 'uz' ? 'Maqsad qoʻshish' : 'Add goal'}
+          </button>
+        }
+      />
 
       {state.goals.length === 0 ? (
         <Card>
           <EmptyState
+            illustration="goals"
             title={lang === 'uz' ? 'Hali uzoq muddatli maqsadlar yoʻq' : 'No long-term goals yet'}
             description={lang === 'uz' ? 'Bir necha oylik yoki yillik maqsad yarating va bosqichlarini belgilang.' : 'Create multi-month or yearly goals and track progress.'}
           />
@@ -131,10 +137,12 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
             const total = g.milestones.length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
             return (
-              <Card key={g.id} className="p-5 space-y-3.5">
+              <Card key={g.id} className="overflow-hidden p-0">
+                <GoalCategoryVisual area={g.area} percent={pct} deadline={g.deadline} lang={lang} />
+                <div className="p-5 space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{g.title}</h2>
+                    <h2 className="text-base font-semibold text-[var(--lg-text)]">{g.title}</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                       {areaLabel(g.area)}
                       {g.deadline ? ` · ${g.deadline}` : ''} · {done}/{total} ({pct}%)
@@ -147,7 +155,7 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                 </div>
 
                 <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-500 transition-all" style={{width: `${pct}%`}} />
+                  <div className="h-full rounded-full bg-[var(--lg-accent)] transition-all" style={{width: `${pct}%`}} />
                 </div>
 
                 {g.notes && <p className="text-xs text-slate-600 dark:text-slate-400">{g.notes}</p>}
@@ -212,6 +220,7 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                   />
                   <button type="submit" className={secondaryBtnCls}><Plus className="w-4 h-4" /></button>
                 </form>
+                </div>
               </Card>
             );
           })}

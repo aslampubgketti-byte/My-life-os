@@ -18,8 +18,8 @@ export default defineConfig(() => {
           name: 'MY LIFE OS',
           short_name: 'MY LIFE OS',
           description: 'Shaxsiy rivojlanish tizimi — vazifalar, odatlar, sport, ovqatlanish, ilm, moliya va maqsadlar.',
-          theme_color: '#14532D',
-          background_color: '#0E1116',
+          theme_color: '#080B0A',
+          background_color: '#080B0A',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -47,7 +47,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {

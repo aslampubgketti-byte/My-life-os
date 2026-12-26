@@ -231,7 +231,7 @@ export const FitnessCoach: React.FC<Props> = ({state, onUpdate}) => {
                 <div
                   className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                     msg.role === 'user'
-                      ? 'bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white'
+                      ? 'bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                       : msg.source === 'error'
                       ? 'bg-red-500/10 border border-red-500/30 text-red-900 dark:text-red-200'
                       : 'bg-slate-100/90 dark:bg-white/[0.06] text-slate-900 dark:text-slate-100'

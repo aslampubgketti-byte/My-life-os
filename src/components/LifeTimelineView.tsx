@@ -3,7 +3,17 @@ import {Plus, RefreshCw, Trash2, Upload} from 'lucide-react';
 import {AppDataState, TimelineCategory, TimelineEntry} from '../types';
 import {genId, todayISO} from '../lib/utils';
 import {copy} from '../lib/i18n';
-import {Card, EmptyState, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
+import {
+  Card,
+  EmptyState,
+  GlassPageHeader,
+  GlassTabBar,
+  Sheet,
+  inputCls,
+  labelCls,
+  primaryBtnCls,
+  secondaryBtnCls,
+} from './ui';
 
 interface Props {
   state: AppDataState;
@@ -202,27 +212,23 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
   }, [filtered, viewMode]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {lang === 'uz' ? 'Faqat haqiqiy saqlangan voqealar va yutuqlar xronologiyasi' : 'Chronological history of real milestones & events'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-            {lang === 'uz' ? 'Hayot xronologiyasi' : 'Life Timeline'}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button type="button" onClick={syncCompletedMilestones} className={secondaryBtnCls}>
-            <RefreshCw className="w-4 h-4" />
-            {lang === 'uz' ? 'Yutuqlarni tortish' : 'Sync completed'}
-          </button>
-          <button type="button" onClick={() => setSheetOpen(true)} className={primaryBtnCls}>
-            <Plus className="w-4 h-4" />
-            {lang === 'uz' ? 'Voqea qoʻshish' : 'Add entry'}
-          </button>
-        </div>
-      </div>
+    <div className="os-page">
+      <GlassPageHeader
+        eyebrow={lang === 'uz' ? 'Faqat haqiqiy saqlangan voqealar va yutuqlar xronologiyasi' : 'Chronological history of real milestones & events'}
+        title={lang === 'uz' ? 'Hayot xronologiyasi' : 'Life Timeline'}
+        actions={
+          <>
+            <button type="button" onClick={syncCompletedMilestones} className={secondaryBtnCls}>
+              <RefreshCw className="w-4 h-4" />
+              {lang === 'uz' ? 'Yutuqlarni tortish' : 'Sync completed'}
+            </button>
+            <button type="button" onClick={() => setSheetOpen(true)} className={primaryBtnCls}>
+              <Plus className="w-4 h-4" />
+              {lang === 'uz' ? 'Voqea qoʻshish' : 'Add entry'}
+            </button>
+          </>
+        }
+      />
 
       {syncMsg && (
         <div className="p-3 rounded-xl bg-[var(--lg-accent-soft)] text-xs text-[var(--lg-accent)]">
@@ -259,13 +265,16 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/5">
-          {([['yearly', lang === 'uz' ? 'Yillik' : 'Yearly'], ['monthly', lang === 'uz' ? 'Oylik' : 'Monthly'], ['daily', lang === 'uz' ? 'Kunlik' : 'Daily'], ['category', lang === 'uz' ? 'Tur' : 'Category']] as const).map(([id, lbl]) => (
-            <button key={id} type="button" onClick={() => setViewMode(id)} className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${viewMode === id ? 'glass-surface shadow-sm' : 'text-slate-600 dark:text-slate-400'}`}>
-              {lbl}
-            </button>
-          ))}
-        </div>
+        <GlassTabBar
+          tabs={[
+            {id: 'yearly', label: lang === 'uz' ? 'Yillik' : 'Yearly'},
+            {id: 'monthly', label: lang === 'uz' ? 'Oylik' : 'Monthly'},
+            {id: 'daily', label: lang === 'uz' ? 'Kunlik' : 'Daily'},
+            {id: 'category', label: lang === 'uz' ? 'Tur' : 'Category'},
+          ]}
+          activeId={viewMode}
+          onChange={(id) => setViewMode(id as 'yearly' | 'monthly' | 'daily' | 'category')}
+        />
         <select className={`${inputCls} w-auto h-[36px] text-xs`} value={catFilter} onChange={(e) => setCatFilter(e.target.value as 'all' | TimelineCategory)}>
           <option value="all">{lang === 'uz' ? 'Barcha turlar' : 'All categories'}</option>
           {TL_CATS.map((c) => <option key={c.id} value={c.id}>{lang === 'uz' ? c.uz : c.en}</option>)}

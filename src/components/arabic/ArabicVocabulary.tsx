@@ -320,7 +320,7 @@ export const ArabicVocabulary: React.FC<Props> = ({state, onUpdate}) => {
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value as 'all' | ArabicLevel)}
-            className="min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+            className="min-h-[44px] px-3 rounded-xl glass-input text-xs"
           >
             <option value="all">CEFR: {lang === 'uz' ? 'Barchasi' : 'All'}</option>
             {ARABIC_LEVELS.map((l) => (
@@ -333,7 +333,7 @@ export const ArabicVocabulary: React.FC<Props> = ({state, onUpdate}) => {
             <select
               value={topicFilter}
               onChange={(e) => setTopicFilter(e.target.value)}
-              className="min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+              className="min-h-[44px] px-3 rounded-xl glass-input text-xs"
             >
               <option value="all">{lang === 'uz' ? 'Barcha mavzular' : 'All topics'}</option>
               {bankTopics.map((tp) => (
@@ -418,7 +418,7 @@ export const ArabicVocabulary: React.FC<Props> = ({state, onUpdate}) => {
                     className={
                       saved
                         ? 'min-h-[34px] px-3 rounded-xl text-xs font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                        : 'min-h-[34px] px-3 rounded-xl text-xs font-medium bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white inline-flex items-center gap-1.5 cursor-pointer'
+                        : 'min-h-[34px] px-3 rounded-xl text-xs font-medium bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] inline-flex items-center gap-1.5 cursor-pointer'
                     }
                   >
                     <BookmarkPlus className="w-3.5 h-3.5" />
@@ -452,7 +452,7 @@ export const ArabicVocabulary: React.FC<Props> = ({state, onUpdate}) => {
                 value={newCollection}
                 onChange={(e) => setNewCollection(e.target.value)}
                 placeholder={lang === 'uz' ? 'Yangi toʻplam' : 'New collection'}
-                className="min-h-[32px] w-32 px-2.5 rounded-lg bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-white/10 text-xs"
+                className="min-h-[32px] w-32 px-2.5 rounded-lg glass-input text-xs"
               />
               <button
                 type="button"
@@ -588,7 +588,7 @@ export const ArabicVocabulary: React.FC<Props> = ({state, onUpdate}) => {
                     <button
                       type="button"
                       onClick={() => gradeCard(activeCard, 'easy')}
-                      className="min-h-[42px] px-4 rounded-xl bg-[#159B73] dark:bg-[#36C99A] dark:bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[42px] px-4 rounded-xl bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-semibold cursor-pointer"
                     >
                       {lang === 'uz' ? 'Oson' : 'Easy'}
                     </button>

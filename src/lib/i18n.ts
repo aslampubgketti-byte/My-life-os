@@ -35,6 +35,7 @@ export const navLabels: Record<
     wellbeing: string;
     qaza: string;
     settings: string;
+    account: string;
     more: string;
   }
 > = {
@@ -71,6 +72,7 @@ export const navLabels: Record<
     wellbeing: 'Raqamli farovonlik',
     qaza: 'Qazo namozlar',
     settings: 'Sozlamalar',
+    account: 'Hisob va bulut',
     more: 'Koʻproq',
   },
   en: {
@@ -106,6 +108,7 @@ export const navLabels: Record<
     wellbeing: 'Digital Wellbeing',
     qaza: 'Qaza Tracker',
     settings: 'Settings',
+    account: 'Account & Cloud',
     more: 'More',
   },
 };
