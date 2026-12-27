@@ -21,10 +21,15 @@ import {SURAH_INDEX} from '../../data/surahIndex';
 import {getMediaBlob} from '../mediaFiles';
 import {registerMediaChannel, releaseAudioFocus, requestAudioFocus} from '../mediaCoordinator';
 import {
+  AyahTiming,
+  fetchSurahTimingMetadata,
   fetchSurahVerified,
+  findAyahAtTimeMs,
   LoadedSurah,
   QURAN_RECITERS,
   resolveAyahAudioSource,
+  resolveSurahChapterAudioSource,
+  SurahTimingMetadata,
 } from '../quranClient';
 import {VISUAL_ASSETS} from '../visualAssets';
 import {
@@ -94,6 +99,15 @@ export interface PlaybackSnapshot {
     translation: QuranTranslationId;
     positionSec: number;
     durationSec: number;
+    surahCurrentSec: number;
+    surahDurationSec: number;
+    ayahCurrentSec: number;
+    ayahDurationSec: number;
+    ayahPct: number;
+    isChapterMode: boolean;
+    syncMode: 'chapter_exact' | 'per_ayah_discrete' | 'none';
+    timingSource: string | null;
+    timings: AyahTiming[];
     repeatMode: QuranRepeatMode;
     rangeFrom: number;
     rangeTo: number;
@@ -117,6 +131,11 @@ const MAX_NETWORK_RETRIES = 3;
 const SAVE_INTERVAL_MS = 5000;
 
 class CentralizedPlaybackService {
+  // Single active element pointer (`audio` points to either `baseAudio` or lazily created `eqAudio`).
+  // Keeping `baseAudio` untainted ensures online Quran streams (no CORS header) are never silenced
+  // if the user previously enabled Music Web Audio 3-band EQ.
+  private baseAudio: HTMLAudioElement | null = null;
+  private eqAudio: HTMLAudioElement | null = null;
   private audio: HTMLAudioElement | null = null;
   private objectUrl: string | null = null;
   private listeners = new Set<Listener>();
@@ -133,10 +152,14 @@ class CentralizedPlaybackService {
   private retryTimerId: number | null = null;
   private lastPersistTs = 0;
   private lastPositionUpdateTs = 0;
+  private lastTimeEmitTs = 0;
   private quranCache = new Map<string, LoadedSurah>();
+  private timingCache = new Map<string, SurahTimingMetadata>();
+  private loadedChapterKey: string | null = null;
   private loadSeq = 0;
   private pendingAutoPlay = false;
   private pendingSeekSec: number | null = null;
+  private loopGuardTs = 0;
   private nativeListenersBound = false;
   private visibilityListenerBound = false;
   private unregisterFocus: (() => void) | null = null;
@@ -185,6 +208,15 @@ class CentralizedPlaybackService {
       quran: {
         ...persisted.quran,
         reciterName: reciterMeta.name,
+        surahCurrentSec: persisted.quran.positionSec,
+        surahDurationSec: persisted.quran.durationSec,
+        ayahCurrentSec: 0,
+        ayahDurationSec: 0,
+        ayahPct: 0,
+        isChapterMode: false,
+        syncMode: 'none',
+        timingSource: null,
+        timings: [],
         activeMemLoop: null,
         loadedSurah: null,
       },
@@ -282,23 +314,113 @@ class CentralizedPlaybackService {
   /* ---------------------------------------------------------------------- */
 
   private initAudioElement(): void {
-    if (this.audio) return;
+    if (this.baseAudio) return;
+    const el = this.createAudioElement();
+    this.baseAudio = el;
+    this.audio = el;
+  }
+
+  private createAudioElement(): HTMLAudioElement {
     const el = new Audio();
     el.preload = 'metadata';
     el.setAttribute('playsinline', 'true');
-    this.audio = el;
+    this.wireAudioElement(el);
+    return el;
+  }
 
+  private activateElement(target: HTMLAudioElement): HTMLAudioElement {
+    const prev = this.audio;
+    if (prev && prev !== target) {
+      // Switch active pointer first so prev's pause event is safely ignored
+      this.audio = target;
+      try {
+        prev.pause();
+        prev.removeAttribute('src');
+        prev.load();
+      } catch {
+        // Ignore teardown race
+      }
+      return target;
+    }
+    this.audio = target;
+    return target;
+  }
+
+  private getTargetElementFor(type: PlaybackType, eqEnabled: boolean): HTMLAudioElement | null {
+    if (!this.baseAudio && typeof window !== 'undefined') {
+      this.initAudioElement();
+    }
+    if (type === 'music' && eqEnabled && this.eqAudio) {
+      return this.activateElement(this.eqAudio);
+    }
+    if (this.baseAudio) {
+      return this.activateElement(this.baseAudio);
+    }
+    return null;
+  }
+
+  private resumeAudioContextIfNeeded(): void {
+    if (this.audio === this.eqAudio && this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch((err) => {
+        console.warn('[PlaybackService] Failed to resume AudioContext:', err);
+      });
+    }
+  }
+
+  private logPlaybackError(context: string, detail: Record<string, unknown>): void {
+    console.error(`[PlaybackService] ${context}`, {
+      activeType: this.state.activeType,
+      loadSeq: this.loadSeq,
+      ...detail,
+    });
+  }
+
+  private describeMediaError(err: MediaError | null): string {
+    if (!err) return 'Unknown media error';
+    switch (err.code) {
+      case MediaError.MEDIA_ERR_ABORTED:
+        return 'MEDIA_ERR_ABORTED';
+      case MediaError.MEDIA_ERR_NETWORK:
+        return 'MEDIA_ERR_NETWORK';
+      case MediaError.MEDIA_ERR_DECODE:
+        return 'MEDIA_ERR_DECODE';
+      case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+        return 'MEDIA_ERR_SRC_NOT_SUPPORTED';
+      default:
+        return `MEDIA_ERR_${err.code}`;
+    }
+  }
+
+  private formatPlayRejectMessage(err: unknown, type: PlaybackType): string {
+    const name = err instanceof Error ? err.name : '';
+    if (name === 'NotAllowedError') {
+      return 'Brauzer audioni avtomatik boshlashga ruxsat bermadi. Play tugmasini bosing.';
+    }
+    if (name === 'NotSupportedError') {
+      return type === 'quran'
+        ? 'Oyat audio formati qoʻllab-quvvatlanmadi.'
+        : 'Audio format qoʻllab-quvvatlanmadi yoki fayl shikastlangan.';
+    }
+    return type === 'quran'
+      ? 'Audio ijro etilmadi. Internet aloqasini yoki oflayn yuklamani tekshiring.'
+      : 'Audioni boshlab boʻlmadi. Qayta urinib koʻring.';
+  }
+
+  private wireAudioElement(el: HTMLAudioElement): void {
     el.addEventListener('loadstart', () => {
+      if (el !== this.audio) return;
       if (this.state.isPlaying || this.pendingAutoPlay) {
         this.updateState({isBuffering: true});
       }
     });
 
     el.addEventListener('waiting', () => {
+      if (el !== this.audio) return;
       this.updateState({isBuffering: true});
     });
 
     el.addEventListener('canplay', () => {
+      if (el !== this.audio) return;
       this.updateState({isBuffering: false, isLoading: false});
       if (this.pendingSeekSec !== null && Number.isFinite(el.duration) && el.duration > 0) {
         const target = Math.max(0, Math.min(el.duration - 1, this.pendingSeekSec));
@@ -312,6 +434,7 @@ class CentralizedPlaybackService {
     });
 
     el.addEventListener('loadedmetadata', () => {
+      if (el !== this.audio) return;
       const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 0;
       if (this.pendingSeekSec !== null && dur > 0) {
         const target = Math.max(0, Math.min(dur - 1, this.pendingSeekSec));
@@ -334,10 +457,16 @@ class CentralizedPlaybackService {
           music: {...this.state.music, durationSec: dur || this.state.music.durationSec},
         };
       } else if (this.state.activeType === 'quran') {
+        const isCh = this.state.quran.isChapterMode;
+        const effectiveDur = dur || (isCh ? this.state.quran.surahDurationSec : this.state.durationSec);
         this.state = {
           ...this.state,
-          durationSec: dur || this.state.durationSec,
-          quran: {...this.state.quran, durationSec: dur || this.state.quran.durationSec},
+          durationSec: effectiveDur,
+          quran: {
+            ...this.state.quran,
+            durationSec: effectiveDur,
+            ...(isCh ? {surahDurationSec: effectiveDur} : {ayahDurationSec: effectiveDur}),
+          },
         };
       }
       this.syncMediaSessionPosition();
@@ -345,6 +474,7 @@ class CentralizedPlaybackService {
     });
 
     el.addEventListener('playing', () => {
+      if (el !== this.audio) return;
       this.clearRetryTimer();
       const ch = this.state.activeType;
       if (ch) requestAudioFocus(ch);
@@ -377,6 +507,7 @@ class CentralizedPlaybackService {
     });
 
     el.addEventListener('pause', () => {
+      if (el !== this.audio) return;
       if (this.state.activeType) releaseAudioFocus(this.state.activeType);
       this.updateState({isPlaying: false, isBuffering: false});
       this.updateMediaSessionState('paused');
@@ -392,6 +523,8 @@ class CentralizedPlaybackService {
     });
 
     el.addEventListener('timeupdate', () => {
+      if (el !== this.audio) return;
+      const now = Date.now();
       const sec = el.currentTime || 0;
       const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : this.state.durationSec;
 
@@ -402,27 +535,137 @@ class CentralizedPlaybackService {
           durationSec: dur,
           music: {...this.state.music, positionSec: sec, durationSec: dur},
         };
-        if (this.state.music.currentItemId && Date.now() - this.lastPersistTs >= SAVE_INTERVAL_MS) {
+        if (this.state.music.currentItemId && now - this.lastPersistTs >= SAVE_INTERVAL_MS) {
           this.hostCallbacks.onMusicProgress?.(this.state.music.currentItemId, sec, dur, false);
         }
-      } else if (this.state.activeType === 'quran') {
+        if (now - this.lastPositionUpdateTs >= 1000) {
+          this.lastPositionUpdateTs = now;
+          this.syncMediaSessionPosition();
+        }
+        this.persistNow(false);
+        this.emit();
+        return;
+      }
+
+      if (this.state.activeType === 'quran') {
+        const qr = this.state.quran;
+        if (qr.isChapterMode && qr.timings.length > 0) {
+          const timeMs = sec * 1000;
+          const totalDur = dur > 0 ? dur : qr.surahDurationSec;
+
+          // Handle in-chapter Ayah / Range / Memorization loops accurately without re-fetching
+          if (this.state.isPlaying && now - this.loopGuardTs > 350) {
+            const mem = qr.activeMemLoop;
+            if (mem && mem.surahNumber === qr.surahNumber) {
+              const fromT = qr.timings.find((t) => t.ayahNumber === mem.fromAyah);
+              const toT = qr.timings.find((t) => t.ayahNumber === mem.toAyah);
+              if (fromT && toT && timeMs >= toT.endMs - 80) {
+                this.loopGuardTs = now;
+                const nextCount = mem.completedRepeats + 1;
+                this.hostCallbacks.onMemorizationLoopProgress?.(mem.id, nextCount);
+                if (nextCount < mem.targetRepeats) {
+                  this.setMemorizationLoop({...mem, completedRepeats: nextCount});
+                  el.currentTime = fromT.startMs / 1000;
+                } else {
+                  this.setMemorizationLoop(null);
+                  this.pause();
+                }
+                return;
+              }
+            } else if (qr.repeatMode === 'ayah') {
+              const curT = qr.timings.find((t) => t.ayahNumber === qr.ayahNumber);
+              if (curT && timeMs >= curT.endMs - 60) {
+                this.loopGuardTs = now;
+                el.currentTime = curT.startMs / 1000;
+                return;
+              }
+            } else if (qr.repeatMode === 'range') {
+              const fromNum = Math.max(1, Math.min(qr.rangeFrom, qr.ayahCount));
+              const toNum = Math.max(fromNum, Math.min(qr.rangeTo, qr.ayahCount));
+              const fromT = qr.timings.find((t) => t.ayahNumber === fromNum);
+              const toT = qr.timings.find((t) => t.ayahNumber === toNum);
+              if (fromT && toT && timeMs >= toT.endMs - 60) {
+                this.loopGuardTs = now;
+                el.currentTime = fromT.startMs / 1000;
+                return;
+              }
+            }
+          }
+
+          const hit = findAyahAtTimeMs(qr.timings, timeMs);
+          const nextAyahNum = hit?.ayahNumber ?? qr.ayahNumber;
+          const ayahChanged = nextAyahNum !== qr.ayahNumber;
+
+          this.state = {
+            ...this.state,
+            currentSec: sec,
+            durationSec: totalDur,
+            quran: {
+              ...qr,
+              ayahNumber: nextAyahNum,
+              positionSec: sec,
+              durationSec: totalDur,
+              surahCurrentSec: sec,
+              surahDurationSec: totalDur,
+              ayahCurrentSec: hit?.ayahCurrentSec ?? 0,
+              ayahDurationSec: hit?.ayahDurationSec ?? 0,
+              ayahPct: hit?.ayahPct ?? 0,
+            },
+          };
+
+          if (ayahChanged) {
+            this.syncMediaSessionMetadata();
+            this.hostCallbacks.onQuranPosition?.(qr.surahNumber, nextAyahNum, true);
+            this.persistNow(true);
+            this.lastTimeEmitTs = now;
+            this.emit();
+            return;
+          }
+
+          if (now - this.lastPositionUpdateTs >= 1000) {
+            this.lastPositionUpdateTs = now;
+            this.syncMediaSessionPosition();
+          }
+          this.persistNow(false);
+          // Throttle non-boundary updates slightly (~140ms) to keep scroll/UI silky smooth
+          if (now - this.lastTimeEmitTs >= 140) {
+            this.lastTimeEmitTs = now;
+            this.emit();
+          }
+          return;
+        }
+
+        // Per-ayah discrete mode (accurate per-ayah duration only)
+        const ayahPct = dur > 0 ? Math.min(100, Math.max(0, (sec / dur) * 100)) : 0;
         this.state = {
           ...this.state,
           currentSec: sec,
           durationSec: dur,
-          quran: {...this.state.quran, positionSec: sec, durationSec: dur},
+          quran: {
+            ...qr,
+            positionSec: sec,
+            durationSec: dur,
+            ayahCurrentSec: sec,
+            ayahDurationSec: dur,
+            ayahPct,
+            surahCurrentSec: 0,
+            surahDurationSec: 0,
+          },
         };
+        if (now - this.lastPositionUpdateTs >= 1000) {
+          this.lastPositionUpdateTs = now;
+          this.syncMediaSessionPosition();
+        }
+        this.persistNow(false);
+        if (now - this.lastTimeEmitTs >= 140) {
+          this.lastTimeEmitTs = now;
+          this.emit();
+        }
       }
-
-      if (Date.now() - this.lastPositionUpdateTs >= 1000) {
-        this.lastPositionUpdateTs = Date.now();
-        this.syncMediaSessionPosition();
-      }
-      this.persistNow(false);
-      this.emit();
     });
 
     el.addEventListener('ended', () => {
+      if (el !== this.audio) return;
       if (this.state.activeType === 'music') {
         if (this.state.music.currentItemId) {
           this.hostCallbacks.onMusicProgress?.(
@@ -434,21 +677,43 @@ class CentralizedPlaybackService {
         }
         void this.next(true);
       } else if (this.state.activeType === 'quran') {
-        void this.next(true);
+        if (this.state.quran.isChapterMode) {
+          // Continuous Surah MP3 reached the end of the Surah
+          if (this.state.quran.repeatMode === 'surah') {
+            this.seekSurahTo(0);
+            void this.play();
+          } else if (this.state.quran.surahNumber < 114) {
+            void this.loadQuranAyah(this.state.quran.surahNumber + 1, 1, true, 0);
+          } else {
+            this.pause();
+          }
+        } else {
+          void this.next(true);
+        }
       }
     });
 
     el.addEventListener('error', () => {
+      if (el !== this.audio) return;
       this.handleAudioError();
     });
   }
 
   private bindFocusCoordinator(): void {
-    const pauseFromFocus = () => {
-      this.pause();
-    };
-    const u1 = registerMediaChannel('music', pauseFromFocus);
-    const u2 = registerMediaChannel('quran', pauseFromFocus);
+    // Channel-aware handlers prevent the singleton engine from pausing itself:
+    // requestAudioFocus('quran') must NOT pause when activeType is 'quran', and
+    // requestAudioFocus('music') must NOT pause when activeType is 'music'.
+    // External players (Video / Audiobook) still pause whichever channel is active.
+    const u1 = registerMediaChannel('music', () => {
+      if (this.state.activeType === 'music') {
+        this.pause();
+      }
+    });
+    const u2 = registerMediaChannel('quran', () => {
+      if (this.state.activeType === 'quran') {
+        this.pause();
+      }
+    });
     this.unregisterFocus = () => {
       u1();
       u2();
@@ -515,14 +780,34 @@ class CentralizedPlaybackService {
 
   private handleAudioError(): void {
     const type = this.state.activeType;
-    if (!type || !this.audio) return;
+    const el = this.audio;
+    if (!type || !el) return;
+
+    // Ignore empty-src resets triggered by stop() or element teardown
+    const rawSrc = el.getAttribute('src');
+    if (!rawSrc) return;
+
+    const mediaErr = el.error;
+    // Ignore aborted loads caused by rapid track/ayah switching
+    if (mediaErr?.code === MediaError.MEDIA_ERR_ABORTED) return;
+
+    this.logPlaybackError('Audio element error', {
+      code: this.describeMediaError(mediaErr),
+      message: mediaErr?.message || '',
+      networkState: el.networkState,
+      readyState: el.readyState,
+      src: rawSrc.startsWith('blob:') ? 'blob:<local>' : rawSrc,
+    });
+
+    const isNetworkError = !mediaErr || mediaErr.code === MediaError.MEDIA_ERR_NETWORK;
 
     // Retry transient network errors for online Quran streams while preserving queue & position
-    if (type === 'quran' && !this.state.isOffline && this.state.retryAttempt < MAX_NETWORK_RETRIES) {
+    if (type === 'quran' && !this.state.isOffline && isNetworkError && this.state.retryAttempt < MAX_NETWORK_RETRIES) {
       const nextAttempt = this.state.retryAttempt + 1;
       const delayMs = 1500 * nextAttempt;
       const resumePos = this.state.quran.positionSec;
       this.updateState({
+        isPlaying: false,
         isBuffering: true,
         retryAttempt: nextAttempt,
         errorMsg: `Tarmoq uzildi. Qayta ulanilmoqda (${nextAttempt}/${MAX_NETWORK_RETRIES})…`,
@@ -539,25 +824,32 @@ class CentralizedPlaybackService {
       return;
     }
 
+    const errMsg =
+      type === 'quran'
+        ? mediaErr?.code === MediaError.MEDIA_ERR_DECODE ||
+          mediaErr?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+          ? 'Oyat audio formati qoʻllab-quvvatlanmadi yoki fayl shikastlangan.'
+          : 'Oyat audiosini yuklab boʻlmadi. Internet aloqasini tekshiring yoki surani oflayn yuklab oling.'
+        : mediaErr?.code === MediaError.MEDIA_ERR_NETWORK
+        ? 'Musiqa faylini oʻqishda tarmoq xatoligi yuz berdi.'
+        : 'Audio format qoʻllab-quvvatlanmadi yoki fayl shikastlangan.';
+
     this.updateState({
       isPlaying: false,
       isBuffering: false,
       isLoading: false,
-      errorMsg:
-        type === 'quran'
-          ? 'Oyat audiosini yuklab boʻlmadi. Internet aloqasini tekshiring yoki surani oflayn yuklab oling.'
-          : 'Audio format qoʻllab-quvvatlanmadi yoki fayl shikastlangan.',
+      errorMsg: errMsg,
     });
     this.updateMediaSessionState('paused');
     this.persistNow(true);
   }
 
   /* ---------------------------------------------------------------------- */
-  /*  Web Audio 3-Band EQ (Music only, lazily attached once)                 */
+  /*  Web Audio 3-Band EQ (Music local-blob only, isolated from Quran)       */
   /* ---------------------------------------------------------------------- */
 
   public ensureEqGraph(): boolean {
-    if (!this.audio || this.eqSource) return true;
+    if (this.eqSource && this.eqAudio) return true;
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -570,8 +862,11 @@ class CentralizedPlaybackService {
         this.emit();
         return false;
       }
+      if (!this.eqAudio) {
+        this.eqAudio = this.createAudioElement();
+      }
       const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(this.audio);
+      const source = ctx.createMediaElementSource(this.eqAudio);
       const bass = ctx.createBiquadFilter();
       bass.type = 'lowshelf';
       bass.frequency.value = 120;
@@ -595,7 +890,10 @@ class CentralizedPlaybackService {
       this.trebleFilter = treble;
       this.applyEqGains();
       return true;
-    } catch {
+    } catch (err) {
+      this.logPlaybackError('EQ initialization failed', {
+        error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+      });
       this.state = {
         ...this.state,
         music: {...this.state.music, eqError: 'Ekvalayzerni ishga tushirib boʻlmadi.'},
@@ -611,23 +909,62 @@ class CentralizedPlaybackService {
     this.bassFilter.gain.value = isMusicEq ? this.state.music.eqBass : 0;
     this.midFilter.gain.value = isMusicEq ? this.state.music.eqMid : 0;
     this.trebleFilter.gain.value = isMusicEq ? this.state.music.eqTreble : 0;
-    if (isMusicEq && this.audioCtx?.state === 'suspended') {
-      void this.audioCtx.resume().catch(() => {});
-    }
+    this.resumeAudioContextIfNeeded();
   }
 
   public setMusicEq(opts: {enabled?: boolean; bass?: number; mid?: number; treble?: number}): void {
-    if (opts.enabled) this.ensureEqGraph();
+    const prevEnabled = this.state.music.eqEnabled;
+    const nextEnabled = opts.enabled ?? prevEnabled;
+    const eqReady = nextEnabled ? this.ensureEqGraph() : true;
+
     this.state = {
       ...this.state,
       music: {
         ...this.state.music,
-        eqEnabled: opts.enabled ?? this.state.music.eqEnabled,
+        eqEnabled: eqReady ? nextEnabled : false,
         eqBass: opts.bass ?? this.state.music.eqBass,
         eqMid: opts.mid ?? this.state.music.eqMid,
         eqTreble: opts.treble ?? this.state.music.eqTreble,
       },
     };
+
+    // Seamlessly switch local Music between untainted baseAudio and eqAudio if currently loaded
+    if (
+      this.state.activeType === 'music' &&
+      this.objectUrl &&
+      this.audio &&
+      prevEnabled !== this.state.music.eqEnabled
+    ) {
+      const target = this.state.music.eqEnabled ? this.eqAudio : this.baseAudio;
+      if (target && target !== this.audio) {
+        const resumeTime = this.audio.currentTime || this.state.music.positionSec || 0;
+        const wasPlaying = this.state.isPlaying;
+        const activeUrl = this.objectUrl;
+        this.activateElement(target);
+        this.pendingSeekSec = resumeTime > 0 ? resumeTime : null;
+        this.pendingAutoPlay = wasPlaying;
+        target.src = activeUrl;
+        target.playbackRate = this.state.music.playbackRate || 1;
+        target.load();
+        if (wasPlaying) {
+          this.resumeAudioContextIfNeeded();
+          requestAudioFocus('music');
+          void target.play().catch((err) => {
+            this.logPlaybackError('EQ toggle resume failed', {
+              error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+            });
+            this.updateState({
+              isPlaying: false,
+              isBuffering: false,
+              errorMsg: this.formatPlayRejectMessage(err, 'music'),
+            });
+          }).finally(() => {
+            this.pendingAutoPlay = false;
+          });
+        }
+      }
+    }
+
     this.applyEqGains();
     this.persistNow(true);
     this.emit();
@@ -756,6 +1093,16 @@ class CentralizedPlaybackService {
       );
     }
 
+    // Pause currently playing audio cleanly before revoking its blob URL
+    this.loadedChapterKey = null;
+    if (this.audio) {
+      try {
+        this.audio.pause();
+      } catch {
+        // Ignore
+      }
+    }
+
     this.revokeObjectUrl();
     const resumeSec =
       typeof startAtSec === 'number'
@@ -767,6 +1114,7 @@ class CentralizedPlaybackService {
     this.state = {
       ...this.state,
       activeType: 'music',
+      isPlaying: false,
       isLoading: true,
       isBuffering: autoPlay,
       isOffline: true,
@@ -788,6 +1136,7 @@ class CentralizedPlaybackService {
       const rec = await getMediaBlob(track.fileId);
       if (seq !== this.loadSeq) return;
       if (!rec) {
+        this.logPlaybackError('Music blob missing from IndexedDB', {fileId: track.fileId, trackId: track.id});
         this.updateState({
           isLoading: false,
           isBuffering: false,
@@ -803,10 +1152,10 @@ class CentralizedPlaybackService {
       if (this.state.music.eqEnabled) {
         this.ensureEqGraph();
       }
+      const el = this.getTargetElementFor('music', this.state.music.eqEnabled);
+      if (!el) return;
       this.applyEqGains();
 
-      const el = this.audio;
-      if (!el) return;
       this.pendingSeekSec = resumeSec > 0 ? resumeSec : null;
       this.pendingAutoPlay = autoPlay;
       el.src = url;
@@ -817,24 +1166,38 @@ class CentralizedPlaybackService {
       this.persistNow(true);
 
       if (autoPlay) {
+        this.resumeAudioContextIfNeeded();
         requestAudioFocus('music');
         try {
           await el.play();
-        } catch {
+        } catch (err) {
+          const isAbort = err instanceof Error && err.name === 'AbortError';
+          if (seq !== this.loadSeq || isAbort) return;
+          this.logPlaybackError('Music play() rejected', {
+            trackId: track.id,
+            fileId: track.fileId,
+            error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+            networkState: el.networkState,
+            readyState: el.readyState,
+          });
           this.updateState({
             isPlaying: false,
             isBuffering: false,
             isLoading: false,
-            errorMsg: 'Brauzer audioni boshlashga ruxsat bermadi. Play tugmasini bosing.',
+            errorMsg: this.formatPlayRejectMessage(err, 'music'),
           });
         } finally {
-          this.pendingAutoPlay = false;
+          if (seq === this.loadSeq) this.pendingAutoPlay = false;
         }
       } else {
         this.updateState({isLoading: false, isBuffering: false});
       }
-    } catch {
+    } catch (err) {
       if (seq === this.loadSeq) {
+        this.logPlaybackError('Music load failed', {
+          trackId: track.id,
+          error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+        });
         this.updateState({
           isLoading: false,
           isBuffering: false,
@@ -888,7 +1251,6 @@ class CentralizedPlaybackService {
     startAtSec = 0,
   ): Promise<void> {
     this.clearRetryTimer();
-    const seq = ++this.loadSeq;
 
     // Preserve outgoing Music position cleanly without wiping Music queue
     if (this.state.activeType === 'music' && this.state.music.currentItemId && this.audio) {
@@ -903,11 +1265,65 @@ class CentralizedPlaybackService {
     const meta = SURAH_INDEX.find((s) => s.number === surahNumber) ?? SURAH_INDEX[0];
     const reciter = this.state.quran.reciter;
     const translation = this.state.quran.translation;
-    const cacheKey = `${surahNumber}:${reciter}:${translation}`;
+    const chapterKey = `${meta.number}:${reciter}`;
+    const clampedTargetAyah = Math.max(1, Math.min(meta.ayahCount, ayahNumber));
+
+    // Fast path: jump instantaneously inside already-loaded continuous Surah MP3 (zero network reload!)
+    if (
+      this.state.activeType === 'quran' &&
+      this.loadedChapterKey === chapterKey &&
+      this.state.quran.isChapterMode &&
+      this.state.quran.timings.length > 0 &&
+      this.audio?.getAttribute('src')
+    ) {
+      const targetTiming =
+        this.state.quran.timings.find((t) => t.ayahNumber === clampedTargetAyah) ??
+        this.state.quran.timings[0];
+      const jumpSec = targetTiming.startMs / 1000 + Math.max(0, startAtSec);
+      this.seekSurahTo(jumpSec, clampedTargetAyah);
+      this.hostCallbacks.onQuranPosition?.(meta.number, clampedTargetAyah, autoPlay);
+      if (autoPlay) {
+        requestAudioFocus('quran');
+        try {
+          await this.audio.play();
+        } catch (err) {
+          const isAbort = err instanceof Error && err.name === 'AbortError';
+          if (!isAbort) {
+            this.logPlaybackError('Chapter ayah jump play() rejected', {
+              surahNumber: meta.number,
+              ayahNumber: clampedTargetAyah,
+              error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+            });
+            this.updateState({
+              isPlaying: false,
+              isBuffering: false,
+              errorMsg: this.formatPlayRejectMessage(err, 'quran'),
+            });
+          }
+        }
+      }
+      return;
+    }
+
+    const seq = ++this.loadSeq;
+
+    // Pause outgoing Music/Quran cleanly while loading the next surah/ayah
+    if (this.audio && this.state.isPlaying) {
+      try {
+        this.audio.pause();
+      } catch {
+        // Ignore
+      }
+    }
+
+    const cacheKey = `${meta.number}:${reciter}:${translation}`;
+    const isSameSurahAndReciter =
+      this.state.quran.surahNumber === meta.number && this.state.quran.reciter === reciter;
 
     this.state = {
       ...this.state,
       activeType: 'quran',
+      isPlaying: false,
       isLoading: true,
       isBuffering: autoPlay,
       errorMsg: null,
@@ -917,8 +1333,8 @@ class CentralizedPlaybackService {
         surahNameEn: meta.nameEn,
         surahNameAr: meta.nameAr,
         ayahCount: meta.ayahCount,
-        ayahNumber: Math.max(1, Math.min(meta.ayahCount, ayahNumber)),
-        positionSec: startAtSec,
+        ayahNumber: clampedTargetAyah,
+        positionSec: isSameSurahAndReciter ? startAtSec : 0,
       },
     };
     this.emit();
@@ -938,8 +1354,143 @@ class CentralizedPlaybackService {
         throw new Error('Oyat topilmadi.');
       }
 
+      // Attempt verified chapter-level timing metadata (Quran.com API v4 or offline cache)
+      let timingMeta = this.timingCache.get(chapterKey) ?? null;
+      if (!timingMeta) {
+        timingMeta = await fetchSurahTimingMetadata(surah.number, reciter, surah.ayahCount);
+        if (timingMeta) this.timingCache.set(chapterKey, timingMeta);
+      }
+      if (seq !== this.loadSeq) return;
+
+      // Prefer verified offline chapter blob when available
+      const chapterResolved = timingMeta
+        ? await resolveSurahChapterAudioSource(reciter, surah.number, timingMeta)
+        : null;
+      if (seq !== this.loadSeq) {
+        if (chapterResolved?.isObjectUrl) URL.revokeObjectURL(chapterResolved.src);
+        return;
+      }
+
+      // Check if user has offline per-ayah MP3s when chapter blob is not downloaded offline
+      const perAyahResolved =
+        !chapterResolved || (!chapterResolved.isOffline && typeof navigator !== 'undefined' && !navigator.onLine)
+          ? await resolveAyahAudioSource(reciter, surah.number, ayahObj)
+          : null;
+      if (seq !== this.loadSeq) {
+        if (perAyahResolved?.isObjectUrl) URL.revokeObjectURL(perAyahResolved.src);
+        return;
+      }
+
+      const useChapterMode =
+        Boolean(timingMeta && chapterResolved) &&
+        !(perAyahResolved?.isOffline && !chapterResolved?.isOffline);
+
+      const isDeviceOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+      const hasOfflineAudio = Boolean(
+        (useChapterMode && chapterResolved?.isOffline) ||
+        (!useChapterMode && perAyahResolved?.isOffline),
+      );
+      if (isDeviceOffline && !hasOfflineAudio) {
+        throw new Error(
+          'Bu sura oflayn yuklab olinmagan. Tinglash uchun internetga ulanib yuklab oling.',
+        );
+      }
+
       this.revokeObjectUrl();
-      const resolved = await resolveAyahAudioSource(reciter, surah.number, ayahObj);
+
+      // Always route Quran through the untainted baseAudio element (never Web Audio EQ)
+      const el = this.getTargetElementFor('quran', false);
+      if (!el) return;
+
+      if (useChapterMode && timingMeta && chapterResolved) {
+        if (chapterResolved.isObjectUrl) this.objectUrl = chapterResolved.src;
+        this.loadedChapterKey = chapterKey;
+
+        const targetTiming =
+          timingMeta.timings.find((t) => t.ayahNumber === clampedAyah) ?? timingMeta.timings[0];
+        const seekTargetSec =
+          targetTiming && startAtSec <= 0
+            ? targetTiming.startMs / 1000
+            : targetTiming
+            ? Math.max(targetTiming.startMs / 1000, targetTiming.startMs / 1000 + startAtSec)
+            : startAtSec;
+        const totalDurSec = timingMeta.totalDurationMs / 1000;
+        const hit = findAyahAtTimeMs(timingMeta.timings, seekTargetSec * 1000);
+
+        this.state = {
+          ...this.state,
+          isOffline: chapterResolved.isOffline,
+          currentSec: seekTargetSec,
+          durationSec: totalDurSec,
+          quran: {
+            ...this.state.quran,
+            surahNumber: surah.number,
+            ayahNumber: clampedAyah,
+            ayahCount: surah.ayahCount,
+            surahNameEn: surah.nameEn,
+            surahNameAr: surah.nameAr,
+            positionSec: seekTargetSec,
+            durationSec: totalDurSec,
+            surahCurrentSec: seekTargetSec,
+            surahDurationSec: totalDurSec,
+            ayahCurrentSec: hit?.ayahCurrentSec ?? 0,
+            ayahDurationSec: hit?.ayahDurationSec ?? (targetTiming ? targetTiming.durationMs / 1000 : 0),
+            ayahPct: hit?.ayahPct ?? 0,
+            isChapterMode: true,
+            syncMode: 'chapter_exact',
+            timingSource: timingMeta.source,
+            timings: timingMeta.timings,
+            loadedSurah: surah,
+          },
+        };
+        this.applyEqGains();
+        this.emit();
+
+        this.pendingSeekSec = seekTargetSec > 0 ? seekTargetSec : null;
+        this.pendingAutoPlay = autoPlay;
+        el.src = chapterResolved.src;
+        el.playbackRate = this.state.quran.playbackRate || 1;
+        el.load();
+
+        this.syncMediaSessionMetadata();
+        this.hostCallbacks.onQuranPosition?.(surah.number, clampedAyah, autoPlay);
+        this.persistNow(true);
+
+        if (autoPlay) {
+          requestAudioFocus('quran');
+          try {
+            await el.play();
+          } catch (err) {
+            const isAbort = err instanceof Error && err.name === 'AbortError';
+            if (seq !== this.loadSeq || isAbort) return;
+            this.logPlaybackError('Quran chapter play() rejected', {
+              surahNumber: surah.number,
+              ayahNumber: clampedAyah,
+              reciter,
+              isOffline: chapterResolved.isOffline,
+              src: chapterResolved.isObjectUrl ? 'blob:<offline-chapter>' : chapterResolved.src,
+              error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+              networkState: el.networkState,
+              readyState: el.readyState,
+            });
+            this.updateState({
+              isPlaying: false,
+              isBuffering: false,
+              isLoading: false,
+              errorMsg: this.formatPlayRejectMessage(err, 'quran'),
+            });
+          } finally {
+            if (seq === this.loadSeq) this.pendingAutoPlay = false;
+          }
+        } else {
+          this.updateState({isLoading: false, isBuffering: false});
+        }
+        return;
+      }
+
+      // Per-ayah discrete fallback (used for Abdullah Basfar or offline per-ayah blobs)
+      this.loadedChapterKey = null;
+      const resolved = perAyahResolved ?? (await resolveAyahAudioSource(reciter, surah.number, ayahObj));
       if (seq !== this.loadSeq) {
         if (resolved.isObjectUrl) URL.revokeObjectURL(resolved.src);
         return;
@@ -950,6 +1501,7 @@ class CentralizedPlaybackService {
         ...this.state,
         isOffline: resolved.isOffline,
         currentSec: startAtSec,
+        durationSec: 0,
         quran: {
           ...this.state.quran,
           surahNumber: surah.number,
@@ -957,14 +1509,22 @@ class CentralizedPlaybackService {
           ayahCount: surah.ayahCount,
           surahNameEn: surah.nameEn,
           surahNameAr: surah.nameAr,
+          positionSec: startAtSec,
+          surahCurrentSec: 0,
+          surahDurationSec: 0,
+          ayahCurrentSec: startAtSec,
+          ayahDurationSec: 0,
+          ayahPct: 0,
+          isChapterMode: false,
+          syncMode: 'per_ayah_discrete',
+          timingSource: null,
+          timings: [],
           loadedSurah: surah,
         },
       };
       this.applyEqGains();
       this.emit();
 
-      const el = this.audio;
-      if (!el) return;
       this.pendingSeekSec = startAtSec > 0 ? startAtSec : null;
       this.pendingAutoPlay = autoPlay;
       el.src = resolved.src;
@@ -979,21 +1539,39 @@ class CentralizedPlaybackService {
         requestAudioFocus('quran');
         try {
           await el.play();
-        } catch {
+        } catch (err) {
+          const isAbort = err instanceof Error && err.name === 'AbortError';
+          if (seq !== this.loadSeq || isAbort) return;
+          this.logPlaybackError('Quran play() rejected', {
+            surahNumber: surah.number,
+            ayahNumber: clampedAyah,
+            reciter,
+            isOffline: resolved.isOffline,
+            src: resolved.isObjectUrl ? 'blob:<offline>' : resolved.src,
+            error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+            networkState: el.networkState,
+            readyState: el.readyState,
+          });
           this.updateState({
             isPlaying: false,
             isBuffering: false,
             isLoading: false,
-            errorMsg: 'Audio ijro etilmadi. Internet aloqasini yoki oflayn yuklamani tekshiring.',
+            errorMsg: this.formatPlayRejectMessage(err, 'quran'),
           });
         } finally {
-          this.pendingAutoPlay = false;
+          if (seq === this.loadSeq) this.pendingAutoPlay = false;
         }
       } else {
         this.updateState({isLoading: false, isBuffering: false});
       }
     } catch (err) {
       if (seq !== this.loadSeq) return;
+      this.logPlaybackError('Quran load failed', {
+        surahNumber: meta.number,
+        ayahNumber,
+        reciter,
+        error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+      });
       this.updateState({
         isLoading: false,
         isBuffering: false,
@@ -1011,30 +1589,41 @@ class CentralizedPlaybackService {
   /* ---------------------------------------------------------------------- */
 
   public async play(): Promise<void> {
-    if (!this.state.activeType) return;
-    if (this.audio && this.audio.src) {
-      if (this.state.activeType === 'music' && this.state.music.eqEnabled) {
+    const activeType = this.state.activeType;
+    if (!activeType) return;
+    if (this.audio && this.audio.getAttribute('src')) {
+      if (activeType === 'music' && this.state.music.eqEnabled) {
         this.ensureEqGraph();
+        this.resumeAudioContextIfNeeded();
       }
-      requestAudioFocus(this.state.activeType);
+      requestAudioFocus(activeType);
       try {
         await this.audio.play();
-      } catch {
+      } catch (err) {
+        const isAbort = err instanceof Error && err.name === 'AbortError';
+        if (isAbort) return;
+        this.logPlaybackError('play() rejected', {
+          error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+          networkState: this.audio.networkState,
+          readyState: this.audio.readyState,
+        });
         this.updateState({
           isPlaying: false,
-          errorMsg: 'Audioni boshlab boʻlmadi. Qayta urinib koʻring.',
+          isBuffering: false,
+          isLoading: false,
+          errorMsg: this.formatPlayRejectMessage(err, activeType),
         });
       }
       return;
     }
 
-    if (this.state.activeType === 'music' && this.state.music.currentTrack) {
+    if (activeType === 'music' && this.state.music.currentTrack) {
       await this.playMusicTrack(
         this.state.music.currentTrack,
         true,
         this.state.music.positionSec,
       );
-    } else if (this.state.activeType === 'quran') {
+    } else if (activeType === 'quran') {
       await this.loadQuranAyah(
         this.state.quran.surahNumber,
         this.state.quran.ayahNumber,
@@ -1061,7 +1650,10 @@ class CentralizedPlaybackService {
   public stop(): void {
     this.clearRetryTimer();
     this.clearSleepTimer();
+    this.loadSeq += 1;
+    this.loadedChapterKey = null;
     this.pendingAutoPlay = false;
+    this.pendingSeekSec = null;
     if (this.audio) {
       this.audio.pause();
       this.audio.removeAttribute('src');
@@ -1079,18 +1671,120 @@ class CentralizedPlaybackService {
       errorMsg: null,
       currentSec: 0,
       durationSec: 0,
+      quran: {
+        ...this.state.quran,
+        isChapterMode: false,
+        syncMode: 'none',
+        timings: [],
+        timingSource: null,
+        surahCurrentSec: 0,
+        surahDurationSec: 0,
+        ayahCurrentSec: 0,
+        ayahDurationSec: 0,
+        ayahPct: 0,
+      },
     });
     this.persistNow(true);
   }
 
+  public onOfflineSurahDeleted(reciter: QuranReciterId, surahNumber: number): void {
+    const qr = this.state.quran;
+    if (
+      this.state.activeType !== 'quran' ||
+      qr.reciter !== reciter ||
+      qr.surahNumber !== surahNumber
+    ) {
+      return;
+    }
+    this.loadedChapterKey = null;
+    if (this.state.isOffline) {
+      if (this.audio) {
+        try {
+          this.audio.pause();
+          this.audio.removeAttribute('src');
+          this.audio.load();
+        } catch {
+          // Ignore
+        }
+      }
+      this.revokeObjectUrl();
+      this.updateMediaSessionState('paused');
+      this.updateState({
+        isPlaying: false,
+        isBuffering: false,
+        isLoading: false,
+        isOffline: false,
+        errorMsg:
+          typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'Bu suraning oflayn fayli oʻchirildi. Tinglash uchun internetga ulaning.'
+            : null,
+      });
+      this.persistNow(true);
+    }
+  }
+
+  public seekSurahTo(seconds: number, explicitAyahNumber?: number): void {
+    const qr = this.state.quran;
+    if (!qr.isChapterMode || qr.timings.length === 0) {
+      this.seekTo(seconds);
+      return;
+    }
+    const maxDur = qr.surahDurationSec || this.state.durationSec || seconds;
+    const safe = Math.max(0, Math.min(maxDur, seconds));
+    if (this.audio && Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+      try {
+        this.audio.currentTime = Math.max(0, Math.min(this.audio.duration - 0.05, safe));
+        this.pendingSeekSec = null;
+      } catch {
+        this.pendingSeekSec = safe;
+      }
+    } else {
+      this.pendingSeekSec = safe;
+    }
+
+    const hit = findAyahAtTimeMs(qr.timings, safe * 1000);
+    const nextAyah = explicitAyahNumber ?? hit?.ayahNumber ?? qr.ayahNumber;
+    const ayahChanged = nextAyah !== qr.ayahNumber;
+
+    this.state = {
+      ...this.state,
+      currentSec: safe,
+      durationSec: maxDur,
+      quran: {
+        ...qr,
+        ayahNumber: nextAyah,
+        positionSec: safe,
+        durationSec: maxDur,
+        surahCurrentSec: safe,
+        surahDurationSec: maxDur,
+        ayahCurrentSec: hit?.ayahCurrentSec ?? 0,
+        ayahDurationSec: hit?.ayahDurationSec ?? qr.ayahDurationSec,
+        ayahPct: hit?.ayahPct ?? 0,
+      },
+    };
+    if (ayahChanged) {
+      this.syncMediaSessionMetadata();
+      this.hostCallbacks.onQuranPosition?.(qr.surahNumber, nextAyah, false);
+    }
+    this.syncMediaSessionPosition();
+    this.emit();
+  }
+
   public seekTo(seconds: number): void {
+    if (this.state.activeType === 'quran' && this.state.quran.isChapterMode) {
+      this.seekSurahTo(seconds);
+      return;
+    }
     const safe = Math.max(0, Math.min(this.state.durationSec || seconds, seconds));
     if (this.audio && Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
       try {
         this.audio.currentTime = safe;
+        this.pendingSeekSec = null;
       } catch {
         // Ignore seek race
       }
+    } else {
+      this.pendingSeekSec = safe;
     }
     if (this.state.activeType === 'music') {
       this.state = {
@@ -1099,10 +1793,16 @@ class CentralizedPlaybackService {
         music: {...this.state.music, positionSec: safe},
       };
     } else if (this.state.activeType === 'quran') {
+      const dur = this.state.durationSec;
       this.state = {
         ...this.state,
         currentSec: safe,
-        quran: {...this.state.quran, positionSec: safe},
+        quran: {
+          ...this.state.quran,
+          positionSec: safe,
+          ayahCurrentSec: safe,
+          ayahPct: dur > 0 ? Math.min(100, Math.max(0, (safe / dur) * 100)) : 0,
+        },
       };
     }
     this.syncMediaSessionPosition();
@@ -1116,7 +1816,17 @@ class CentralizedPlaybackService {
 
       if (auto && this.state.music.repeat === 'one' && this.audio) {
         this.audio.currentTime = 0;
-        await this.audio.play().catch(() => {});
+        requestAudioFocus('music');
+        this.resumeAudioContextIfNeeded();
+        await this.audio.play().catch((err) => {
+          this.logPlaybackError('Repeat-one music replay failed', {
+            error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+          });
+          this.updateState({
+            isPlaying: false,
+            errorMsg: this.formatPlayRejectMessage(err, 'music'),
+          });
+        });
         return;
       }
 
@@ -1161,7 +1871,16 @@ class CentralizedPlaybackService {
 
       if (auto && qr.repeatMode === 'ayah' && this.audio) {
         this.audio.currentTime = 0;
-        await this.audio.play().catch(() => {});
+        requestAudioFocus('quran');
+        await this.audio.play().catch((err) => {
+          this.logPlaybackError('Repeat-ayah replay failed', {
+            error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+          });
+          this.updateState({
+            isPlaying: false,
+            errorMsg: this.formatPlayRejectMessage(err, 'quran'),
+          });
+        });
         return;
       }
 
@@ -1189,22 +1908,21 @@ class CentralizedPlaybackService {
   }
 
   public async previous(): Promise<void> {
-    if (this.state.currentSec > 4) {
-      this.seekTo(0);
-      return;
-    }
-
-    if (this.state.activeType === 'music') {
-      const q = this.state.music.queue;
-      if (q.length === 0) return;
-      const idx = q.findIndex((t) => t.id === this.state.music.currentItemId);
-      const prevIdx = idx > 0 ? idx - 1 : q.length - 1;
-      await this.playMusicTrack(q[prevIdx], this.state.isPlaying, 0);
-      return;
-    }
-
     if (this.state.activeType === 'quran') {
       const qr = this.state.quran;
+      if (qr.isChapterMode && qr.timings.length > 0) {
+        if (qr.ayahCurrentSec > 4) {
+          const curT = qr.timings.find((t) => t.ayahNumber === qr.ayahNumber);
+          if (curT) {
+            this.seekSurahTo(curT.startMs / 1000, qr.ayahNumber);
+            return;
+          }
+        }
+      } else if (this.state.currentSec > 4) {
+        this.seekTo(0);
+        return;
+      }
+
       if (qr.ayahNumber > 1) {
         await this.loadQuranAyah(qr.surahNumber, qr.ayahNumber - 1, this.state.isPlaying, 0);
       } else if (qr.surahNumber > 1) {
@@ -1216,6 +1934,20 @@ class CentralizedPlaybackService {
           0,
         );
       }
+      return;
+    }
+
+    if (this.state.currentSec > 4) {
+      this.seekTo(0);
+      return;
+    }
+
+    if (this.state.activeType === 'music') {
+      const q = this.state.music.queue;
+      if (q.length === 0) return;
+      const idx = q.findIndex((t) => t.id === this.state.music.currentItemId);
+      const prevIdx = idx > 0 ? idx - 1 : q.length - 1;
+      await this.playMusicTrack(q[prevIdx], this.state.isPlaying, 0);
     }
   }
 
@@ -1308,6 +2040,16 @@ class CentralizedPlaybackService {
     this.clearSleepTimer();
     this.clearRetryTimer();
     this.unregisterFocus?.();
+    [this.baseAudio, this.eqAudio].forEach((el) => {
+      if (!el) return;
+      try {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch {
+        // Ignore teardown race
+      }
+    });
     this.revokeObjectUrl();
     if (this.audioCtx) void this.audioCtx.close().catch(() => {});
   }

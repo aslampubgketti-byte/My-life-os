@@ -1,12 +1,16 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   Bookmark,
   BookOpen,
   CheckCircle2,
+  Crosshair,
   Download,
   Eye,
   EyeOff,
+  FileText,
+  HardDrive,
   Loader2,
   Moon,
   NotebookPen,
@@ -33,18 +37,25 @@ import {SURAH_INDEX} from '../../data/surahIndex';
 import {IslamicPatternOverlay, SmartImage} from '../visuals';
 import {VISUAL_ASSETS} from '../../lib/visualAssets';
 import {
-  downloadSurahOffline,
+  AyahTiming,
+  fetchSurahTimingMetadata,
   fetchSurahVerified,
+  findAyahAtTimeMs,
+  getReciterMeta,
   LoadedSurah,
   QURAN_RECITERS,
   QURAN_TRANSLATIONS,
-  removeOfflineSurahAudio,
+  quranDownloadId,
+  SurahTimingMetadata,
 } from '../../lib/quranClient';
-import {formatMediaClock} from '../../lib/mediaFiles';
+import {quranDownloadManager, useQuranDownloads} from '../../lib/quranDownloadManager';
+import {formatMediaClock, formatMediaSize} from '../../lib/mediaFiles';
 import {playbackService} from '../../lib/playback/playbackService';
 import {usePlayback} from '../../lib/playback/usePlayback';
 import {genId} from '../../lib/utils';
 import {Card, inputCls, labelCls, primaryBtnCls, secondaryBtnCls, Sheet} from '../ui';
+import {QuranProgressPanel} from './QuranProgressPanel';
+import {QuranDownloadsPanel} from './QuranDownloadsPanel';
 
 interface QuranPlayerViewProps {
   state: AppDataState;
@@ -53,7 +64,7 @@ interface QuranPlayerViewProps {
   onClearJumpTarget?: () => void;
 }
 
-type QuranSubTab = 'read' | 'surahs' | 'bookmarks' | 'memorize';
+type QuranSubTab = 'read' | 'transcript' | 'surahs' | 'downloads' | 'bookmarks' | 'memorize';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5];
 const SLEEP_OPTIONS = [0, 5, 10, 15, 30, 45, 60];
@@ -68,21 +79,41 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
   const mc = state.mediaCenter;
   const prefs = mc.quranPrefs;
   const pb = usePlayback();
+  const {items: downloadItems} = useQuranDownloads();
 
-  const downloadAbortRef = useRef<AbortController | null>(null);
+  const ayahRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const userScrollingUntilRef = useRef<number>(0);
 
   const [subTab, setSubTab] = useState<QuranSubTab>('read');
   const [surahNumber, setSurahNumber] = useState<number>(prefs.lastSurah || 1);
   const [activeAyahNum, setActiveAyahNum] = useState<number>(prefs.lastAyah || 1);
   const [surahSearch, setSurahSearch] = useState('');
+  const [offlineOnlyFilter, setOfflineOnlyFilter] = useState(false);
   const [surahData, setSurahData] = useState<LoadedSurah | null>(null);
+  const [timingMeta, setTimingMeta] = useState<SurahTimingMetadata | null>(null);
   const [loadingSurah, setLoadingSurah] = useState(false);
   const [localErrorMsg, setLocalErrorMsg] = useState<string | null>(null);
+  const [autoFollowPaused, setAutoFollowPaused] = useState(false);
+  const [showTransliteration, setShowTransliteration] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('my_life_os_quran_show_translit');
+      return saved !== '0';
+    } catch {
+      return true;
+    }
+  });
 
-  // Offline download state
-  const [downloading, setDownloading] = useState(false);
-  const [dlDone, setDlDone] = useState(0);
-  const [dlTotal, setDlTotal] = useState(0);
+  const toggleTransliteration = () => {
+    setShowTransliteration((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('my_life_os_quran_show_translit', next ? '1' : '0');
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
 
   // Note modal state
   const [noteAyahNum, setNoteAyahNum] = useState<number | null>(null);
@@ -94,35 +125,73 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
   const [memTargetRepeats, setMemTargetRepeats] = useState<number>(5);
 
   const isQuranActive = pb.activeType === 'quran';
+  const isActiveThisSurah =
+    isQuranActive &&
+    pb.quran.surahNumber === surahNumber &&
+    pb.quran.reciter === prefs.reciter;
   const playing = isQuranActive && pb.isPlaying;
-  const isOfflineAudio = isQuranActive && pb.isOffline;
-  const currentSec = isQuranActive ? pb.currentSec : 0;
-  const durationSec = isQuranActive ? pb.durationSec : 0;
+  const isOfflineAudio = isActiveThisSurah && pb.isOffline;
   const sleepRemainingSec = isQuranActive ? pb.sleepRemainingSec : 0;
   const activeMemId = pb.quran.activeMemLoop?.id ?? null;
   const memLoopCount = pb.quran.activeMemLoop?.completedRepeats ?? 0;
   const errorMsg = localErrorMsg || (isQuranActive ? pb.errorMsg : null);
+
+  // Single unified active Ayah shared across Text, Transcript, Progress Panel, and Header
+  const effectiveActiveAyah = isActiveThisSurah ? pb.quran.ayahNumber : activeAyahNum;
 
   const surahMeta = useMemo(
     () => SURAH_INDEX.find((s) => s.number === surahNumber) ?? SURAH_INDEX[0],
     [surahNumber],
   );
   const activeAyah = useMemo(
-    () => surahData?.ayahs.find((a) => a.numberInSurah === activeAyahNum) ?? surahData?.ayahs[0] ?? null,
-    [activeAyahNum, surahData],
+    () =>
+      surahData?.ayahs.find((a) => a.numberInSurah === effectiveActiveAyah) ??
+      surahData?.ayahs[0] ??
+      null,
+    [effectiveActiveAyah, surahData],
   );
   const translationMeta = useMemo(
     () => QURAN_TRANSLATIONS.find((t) => t.id === prefs.translation) ?? QURAN_TRANSLATIONS[0],
     [prefs.translation],
   );
-  const reciterMeta = useMemo(
-    () => QURAN_RECITERS.find((r) => r.id === prefs.reciter) ?? QURAN_RECITERS[0],
-    [prefs.reciter],
+  const reciterMeta = useMemo(() => getReciterMeta(prefs.reciter), [prefs.reciter]);
+  const reciterSupportsChapterTiming = reciterMeta.quranComReciterId !== null;
+
+  const activeTimings = useMemo(
+    () => (isActiveThisSurah && pb.quran.timings.length > 0 ? pb.quran.timings : timingMeta?.timings ?? []),
+    [isActiveThisSurah, pb.quran.timings, timingMeta],
   );
-  const isCurrentSurahDownloaded = useMemo(
-    () => mc.downloadedSurahs.some((d) => d.surahNumber === surahNumber && d.reciter === prefs.reciter),
-    [mc.downloadedSurahs, prefs.reciter, surahNumber],
+  const timingsByAyah = useMemo(() => {
+    const map = new Map<number, AyahTiming>();
+    for (const t of activeTimings) map.set(t.ayahNumber, t);
+    return map;
+  }, [activeTimings]);
+
+  const currentDownload = useMemo(
+    () => downloadItems.find((d) => d.id === quranDownloadId(prefs.reciter, surahNumber)) ?? null,
+    [downloadItems, prefs.reciter, surahNumber],
   );
+  const isCurrentSurahDownloaded = Boolean(
+    currentDownload?.status === 'completed' && currentDownload.fileVerified,
+  );
+  const verifiedDownloadsCount = useMemo(
+    () => downloadItems.filter((d) => d.status === 'completed' && d.fileVerified).length,
+    [downloadItems],
+  );
+  const currentDownloadPct = useMemo(() => {
+    if (!currentDownload) return 0;
+    if (currentDownload.status === 'completed') return 100;
+    if (currentDownload.mode === 'chapter' && currentDownload.totalBytes > 0) {
+      return Math.min(99, Math.round((currentDownload.downloadedBytes / currentDownload.totalBytes) * 100));
+    }
+    if (currentDownload.mode === 'per_ayah' && currentDownload.totalAyahs > 0) {
+      return Math.min(99, Math.round((currentDownload.completedAyahs / currentDownload.totalAyahs) * 100));
+    }
+    return 0;
+  }, [currentDownload]);
+
+  const displayedErrorMsg =
+    errorMsg || (currentDownload?.status === 'failed' ? currentDownload.errorMsg ?? null : null);
 
   // Sync Quran preferences into centralized playbackService
   useEffect(() => {
@@ -144,13 +213,55 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
     surahMeta.ayahCount,
   ]);
 
-  // Reflect live background transitions (notification/mini-player next/prev surah/ayah)
+  // Keep state.mediaCenter.downloadedSurahs synchronized with verified IndexedDB downloads
   useEffect(() => {
-    if (!isQuranActive || !pb.isPlaying) return;
-    if (pb.quran.surahNumber !== surahNumber) {
+    if (!downloadItems.length && mc.downloadedSurahs.length === 0) return;
+    const verified = downloadItems.filter((d) => d.status === 'completed' && d.fileVerified);
+    const prevKey = mc.downloadedSurahs
+      .map((d) => `${d.reciter}:${d.surahNumber}:${d.sizeBytes ?? 0}:${d.fileVerified ? 1 : 0}`)
+      .sort()
+      .join('|');
+    const nextList = verified.map((d) => ({
+      surahNumber: d.surahNumber,
+      reciter: d.reciter as QuranReciterId,
+      ayahCount: d.ayahCount,
+      savedAt: d.savedAt,
+      sizeBytes: d.totalBytes,
+      mode: d.mode,
+      hasTimings: d.hasTimings,
+      fileVerified: d.fileVerified,
+    }));
+    const nextKey = nextList
+      .map((d) => `${d.reciter}:${d.surahNumber}:${d.sizeBytes ?? 0}:${d.fileVerified ? 1 : 0}`)
+      .sort()
+      .join('|');
+    if (prevKey !== nextKey && nextList.length > 0) {
+      onUpdate((prev) => ({
+        ...prev,
+        mediaCenter: {
+          ...prev.mediaCenter,
+          downloadedSurahs: nextList,
+        },
+      }));
+    } else if (verified.length === 0 && mc.downloadedSurahs.some((d) => d.fileVerified)) {
+      onUpdate((prev) => ({
+        ...prev,
+        mediaCenter: {
+          ...prev.mediaCenter,
+          downloadedSurahs: [],
+        },
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downloadItems]);
+
+  // Reflect live background transitions & seek jumps from playbackService
+  useEffect(() => {
+    if (!isQuranActive) return;
+    if (pb.isPlaying && pb.quran.surahNumber !== surahNumber) {
       setSurahNumber(pb.quran.surahNumber);
     }
-    if (pb.quran.ayahNumber !== activeAyahNum) {
+    if (pb.quran.surahNumber === surahNumber && pb.quran.ayahNumber !== activeAyahNum) {
       setActiveAyahNum(pb.quran.ayahNumber);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +276,7 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
     onClearJumpTarget?.();
   }, [jumpTarget, onClearJumpTarget]);
 
-  // Fetch verified surah text + translation + audio URLs (with IndexedDB offline cache)
+  // Fetch verified surah text + translation + exact ayah timing metadata (with offline IndexedDB cache)
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -178,8 +289,13 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
         setActiveAyahNum((prev) => (prev >= 1 && prev <= data.ayahCount ? prev : 1));
         setMemFrom((prev) => Math.max(1, Math.min(prev, data.ayahCount)));
         setMemTo((prev) => Math.max(1, Math.min(prev || data.ayahCount, data.ayahCount)));
+
+        // Non-blocking timing metadata fetch (cached permanently in IndexedDB for offline sync)
+        const timings = await fetchSurahTimingMetadata(surahNumber, prefs.reciter, data.ayahCount);
+        if (!cancelled) setTimingMeta(timings);
       } catch (err) {
         if (!cancelled) {
+          setTimingMeta(null);
           setLocalErrorMsg(
             err instanceof Error
               ? err.message
@@ -198,11 +314,52 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
     };
   }, [lang, prefs.reciter, prefs.translation, surahNumber]);
 
-  // Cancel any active download on unmount (never stop background audio!)
+  // Detect manual user scroll to avoid fighting the user with auto-scroll
   useEffect(() => {
-    return () => {
-      downloadAbortRef.current?.abort();
+    if (!playing || (subTab !== 'read' && subTab !== 'transcript')) {
+      setAutoFollowPaused(false);
+      return;
+    }
+    const pauseAutoFollow = () => {
+      userScrollingUntilRef.current = Date.now() + 8000;
+      setAutoFollowPaused(true);
     };
+    window.addEventListener('wheel', pauseAutoFollow, {passive: true});
+    window.addEventListener('touchmove', pauseAutoFollow, {passive: true});
+    return () => {
+      window.removeEventListener('wheel', pauseAutoFollow);
+      window.removeEventListener('touchmove', pauseAutoFollow);
+    };
+  }, [playing, subTab]);
+
+  // Intelligent auto-scroll: smoothly bring active Ayah into view only when outside comfort zone
+  useEffect(() => {
+    if (!playing || (subTab !== 'read' && subTab !== 'transcript')) return;
+    if (Date.now() < userScrollingUntilRef.current) return;
+    const el = ayahRefs.current.get(effectiveActiveAyah);
+    if (!el) return;
+    setAutoFollowPaused(false);
+    const rect = el.getBoundingClientRect();
+    const topSafe = 96;
+    const bottomSafe = window.innerHeight - 170;
+    if (rect.top < topSafe || rect.bottom > bottomSafe) {
+      el.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  }, [effectiveActiveAyah, playing, subTab]);
+
+  const resumeAutoFollow = useCallback(() => {
+    userScrollingUntilRef.current = 0;
+    setAutoFollowPaused(false);
+    const el = ayahRefs.current.get(effectiveActiveAyah);
+    if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }, [effectiveActiveAyah]);
+
+  const setAyahRef = useCallback((ayahNum: number, el: HTMLDivElement | null) => {
+    if (el) {
+      ayahRefs.current.set(ayahNum, el);
+    } else {
+      ayahRefs.current.delete(ayahNum);
+    }
   }, []);
 
   const goToAyah = useCallback(
@@ -262,68 +419,56 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
     }
   };
 
-  const handleDownloadOffline = async () => {
-    if (!surahData || downloading) return;
-    const ctrl = new AbortController();
-    downloadAbortRef.current = ctrl;
-    setDownloading(true);
-    setDlDone(0);
-    setDlTotal(surahData.ayahs.length);
+  const handleStartDownload = () => {
+    if (!surahData) return;
     setLocalErrorMsg(null);
-    try {
-      await downloadSurahOffline(
-        surahData,
-        (done, total) => {
-          setDlDone(done);
-          setDlTotal(total);
-        },
-        ctrl.signal,
-      );
-      if (!ctrl.signal.aborted) {
-        onUpdate((prev) => {
-          const exists = prev.mediaCenter.downloadedSurahs.some(
-            (d) => d.surahNumber === surahData.number && d.reciter === surahData.reciter,
-          );
-          if (exists) return prev;
-          return {
-            ...prev,
-            mediaCenter: {
-              ...prev.mediaCenter,
-              downloadedSurahs: [
-                ...prev.mediaCenter.downloadedSurahs,
-                {
-                  surahNumber: surahData.number,
-                  reciter: surahData.reciter,
-                  ayahCount: surahData.ayahCount,
-                  savedAt: new Date().toISOString(),
-                },
-              ],
-            },
-          };
-        });
-      }
-    } catch (err) {
-      if (!ctrl.signal.aborted) {
-        setLocalErrorMsg(err instanceof Error ? err.message : lang === 'uz' ? 'Yuklashda xatolik.' : 'Download failed.');
-      }
-    } finally {
-      setDownloading(false);
-      downloadAbortRef.current = null;
-    }
+    void quranDownloadManager.startDownload(surahData, timingMeta ?? undefined);
   };
 
-  const handleRemoveOffline = async () => {
-    await removeOfflineSurahAudio(prefs.reciter, surahNumber);
-    onUpdate((prev) => ({
-      ...prev,
-      mediaCenter: {
-        ...prev.mediaCenter,
-        downloadedSurahs: prev.mediaCenter.downloadedSurahs.filter(
-          (d) => !(d.surahNumber === surahNumber && d.reciter === prefs.reciter),
-        ),
-      },
-    }));
-  };
+  const handleSeekSurah = useCallback(
+    (seconds: number) => {
+      if (isActiveThisSurah && pb.quran.isChapterMode) {
+        playbackService.seekSurahTo(seconds);
+        return;
+      }
+      if (activeTimings.length > 0) {
+        const hit = findAyahAtTimeMs(activeTimings, seconds * 1000);
+        const targetAyah = hit?.ayahNumber ?? 1;
+        const offsetInAyah = hit?.ayahCurrentSec ?? 0;
+        setActiveAyahNum(targetAyah);
+        void playbackService.loadQuranAyah(surahNumber, targetAyah, playing, offsetInAyah);
+      }
+    },
+    [activeTimings, isActiveThisSurah, pb.quran.isChapterMode, playing, surahNumber],
+  );
+
+  const handlePlayDownloaded = useCallback(
+    (targetSurah: number, targetReciter: QuranReciterId) => {
+      setLocalErrorMsg(null);
+      if (targetReciter !== prefs.reciter) {
+        onUpdate((prev) => ({
+          ...prev,
+          mediaCenter: {
+            ...prev.mediaCenter,
+            quranPrefs: {...prev.mediaCenter.quranPrefs, reciter: targetReciter},
+          },
+        }));
+      }
+      playbackService.syncQuranPrefs({
+        reciter: targetReciter,
+        translation: prefs.translation,
+        repeatMode: prefs.repeatMode,
+        rangeFrom: prefs.rangeFrom || 1,
+        rangeTo: prefs.rangeTo || surahMeta.ayahCount,
+        playbackRate: prefs.playbackRate || 1,
+      });
+      setSurahNumber(targetSurah);
+      setActiveAyahNum(1);
+      setSubTab('read');
+      void playbackService.loadQuranAyah(targetSurah, 1, true, 0);
+    },
+    [onUpdate, prefs.reciter],
+  );
 
   const toggleBookmark = (ayahNum: number) => {
     const existing = mc.quranBookmarks.find(
@@ -453,15 +598,26 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
 
   const filteredSurahs = useMemo(() => {
     const q = surahSearch.trim().toLowerCase();
-    if (!q) return SURAH_INDEX;
-    return SURAH_INDEX.filter(
-      (s) =>
+    return SURAH_INDEX.filter((s) => {
+      if (offlineOnlyFilter) {
+        const ready = downloadItems.some(
+          (d) =>
+            d.surahNumber === s.number &&
+            d.reciter === prefs.reciter &&
+            d.status === 'completed' &&
+            d.fileVerified,
+        );
+        if (!ready) return false;
+      }
+      if (!q) return true;
+      return (
         String(s.number) === q ||
         s.nameEn.toLowerCase().includes(q) ||
         s.translationEn.toLowerCase().includes(q) ||
-        s.nameAr.includes(q),
-    );
-  }, [surahSearch]);
+        s.nameAr.includes(q)
+      );
+    });
+  }, [downloadItems, offlineOnlyFilter, prefs.reciter, surahSearch]);
 
   return (
     <div className="space-y-4">
@@ -505,30 +661,62 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {downloading ? (
+            {currentDownload?.status === 'downloading' ? (
               <button
                 type="button"
-                onClick={() => downloadAbortRef.current?.abort()}
-                className="min-h-[40px] px-3 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-medium flex items-center gap-1.5"
+                onClick={() => quranDownloadManager.pauseDownload(prefs.reciter, surahNumber)}
+                className="min-h-[40px] px-3 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                {dlDone}/{dlTotal} · {lang === 'uz' ? 'Bekor' : 'Cancel'}
+                {currentDownloadPct}% · {lang === 'uz' ? 'Pauza' : 'Pause'}
+              </button>
+            ) : currentDownload?.status === 'paused' ? (
+              <button
+                type="button"
+                onClick={() =>
+                  void quranDownloadManager.resumeDownload(surahNumber, prefs.reciter, prefs.translation)
+                }
+                className="min-h-[40px] px-3 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {currentDownloadPct}% · {lang === 'uz' ? 'Davom' : 'Resume'}
               </button>
             ) : isCurrentSurahDownloaded ? (
               <button
                 type="button"
-                onClick={() => void handleRemoveOffline()}
-                className="min-h-[40px] px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-medium flex items-center gap-1.5"
+                onClick={() => setSubTab('downloads')}
+                className="min-h-[40px] px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <WifiOff className="w-3.5 h-3.5" />
                 {lang === 'uz' ? 'Oflayn tayyor' : 'Saved offline'}
+                {currentDownload?.totalBytes ? ` · ${formatMediaSize(currentDownload.totalBytes)}` : ''}
+              </button>
+            ) : currentDownload?.status === 'failed' ? (
+              <button
+                type="button"
+                onClick={() =>
+                  void quranDownloadManager.retryDownload(surahNumber, prefs.reciter, prefs.translation)
+                }
+                className="min-h-[40px] px-3 rounded-xl bg-rose-500/20 border border-rose-400/35 text-rose-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {lang === 'uz' ? 'Qayta urinish' : 'Retry'}
+              </button>
+            ) : !reciterMeta.supportsOfflineDownload ? (
+              <button
+                type="button"
+                onClick={() => setSubTab('downloads')}
+                className="min-h-[40px] px-3 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                {lang === 'uz' ? 'Faqat onlayn' : 'Online only'}
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => void handleDownloadOffline()}
+                onClick={handleStartDownload}
                 disabled={!surahData}
-                className="min-h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40"
+                className="min-h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 {lang === 'uz' ? 'Oflayn yuklash' : 'Download'}
@@ -537,17 +725,37 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
           </div>
         </div>
 
+        {/* Dedicated Surah + Ayah Progress Panel */}
+        <QuranProgressPanel
+          lang={lang}
+          surahNameEn={surahMeta.nameEn}
+          surahNumber={surahMeta.number}
+          activeAyahNum={effectiveActiveAyah}
+          ayahCount={surahMeta.ayahCount}
+          isActiveThisSurah={isActiveThisSurah}
+          isOfflineAudio={isOfflineAudio || isCurrentSurahDownloaded}
+          isChapterMode={isActiveThisSurah && pb.quran.isChapterMode}
+          syncMode={isActiveThisSurah ? pb.quran.syncMode : activeTimings.length > 0 ? 'chapter_exact' : 'none'}
+          reciterSupportsChapterTiming={reciterSupportsChapterTiming}
+          surahCurrentSec={isActiveThisSurah ? pb.quran.surahCurrentSec : 0}
+          surahDurationSec={isActiveThisSurah ? pb.quran.surahDurationSec : 0}
+          ayahCurrentSec={isActiveThisSurah ? pb.quran.ayahCurrentSec : 0}
+          ayahDurationSec={isActiveThisSurah ? pb.quran.ayahDurationSec : 0}
+          ayahPct={isActiveThisSurah ? pb.quran.ayahPct : 0}
+          timings={activeTimings}
+          onSeekSurah={handleSeekSurah}
+          onSeekAyah={(sec) => playbackService.seekTo(sec)}
+        />
+
         {/* Active Audio Controls */}
         <div className="relative z-10 space-y-3">
-          <div className="flex items-center justify-between text-xs text-emerald-200/90 tabular-nums">
-            <span>
-              {activeAyah ? `${surahMeta.nameEn} · ${activeAyah.numberInSurah}-oyat` : '—'}
-              {activeMemId ? ` · Yodlash (${memLoopCount + 1})` : ''}
-            </span>
-            <span>
-              {formatMediaClock(currentSec)} / {formatMediaClock(durationSec)}
-            </span>
-          </div>
+          {activeMemId && (
+            <div className="text-center text-[11px] font-medium text-emerald-300 tabular-nums">
+              {lang === 'uz'
+                ? `Yodlash takrori: ${memLoopCount + 1}`
+                : `Memorization loop: ${memLoopCount + 1}`}
+            </div>
+          )}
 
           <div className="flex items-center justify-center gap-4">
             <button
@@ -565,7 +773,13 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
               className="w-16 h-16 rounded-full glass-btn-primary flex items-center justify-center shadow-xl disabled:opacity-40 cursor-pointer"
               aria-label={playing ? (lang === 'uz' ? 'Toʻxtatish' : 'Pause') : lang === 'uz' ? 'Ijro etish' : 'Play'}
             >
-              {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-0.5" />}
+              {isQuranActive && (pb.isLoading || pb.isBuffering) && !playing ? (
+                <Loader2 className="w-7 h-7 animate-spin" />
+              ) : playing ? (
+                <Pause className="w-7 h-7 fill-current" />
+              ) : (
+                <Play className="w-7 h-7 fill-current ml-0.5" />
+              )}
             </button>
             <button
               type="button"
@@ -715,37 +929,88 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {(
           [
-            {id: 'read', uz: 'Oʻqish / Tinglash', en: 'Read & Listen'},
+            {id: 'read', uz: 'Qurʼon matni', en: 'Quran Text'},
+            {id: 'transcript', uz: 'Transkript', en: 'Transcript'},
             {id: 'surahs', uz: '114 Sura', en: '114 Surahs'},
-            {id: 'bookmarks', uz: `Belgi & Izoh (${mc.quranBookmarks.length + mc.quranNotes.length})`, en: `Marks & Notes (${mc.quranBookmarks.length + mc.quranNotes.length})`},
-            {id: 'memorize', uz: 'Yodlash rejimi', en: 'Memorize'},
+            {
+              id: 'downloads',
+              uz: `Oflayn${verifiedDownloadsCount > 0 ? ` (${verifiedDownloadsCount})` : ''}`,
+              en: `Offline${verifiedDownloadsCount > 0 ? ` (${verifiedDownloadsCount})` : ''}`,
+            },
+            {
+              id: 'bookmarks',
+              uz: `Belgi & Izoh (${mc.quranBookmarks.length + mc.quranNotes.length})`,
+              en: `Marks & Notes (${mc.quranBookmarks.length + mc.quranNotes.length})`,
+            },
+            {id: 'memorize', uz: 'Yodlash', en: 'Memorize'},
           ] as {id: QuranSubTab; uz: string; en: string}[]
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setSubTab(tab.id)}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap ${
+            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap flex items-center gap-1.5 cursor-pointer transition-colors ${
               subTab === tab.id
                 ? 'bg-emerald-600 text-white'
-                : 'glass-card text-slate-600 dark:text-slate-300'
+                : 'glass-card text-slate-600 dark:text-[#A7B3AC] hover:text-slate-900 dark:hover:text-[#F5F7F5]'
             }`}
           >
-            {lang === 'uz' ? tab.uz : tab.en}
+            {tab.id === 'transcript' && <FileText className="w-3.5 h-3.5" />}
+            {tab.id === 'downloads' && <HardDrive className="w-3.5 h-3.5" />}
+            <span>{lang === 'uz' ? tab.uz : tab.en}</span>
           </button>
         ))}
       </div>
 
-      {errorMsg && (
-        <div className="rounded-xl bg-rose-500/15 border border-rose-500/30 p-3 flex items-start gap-2 text-xs text-rose-200">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
+      {displayedErrorMsg && (
+        <div className="rounded-xl bg-rose-500/15 border border-rose-500/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-200">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{displayedErrorMsg}</span>
+          </div>
+          {verifiedDownloadsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setSubTab('downloads')}
+              className="min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-medium whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'uz' ? `Oflayn suralar (${verifiedDownloadsCount})` : `Offline surahs (${verifiedDownloadsCount})`}
+            </button>
+          )}
         </div>
       )}
 
-      {/* TAB: Read / Listen */}
+      {/* TAB: Quran Text (Read & Listen) */}
       {subTab === 'read' && (
         <div className="space-y-3">
+          {!reciterSupportsChapterTiming && (
+            <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/90">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                <span>
+                  {lang === 'uz'
+                    ? `${reciterMeta.name} faqat onlayn oyatma-oyat rejimida ishlaydi. Oflayn yuklash va aniq transkript sinxronizatsiyasi uchun Alafasy, Husary yoki Abdul Basit qorisini tanlang.`
+                    : `${reciterMeta.name} is online per-ayah only. Switch to Alafasy, Husary, or Abdul Basit for offline downloads and exact transcript sync.`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate((prev) => ({
+                    ...prev,
+                    mediaCenter: {
+                      ...prev.mediaCenter,
+                      quranPrefs: {...prev.mediaCenter.quranPrefs, reciter: 'ar.alafasy'},
+                    },
+                  }))
+                }
+                className="min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-medium whitespace-nowrap cursor-pointer"
+              >
+                {lang === 'uz' ? 'Alafasy ga oʻtish' : 'Use Alafasy'}
+              </button>
+            </div>
+          )}
+
           {loadingSurah ? (
             <Card className="p-10 flex flex-col items-center justify-center gap-2 text-slate-400">
               <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
@@ -755,7 +1020,8 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
             <>
               <div className="space-y-2.5">
                 {surahData.ayahs.map((ayah) => {
-                  const isActive = activeAyahNum === ayah.numberInSurah;
+                  const isActive = effectiveActiveAyah === ayah.numberInSurah;
+                  const timing = timingsByAyah.get(ayah.numberInSurah);
                   const isBookmarked = mc.quranBookmarks.some(
                     (b) => b.surahNumber === surahNumber && b.ayahNumberInSurah === ayah.numberInSurah,
                   );
@@ -763,29 +1029,52 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                     (n) => n.surahNumber === surahNumber && n.ayahNumberInSurah === ayah.numberInSurah,
                   );
                   return (
-                    <Card
+                    <div
                       key={ayah.globalNumber}
-                      className={`p-4 space-y-3 transition-colors ${
-                        isActive ? 'border-emerald-500/60 bg-emerald-500/[0.06]' : ''
+                      ref={(el) => setAyahRef(ayah.numberInSurah, el)}
+                      className={`rounded-2xl border p-4 space-y-3 transition-colors duration-300 ${
+                        isActive
+                          ? 'bg-emerald-500/[0.12] border-emerald-500/40 border-r-[3px] border-r-emerald-400'
+                          : 'glass-card border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/25'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-emerald-500 dark:text-emerald-400 tabular-nums">
-                          {surahData.number}:{ayah.numberInSurah} · Juz {ayah.juz}
-                        </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums transition-colors ${
+                              isActive
+                                ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40'
+                                : 'text-emerald-600 dark:text-emerald-400/90'
+                            }`}
+                          >
+                            {surahData.number}:{ayah.numberInSurah}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-[#748078] tabular-nums">
+                            {lang === 'uz' ? `Juz ${ayah.juz}` : `Juz ${ayah.juz}`}
+                            {timing ? ` · ${formatMediaClock(timing.startMs / 1000)}` : ''}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => goToAyah(ayah.numberInSurah, true)}
-                            className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-emerald-500 hover:bg-emerald-500/10"
+                            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
+                              isActive && playing
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'text-emerald-500 hover:bg-emerald-500/10'
+                            }`}
                             aria-label={lang === 'uz' ? 'Oyatni ijro etish' : 'Play ayah'}
                           >
-                            <Play className="w-4 h-4 fill-current" />
+                            {isActive && playing ? (
+                              <Pause className="w-4 h-4 fill-current" />
+                            ) : (
+                              <Play className="w-4 h-4 fill-current" />
+                            )}
                           </button>
                           <button
                             type="button"
                             onClick={() => toggleBookmark(ayah.numberInSurah)}
-                            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center hover:bg-white/5 ${
+                            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center hover:bg-white/5 cursor-pointer ${
                               isBookmarked ? 'text-amber-400' : 'text-slate-400'
                             }`}
                             aria-label="Bookmark ayah"
@@ -795,7 +1084,7 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                           <button
                             type="button"
                             onClick={() => openNoteEditor(ayah.numberInSurah)}
-                            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center hover:bg-white/5 ${
+                            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center hover:bg-white/5 cursor-pointer ${
                               note ? 'text-emerald-400' : 'text-slate-400'
                             }`}
                             aria-label="Personal note"
@@ -808,14 +1097,25 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                       {/* Unmodified Original Arabic Uthmani Text */}
                       <p
                         dir="rtl"
-                        className="font-arabic text-right leading-[2.1] text-slate-900 dark:text-slate-50 select-text"
+                        onClick={() => goToAyah(ayah.numberInSurah, true)}
+                        className={`font-arabic text-right leading-[2.15] select-text cursor-pointer transition-colors ${
+                          isActive
+                            ? 'text-slate-950 dark:text-[#F5F7F5]'
+                            : 'text-slate-900 dark:text-[#DCE5DF]'
+                        }`}
                         style={{fontSize: `${prefs.arabicFontSize || 28}px`}}
                       >
                         {ayah.textAr}
                       </p>
 
                       {prefs.showTranslation && ayah.translation && (
-                        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-white/10 pt-2.5">
+                        <p
+                          className={`text-sm leading-relaxed border-t pt-2.5 ${
+                            isActive
+                              ? 'border-emerald-500/25 text-slate-800 dark:text-[#E6EEE9]'
+                              : 'border-slate-100 dark:border-white/[0.08] text-slate-600 dark:text-[#A7B3AC]'
+                          }`}
+                        >
                           {ayah.translation}
                         </p>
                       )}
@@ -826,20 +1126,26 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                           {note.content}
                         </div>
                       )}
-                    </Card>
+                    </div>
                   );
                 })}
               </div>
 
               {/* Verified Source Attribution & Tafsir Transparency */}
-              <Card className="p-3.5 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+              <Card className="p-3.5 text-[11px] text-slate-500 dark:text-[#A7B3AC] space-y-1">
                 <p>
-                  <strong className="text-slate-700 dark:text-slate-200">{lang === 'uz' ? 'Manba:' : 'Source:'}</strong>{' '}
+                  <strong className="text-slate-700 dark:text-[#F5F7F5]">{lang === 'uz' ? 'Manba:' : 'Source:'}</strong>{' '}
                   Al-Qurʼon al-Karim (quran-uthmani, oʻzgartirilmagan asl arabcha matn) · {reciterMeta.name} ({reciterMeta.sourceLabel})
                 </p>
+                {timingMeta && (
+                  <p>
+                    <strong className="text-slate-700 dark:text-[#F5F7F5]">{lang === 'uz' ? 'Tayming:' : 'Timings:'}</strong>{' '}
+                    {reciterMeta.timingSourceLabel}
+                  </p>
+                )}
                 {prefs.translation !== 'none' && (
                   <p>
-                    <strong className="text-slate-700 dark:text-slate-200">{lang === 'uz' ? 'Tarjima:' : 'Translation:'}</strong>{' '}
+                    <strong className="text-slate-700 dark:text-[#F5F7F5]">{lang === 'uz' ? 'Tarjima:' : 'Translation:'}</strong>{' '}
                     {translationMeta.attribution}
                   </p>
                 )}
@@ -857,58 +1163,445 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
         </div>
       )}
 
+      {/* TAB: Synchronized Transcript View */}
+      {subTab === 'transcript' && (
+        <div className="space-y-3">
+          {/* Transcript Display Controls */}
+          <Card className="p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-900 dark:text-[#F5F7F5]">
+                {lang === 'uz' ? 'Sinxron transkript' : 'Synchronized Transcript'}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#748078]">
+                {lang === 'uz'
+                  ? 'Istalgan oyatga bosib aynan oʻsha joyidan tinglang.'
+                  : 'Tap any ayah row to jump directly to its timestamp.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleTransliteration}
+                className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                  showTransliteration
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                    : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-[#A7B3AC]'
+                }`}
+              >
+                {lang === 'uz' ? 'Talaffuz' : 'Translit.'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate((prev) => ({
+                    ...prev,
+                    mediaCenter: {
+                      ...prev.mediaCenter,
+                      quranPrefs: {
+                        ...prev.mediaCenter.quranPrefs,
+                        showTranslation: !prev.mediaCenter.quranPrefs.showTranslation,
+                      },
+                    },
+                  }))
+                }
+                className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                  prefs.showTranslation
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                    : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-[#A7B3AC]'
+                }`}
+              >
+                {lang === 'uz' ? 'Tarjima' : 'Trans.'}
+              </button>
+            </div>
+          </Card>
+
+          {!reciterSupportsChapterTiming && (
+            <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/90">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                <span>
+                  {lang === 'uz'
+                    ? `${reciterMeta.name} uchun aniq millisekund tayming xaritasi yoʻq (faqat onlayn). Aniq sinxron va oflayn transkript uchun Alafasy, Husary yoki Abdul Basit qorisini tanlang.`
+                    : `Exact millisecond timestamps are unavailable for ${reciterMeta.name}. Switch to Alafasy, Husary, or Abdul Basit for synced offline transcript.`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate((prev) => ({
+                    ...prev,
+                    mediaCenter: {
+                      ...prev.mediaCenter,
+                      quranPrefs: {...prev.mediaCenter.quranPrefs, reciter: 'ar.alafasy'},
+                    },
+                  }))
+                }
+                className="min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-medium whitespace-nowrap cursor-pointer"
+              >
+                {lang === 'uz' ? 'Alafasy ga oʻtish' : 'Use Alafasy'}
+              </button>
+            </div>
+          )}
+
+          {loadingSurah ? (
+            <Card className="p-10 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
+              <p className="text-xs">{lang === 'uz' ? 'Transkript tayyorlanmoqda...' : 'Preparing synchronized transcript...'}</p>
+            </Card>
+          ) : surahData ? (
+            <Card className="divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
+              {surahData.ayahs.map((ayah) => {
+                const isActive = effectiveActiveAyah === ayah.numberInSurah;
+                const timing = timingsByAyah.get(ayah.numberInSurah);
+                return (
+                  <div
+                    key={ayah.globalNumber}
+                    ref={(el) => setAyahRef(ayah.numberInSurah, el)}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => goToAyah(ayah.numberInSurah, true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        goToAyah(ayah.numberInSurah, true);
+                      }
+                    }}
+                    className={`p-3.5 sm:p-4 flex items-start gap-3 cursor-pointer transition-colors duration-300 text-left ${
+                      isActive
+                        ? 'bg-emerald-500/[0.12] border-r-[3px] border-r-emerald-400'
+                        : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+                    }`}
+                  >
+                    {/* Ayah Number + Exact Timestamp Column */}
+                    <div className="w-14 shrink-0 flex flex-col items-center gap-1 pt-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums ${
+                          isActive
+                            ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/40'
+                            : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-[#A7B3AC]'
+                        }`}
+                      >
+                        {ayah.numberInSurah}
+                      </span>
+                      {timing && (
+                        <span
+                          className={`text-[10px] tabular-nums ${
+                            isActive ? 'text-emerald-300 font-medium' : 'text-slate-400 dark:text-[#748078]'
+                          }`}
+                        >
+                          {formatMediaClock(timing.startMs / 1000)}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Synchronized Arabic + Verified Transliteration + Optional Translation */}
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <p
+                        dir="rtl"
+                        className={`font-arabic text-right leading-[2] ${
+                          isActive
+                            ? 'text-slate-950 dark:text-[#F5F7F5]'
+                            : 'text-slate-800 dark:text-[#DCE5DF]'
+                        }`}
+                        style={{fontSize: `${Math.max(20, (prefs.arabicFontSize || 28) - 4)}px`}}
+                      >
+                        {ayah.textAr}
+                      </p>
+                      {showTransliteration && ayah.transliteration && (
+                        <p
+                          className={`text-xs italic leading-relaxed ${
+                            isActive
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-slate-500 dark:text-[#A7B3AC]'
+                          }`}
+                        >
+                          {ayah.transliteration}
+                        </p>
+                      )}
+                      {prefs.showTranslation && ayah.translation && (
+                        <p
+                          className={`text-xs leading-relaxed ${
+                            isActive
+                              ? 'text-slate-700 dark:text-[#DCE5DF]'
+                              : 'text-slate-500 dark:text-[#748078]'
+                          }`}
+                        >
+                          {ayah.translation}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </Card>
+          ) : null}
+        </div>
+      )}
+
+      {/* TAB: Offline Downloads */}
+      {subTab === 'downloads' && (
+        <QuranDownloadsPanel
+          lang={lang}
+          currentSurahNumber={surahNumber}
+          currentReciter={prefs.reciter}
+          currentTranslation={prefs.translation}
+          canStartCurrent={Boolean(surahData)}
+          onStartCurrentDownload={handleStartDownload}
+          onPlayDownloaded={handlePlayDownloaded}
+          onSwitchReciter={(rec) =>
+            onUpdate((prev) => ({
+              ...prev,
+              mediaCenter: {
+                ...prev.mediaCenter,
+                quranPrefs: {...prev.mediaCenter.quranPrefs, reciter: rec},
+              },
+            }))
+          }
+        />
+      )}
+
       {/* TAB: All 114 Surahs */}
       {subTab === 'surahs' && (
         <div className="space-y-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={surahSearch}
-              onChange={(e) => setSurahSearch(e.target.value)}
-              placeholder={lang === 'uz' ? 'Sura nomi yoki raqami (1–114)...' : 'Search surah name or number (1–114)...'}
-              className={`${inputCls} pl-9`}
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={surahSearch}
+                onChange={(e) => setSurahSearch(e.target.value)}
+                placeholder={lang === 'uz' ? 'Sura nomi yoki raqami (1–114)...' : 'Search surah name or number (1–114)...'}
+                className={`${inputCls} pl-9`}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setOfflineOnlyFilter((v) => !v)}
+              className={`min-h-[42px] px-3 rounded-xl border text-xs font-medium whitespace-nowrap flex items-center gap-1.5 cursor-pointer transition-colors ${
+                offlineOnlyFilter
+                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  : 'glass-surface border-slate-200 dark:border-white/[0.09] text-slate-600 dark:text-[#A7B3AC]'
+              }`}
+            >
+              <WifiOff className="w-3.5 h-3.5" />
+              <span>{lang === 'uz' ? 'Oflayn' : 'Offline'}</span>
+            </button>
           </div>
-          <div className="grid sm:grid-cols-2 gap-2">
-            {filteredSurahs.map((s) => {
-              const downloaded = mc.downloadedSurahs.some(
-                (d) => d.surahNumber === s.number && d.reciter === prefs.reciter,
-              );
-              const active = s.number === surahNumber;
-              return (
-                <button
-                  key={s.number}
-                  type="button"
-                  onClick={() => {
-                    setSurahNumber(s.number);
-                    setActiveAyahNum(1);
-                    setSubTab('read');
-                  }}
-                  className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-3 transition-colors ${
-                    active
-                      ? 'border-emerald-500 bg-emerald-500/10'
-                      : 'border-slate-200 dark:border-white/[0.09] glass-surface hover:border-emerald-500/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
-                      {s.number}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate">{s.nameEn}</p>
-                      <p className="text-[11px] text-slate-500 truncate tabular-nums">
-                        {s.ayahCount} {lang === 'uz' ? 'oyat' : 'ayahs'} · {s.revelationType === 'Meccan' ? 'Makkiy' : 'Madaniy'}
-                        {downloaded ? ' · Oflayn' : ''}
-                      </p>
+
+          {filteredSurahs.length === 0 ? (
+            <Card className="p-6 text-center space-y-2">
+              <WifiOff className="w-6 h-6 mx-auto text-emerald-400/60" />
+              <p className="text-xs text-slate-500 dark:text-[#A7B3AC]">
+                {offlineOnlyFilter
+                  ? lang === 'uz'
+                    ? 'Hali bu qori uchun oflayn suralar yuklab olinmagan.'
+                    : 'No offline surahs downloaded for this reciter yet.'
+                  : lang === 'uz'
+                  ? 'Hech qanday sura topilmadi.'
+                  : 'No surahs matched your search.'}
+              </p>
+            </Card>
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-2">
+              {filteredSurahs.map((s) => {
+                const dl = downloadItems.find(
+                  (d) => d.id === quranDownloadId(prefs.reciter, s.number),
+                );
+                const downloaded = Boolean(dl?.status === 'completed' && dl.fileVerified);
+                const isDownloading = dl?.status === 'downloading';
+                const isPaused = dl?.status === 'paused';
+                const isFailed = dl?.status === 'failed';
+                const pct = dl
+                  ? dl.status === 'completed'
+                    ? 100
+                    : dl.mode === 'chapter' && dl.totalBytes > 0
+                    ? Math.min(99, Math.round((dl.downloadedBytes / dl.totalBytes) * 100))
+                    : dl.mode === 'per_ayah' && dl.totalAyahs > 0
+                    ? Math.min(99, Math.round((dl.completedAyahs / dl.totalAyahs) * 100))
+                    : 0
+                  : 0;
+                const active = s.number === surahNumber;
+                const statusLabel = downloaded
+                  ? `${lang === 'uz' ? 'Yuklab olingan' : 'Downloaded'}${dl?.totalBytes ? ` · ${formatMediaSize(dl.totalBytes)}` : ''}`
+                  : isDownloading
+                  ? `${lang === 'uz' ? 'Yuklanmoqda' : 'Downloading'} ${pct}%`
+                  : isPaused
+                  ? `${lang === 'uz' ? 'Toʻxtatilgan' : 'Paused'} ${pct}%`
+                  : isFailed
+                  ? lang === 'uz'
+                    ? 'Xatolik'
+                    : 'Failed'
+                  : lang === 'uz'
+                  ? 'Yuklanmagan'
+                  : 'Not Downloaded';
+
+                return (
+                  <div
+                    key={s.number}
+                    className={`p-3 rounded-2xl border space-y-2 transition-colors ${
+                      active
+                        ? 'border-emerald-500/60 bg-emerald-500/10'
+                        : 'border-slate-200 dark:border-white/[0.09] glass-surface hover:border-emerald-500/35'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSurahNumber(s.number);
+                          setActiveAyahNum(1);
+                          setSubTab('read');
+                        }}
+                        className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+                      >
+                        <span className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+                          {s.number}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-semibold truncate">{s.nameEn}</p>
+                            <span
+                              className="font-arabic text-base text-emerald-600 dark:text-emerald-300 shrink-0"
+                              dir="rtl"
+                            >
+                              {s.nameAr}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-[#A7B3AC] truncate tabular-nums">
+                            {s.ayahCount} {lang === 'uz' ? 'oyat' : 'ayahs'} ·{' '}
+                            <span
+                              className={
+                                downloaded
+                                  ? 'text-emerald-500 dark:text-emerald-400 font-medium'
+                                  : isFailed
+                                  ? 'text-rose-400 font-medium'
+                                  : isDownloading || isPaused
+                                  ? 'text-amber-400 font-medium'
+                                  : 'text-slate-400 dark:text-[#748078]'
+                              }
+                            >
+                              {statusLabel}
+                            </span>
+                          </p>
+                        </div>
+                      </button>
+
+                      {/* Inline per-Surah Offline Download Controls */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {downloaded ? (
+                          <button
+                            type="button"
+                            onClick={() => handlePlayDownloaded(s.number, prefs.reciter)}
+                            aria-label={lang === 'uz' ? 'Oflayn ijro etish' : 'Play offline'}
+                            className="min-w-[34px] min-h-[34px] rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 flex items-center justify-center cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                        ) : isDownloading ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => quranDownloadManager.pauseDownload(prefs.reciter, s.number)}
+                              aria-label={lang === 'uz' ? 'Pauza' : 'Pause download'}
+                              className="min-w-[34px] min-h-[34px] rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 flex items-center justify-center cursor-pointer"
+                            >
+                              <Pause className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void quranDownloadManager.cancelDownload(prefs.reciter, s.number)
+                              }
+                              aria-label={lang === 'uz' ? 'Bekor qilish' : 'Cancel download'}
+                              className="min-w-[34px] min-h-[34px] rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : isPaused ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void quranDownloadManager.resumeDownload(
+                                  s.number,
+                                  prefs.reciter,
+                                  prefs.translation,
+                                )
+                              }
+                              aria-label={lang === 'uz' ? 'Davom ettirish' : 'Resume download'}
+                              className="min-w-[34px] min-h-[34px] rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 flex items-center justify-center cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void quranDownloadManager.cancelDownload(prefs.reciter, s.number)
+                              }
+                              aria-label={lang === 'uz' ? 'Bekor qilish' : 'Cancel download'}
+                              className="min-w-[34px] min-h-[34px] rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : isFailed ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void quranDownloadManager.retryDownload(
+                                s.number,
+                                prefs.reciter,
+                                prefs.translation,
+                              )
+                            }
+                            aria-label={lang === 'uz' ? 'Qayta urinish' : 'Retry download'}
+                            className="min-w-[34px] min-h-[34px] rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 flex items-center justify-center cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                        ) : reciterMeta.supportsOfflineDownload ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void quranDownloadManager
+                                .startDownloadBySurah(s.number, prefs.reciter, prefs.translation)
+                                .catch((err) =>
+                                  setLocalErrorMsg(
+                                    err instanceof Error
+                                      ? err.message
+                                      : lang === 'uz'
+                                      ? 'Yuklashda xatolik.'
+                                      : 'Download failed.',
+                                  ),
+                                )
+                            }
+                            aria-label={lang === 'uz' ? 'Surani yuklab olish' : 'Download surah'}
+                            className="min-w-[34px] min-h-[34px] rounded-lg bg-white/5 hover:bg-emerald-500/15 text-slate-400 hover:text-emerald-400 flex items-center justify-center cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
+
+                    {(isDownloading || isPaused) && (
+                      <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-[width] duration-200 ${
+                            isPaused ? 'bg-amber-400' : 'bg-emerald-400'
+                          }`}
+                          style={{width: `${pct}%`}}
+                        />
+                      </div>
+                    )}
+                    {isFailed && dl?.errorMsg && (
+                      <p className="text-[11px] text-rose-300 leading-snug">{dl.errorMsg}</p>
+                    )}
                   </div>
-                  <span className="font-arabic text-lg text-emerald-600 dark:text-emerald-300 shrink-0" dir="rtl">
-                    {s.nameAr}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1148,6 +1841,20 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
               ))}
             </Card>
           )}
+        </div>
+      )}
+
+      {/* Floating Resume Auto-Follow Button (shown only after manual scroll during playback) */}
+      {autoFollowPaused && playing && (subTab === 'read' || subTab === 'transcript') && (
+        <div className="fixed bottom-[154px] lg:bottom-24 right-4 z-[41]">
+          <button
+            type="button"
+            onClick={resumeAutoFollow}
+            className="min-h-[38px] px-3.5 rounded-full glass-elevated border border-emerald-400/40 text-emerald-300 text-xs font-medium shadow-lg flex items-center gap-1.5 cursor-pointer hover:bg-emerald-500/20 transition-colors"
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            {lang === 'uz' ? 'Kuzatishni tiklash' : 'Follow active ayah'}
+          </button>
         </div>
       )}
 

@@ -2,17 +2,22 @@ import {User, deleteUser} from 'firebase/auth';
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   updateDoc,
   where,
   writeBatch,
   deleteDoc,
+  Query,
   QueryDocumentSnapshot,
+  QuerySnapshot,
   DocumentData,
 } from 'firebase/firestore';
 import {
@@ -38,6 +43,7 @@ import {
   CloudDocEnvelope,
   DEFAULT_SYNC_TOGGLES,
   applyModuleSnapshotToState,
+  areJsonEqual,
   buildModulePayload,
   createEmptyTombstones,
   estimateJsonBytes,
@@ -57,11 +63,51 @@ import {
 } from './firebase';
 
 const TOMBSTONES_KEY = 'my_life_os_tombstones_v1';
+const SYNCED_REVS_KEY = 'my_life_os_synced_revs_v1';
 const LAST_SYNC_KEY = 'my_life_os_last_sync_v1';
 const SYNC_QUEUE_KEY = 'my_life_os_sync_queue_v1';
 const MIGRATION_CKPT_KEY = 'my_life_os_migration_ckpt_v1';
 const MAX_FIRESTORE_DOC_BYTES = 900_000;
 const BATCH_CHUNK_SIZE = 300;
+export const SYNC_PAGE_SIZE = 250;
+const MAX_PAGINATION_PAGES = 200; // Safety guard: up to 50,000 docs per collection
+
+export type SyncedRevisionsMap = Record<keyof TombstoneMap, Record<string, number>>;
+
+export function createEmptySyncedRevisions(): SyncedRevisionsMap {
+  return {
+    tasks: {},
+    habits: {},
+    journal: {},
+    notes: {},
+    transactions: {},
+  };
+}
+
+export function loadSyncedRevisions(): SyncedRevisionsMap {
+  try {
+    const raw = localStorage.getItem(SYNCED_REVS_KEY);
+    if (!raw) return createEmptySyncedRevisions();
+    const parsed = JSON.parse(raw) as Partial<SyncedRevisionsMap>;
+    return {
+      tasks: parsed.tasks || {},
+      habits: parsed.habits || {},
+      journal: parsed.journal || {},
+      notes: parsed.notes || {},
+      transactions: parsed.transactions || {},
+    };
+  } catch {
+    return createEmptySyncedRevisions();
+  }
+}
+
+export function saveSyncedRevisions(map: SyncedRevisionsMap): void {
+  try {
+    localStorage.setItem(SYNCED_REVS_KEY, JSON.stringify(map));
+  } catch {
+    // Non-fatal storage error
+  }
+}
 
 export function loadTombstones(): TombstoneMap {
   try {
@@ -96,6 +142,47 @@ export function recordDeletionTombstone(
   map[collectionKey][sanitizeFirestoreId(recordId, collectionKey)] = new Date().toISOString();
   saveTombstones(map);
   markSyncPending();
+}
+
+/**
+ * Automatically detects deleted IDs between previous and next local AppDataState
+ * and persists tombstones for all synced record collections so deletions sync reliably.
+ * Must only be called for local user mutations (never when applying remote sync results).
+ */
+export function recordStateDeletions(prev: AppDataState, next: AppDataState): number {
+  const checks: Array<[keyof TombstoneMap, ReadonlyArray<{id: string}>, ReadonlyArray<{id: string}>]> = [
+    ['tasks', prev.tasks, next.tasks],
+    ['habits', prev.habits, next.habits],
+    ['journal', prev.journalEntries, next.journalEntries],
+    ['notes', prev.brainNotes, next.brainNotes],
+    ['notes', prev.quickCaptures, next.quickCaptures],
+    ['transactions', prev.transactions, next.transactions],
+  ];
+
+  let map: TombstoneMap | null = null;
+  let added = 0;
+  const nowIso = new Date().toISOString();
+
+  for (const [domain, prevArr, nextArr] of checks) {
+    if (prevArr === nextArr) continue;
+    const nextIds = new Set(nextArr.map((item) => sanitizeFirestoreId(item.id, domain)));
+    for (const item of prevArr) {
+      const safeId = sanitizeFirestoreId(item.id, domain);
+      if (!nextIds.has(safeId)) {
+        if (!map) map = loadTombstones();
+        if (!map[domain][safeId]) {
+          map[domain][safeId] = nowIso;
+          added += 1;
+        }
+      }
+    }
+  }
+
+  if (map && added > 0) {
+    saveTombstones(map);
+    markSyncPending();
+  }
+  return added;
 }
 
 export function loadLastSyncIso(): string | null {
@@ -270,30 +357,55 @@ function docUpdatedAtIso(data: DocumentData): string | undefined {
   return undefined;
 }
 
+/**
+ * Paginated subcollection reader using deterministic documentId() cursors.
+ * Never silently truncates collections beyond 500 documents and deduplicates by doc ID.
+ */
 async function listUserSubcollection<T>(
   uid: string,
-  subcol: 'tasks' | 'habits' | 'journal' | 'notes' | 'transactions',
-  maxDocs = 500,
+  subcol: keyof TombstoneMap,
+  pageSize = SYNC_PAGE_SIZE,
 ): Promise<Map<string, CloudDocEnvelope<T>>> {
   const path = `users/${uid}/${subcol}`;
+  const map = new Map<string, CloudDocEnvelope<T>>();
+  let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
+
   try {
-    const q = query(
-      collection(db, 'users', uid, subcol),
-      where('uid', '==', uid),
-      limit(maxDocs),
-    );
-    const snap = await getDocs(q);
-    const map = new Map<string, CloudDocEnvelope<T>>();
-    snap.forEach((d: QueryDocumentSnapshot<DocumentData>) => {
-      const raw = d.data();
-      map.set(d.id, {
-        id: d.id,
-        deleted: Boolean(raw.deleted),
-        revision: Number(raw.revision) || 1,
-        updatedAtIso: docUpdatedAtIso(raw),
-        payload: (raw.payload || {}) as T,
+    for (let page = 0; page < MAX_PAGINATION_PAGES; page++) {
+      const q: Query<DocumentData> = lastDoc
+        ? query(
+            collection(db, 'users', uid, subcol),
+            where('uid', '==', uid),
+            orderBy(documentId()),
+            startAfter(lastDoc),
+            limit(pageSize),
+          )
+        : query(
+            collection(db, 'users', uid, subcol),
+            where('uid', '==', uid),
+            orderBy(documentId()),
+            limit(pageSize),
+          );
+
+      const snap: QuerySnapshot<DocumentData> = await getDocs(q);
+      if (snap.empty) break;
+
+      const prevCursorId: string | undefined = lastDoc?.id;
+      snap.forEach((d: QueryDocumentSnapshot<DocumentData>) => {
+        const raw = d.data();
+        map.set(d.id, {
+          id: d.id,
+          deleted: Boolean(raw.deleted),
+          revision: Number(raw.revision) || 1,
+          updatedAtIso: docUpdatedAtIso(raw),
+          payload: (raw.payload || {}) as T,
+        });
       });
-    });
+
+      const tail: QueryDocumentSnapshot<DocumentData> | undefined = snap.docs[snap.docs.length - 1];
+      if (!tail || tail.id === prevCursorId || snap.size < pageSize) break;
+      lastDoc = tail;
+    }
     return map;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -331,53 +443,95 @@ async function listModuleSnapshots(
   }
 }
 
-interface BatchWriteOp {
-  ref: ReturnType<typeof doc>;
+export interface SyncBatchAdapter {
+  listSubcollection: <T>(
+    uid: string,
+    subcol: keyof TombstoneMap,
+    pageSize: number,
+  ) => Promise<Map<string, CloudDocEnvelope<T>>>;
+  listModules: (
+    uid: string,
+  ) => Promise<Map<SyncModuleKey, {revision: number; data: Record<string, unknown>; updatedAtIso?: string}>>;
+  commitOps: (
+    subcol: string,
+    ops: SyncAdapterWriteOp[],
+    onChunkCommitted?: (chunk: SyncAdapterWriteOp[]) => void,
+  ) => Promise<number>;
+  getDocSnapshot?: (
+    uid: string,
+    subcol: keyof TombstoneMap,
+    docId: string,
+  ) => Promise<{exists: boolean; revision: number; data?: Record<string, unknown>}>;
+}
+
+export interface SyncAdapterWriteOp {
+  subcol: keyof TombstoneMap | 'modules';
+  id: string;
+  revision: number;
   mode: 'set' | 'update';
   data: Record<string, unknown>;
 }
 
-async function commitWriteOps(ops: BatchWriteOp[], pathLabel: string): Promise<number> {
-  let committed = 0;
-  for (let i = 0; i < ops.length; i += BATCH_CHUNK_SIZE) {
-    const chunk = ops.slice(i, i + BATCH_CHUNK_SIZE);
-    const batch = writeBatch(db);
-    for (const op of chunk) {
-      if (op.mode === 'set') {
-        batch.set(op.ref, op.data);
-      } else {
-        batch.update(op.ref, op.data);
+const defaultFirestoreAdapter: SyncBatchAdapter = {
+  listSubcollection: (uid, subcol, pageSize) => listUserSubcollection(uid, subcol, pageSize),
+  listModules: (uid) => listModuleSnapshots(uid),
+  commitOps: async (subcol, ops, onChunkCommitted) => {
+    const pathLabel = subcol;
+    const parts = pathLabel.split('/');
+    const uid = parts[1];
+    if (!uid) {
+      throw new Error(`Invalid Firestore sync path: ${pathLabel}`);
+    }
+    let committed = 0;
+    for (let i = 0; i < ops.length; i += BATCH_CHUNK_SIZE) {
+      const chunk = ops.slice(i, i + BATCH_CHUNK_SIZE);
+      const batch = writeBatch(db);
+      for (const op of chunk) {
+        const ref = doc(db, 'users', uid, op.subcol, op.id);
+        if (op.mode === 'set') {
+          batch.set(ref, op.data);
+        } else {
+          batch.update(ref, op.data);
+        }
+      }
+      try {
+        await batch.commit();
+        committed += chunk.length;
+        onChunkCommitted?.(chunk);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, pathLabel);
       }
     }
-    try {
-      await batch.commit();
-      committed += chunk.length;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, pathLabel);
-    }
-  }
-  return committed;
-}
+    return committed;
+  },
+  getDocSnapshot: async (uid, subcol, docId) => {
+    const snap = await getDoc(doc(db, 'users', uid, subcol, docId));
+    if (!snap.exists()) return {exists: false, revision: 0};
+    const data = snap.data() as Record<string, unknown>;
+    return {exists: true, revision: Number(data?.revision) || 1, data};
+  },
+};
 
-function makeTaskOp(
+function makeTaskWriteOp(
   uid: string,
   task: TaskItem,
   existingEnv: CloudDocEnvelope<TaskItem> | undefined,
   deleted: boolean,
   deviceId: string,
-): BatchWriteOp | null {
+): SyncAdapterWriteOp | null {
   const id = sanitizeFirestoreId(task.id, 'task');
   const nextRev = existingEnv ? existingEnv.revision + 1 : 1;
   const payload = stripUndefinedDeep({...task, id});
   if (estimateJsonBytes(payload) > MAX_FIRESTORE_DOC_BYTES) return null;
 
-  const ref = doc(db, 'users', uid, 'tasks', id);
   const title = (task.title || '').slice(0, 300);
   const date = (task.date || '').slice(0, 16);
 
   if (!existingEnv) {
     return {
-      ref,
+      subcol: 'tasks',
+      id,
+      revision: nextRev,
       mode: 'set',
       data: {
         uid,
@@ -395,7 +549,9 @@ function makeTaskOp(
     };
   }
   return {
-    ref,
+    subcol: 'tasks',
+    id,
+    revision: nextRev,
     mode: 'update',
     data: {
       title,
@@ -410,12 +566,12 @@ function makeTaskOp(
   };
 }
 
-function makeHabitOp(
+function makeHabitWriteOp(
   uid: string,
   habit: HabitItem,
   existingEnv: CloudDocEnvelope<HabitItem> | undefined,
   deleted: boolean,
-): BatchWriteOp | null {
+): SyncAdapterWriteOp | null {
   const id = sanitizeFirestoreId(habit.id, 'habit');
   const nextRev = existingEnv ? existingEnv.revision + 1 : 1;
   const completedDates = Array.isArray(habit.completedDates)
@@ -423,12 +579,13 @@ function makeHabitOp(
     : [];
   const payload = stripUndefinedDeep({...habit, id, completedDates});
   if (estimateJsonBytes(payload) > MAX_FIRESTORE_DOC_BYTES) return null;
-  const ref = doc(db, 'users', uid, 'habits', id);
   const title = (habit.title || '').slice(0, 200);
 
   if (!existingEnv) {
     return {
-      ref,
+      subcol: 'habits',
+      id,
+      revision: nextRev,
       mode: 'set',
       data: {
         uid,
@@ -444,7 +601,9 @@ function makeHabitOp(
     };
   }
   return {
-    ref,
+    subcol: 'habits',
+    id,
+    revision: nextRev,
     mode: 'update',
     data: {
       title,
@@ -457,22 +616,23 @@ function makeHabitOp(
   };
 }
 
-function makeJournalOp(
+function makeJournalWriteOp(
   uid: string,
   entry: JournalEntry,
   existingEnv: CloudDocEnvelope<JournalEntry> | undefined,
   deleted: boolean,
-): BatchWriteOp | null {
+): SyncAdapterWriteOp | null {
   const id = sanitizeFirestoreId(entry.id, 'journal');
   const nextRev = existingEnv ? existingEnv.revision + 1 : 1;
   const payload = stripUndefinedDeep({...entry, id});
   if (estimateJsonBytes(payload) > MAX_FIRESTORE_DOC_BYTES) return null;
-  const ref = doc(db, 'users', uid, 'journal', id);
   const date = (entry.date || '').slice(0, 16);
 
   if (!existingEnv) {
     return {
-      ref,
+      subcol: 'journal',
+      id,
+      revision: nextRev,
       mode: 'set',
       data: {
         uid,
@@ -487,7 +647,9 @@ function makeJournalOp(
     };
   }
   return {
-    ref,
+    subcol: 'journal',
+    id,
+    revision: nextRev,
     mode: 'update',
     data: {
       date,
@@ -499,23 +661,24 @@ function makeJournalOp(
   };
 }
 
-function makeNoteOp(
+function makeNoteWriteOp(
   uid: string,
   idRaw: string,
   kind: 'brain' | 'quick',
   item: BrainNote | QuickCaptureItem,
   existingEnv: CloudDocEnvelope<unknown> | undefined,
   deleted: boolean,
-): BatchWriteOp | null {
+): SyncAdapterWriteOp | null {
   const id = sanitizeFirestoreId(idRaw, 'note');
   const nextRev = existingEnv ? existingEnv.revision + 1 : 1;
   const payload = stripUndefinedDeep({kind, item: {...item, id}});
   if (estimateJsonBytes(payload) > MAX_FIRESTORE_DOC_BYTES) return null;
-  const ref = doc(db, 'users', uid, 'notes', id);
 
   if (!existingEnv) {
     return {
-      ref,
+      subcol: 'notes',
+      id,
+      revision: nextRev,
       mode: 'set',
       data: {
         uid,
@@ -530,7 +693,9 @@ function makeNoteOp(
     };
   }
   return {
-    ref,
+    subcol: 'notes',
+    id,
+    revision: nextRev,
     mode: 'update',
     data: {
       kind,
@@ -542,24 +707,25 @@ function makeNoteOp(
   };
 }
 
-function makeTransactionOp(
+function makeTransactionWriteOp(
   uid: string,
   tx: FinanceTransaction,
   existingEnv: CloudDocEnvelope<FinanceTransaction> | undefined,
   deleted: boolean,
-): BatchWriteOp | null {
+): SyncAdapterWriteOp | null {
   const id = sanitizeFirestoreId(tx.id, 'tx');
   const nextRev = existingEnv ? existingEnv.revision + 1 : 1;
   const payload = stripUndefinedDeep({...tx, id});
   if (estimateJsonBytes(payload) > MAX_FIRESTORE_DOC_BYTES) return null;
-  const ref = doc(db, 'users', uid, 'transactions', id);
   const txType = tx.type === 'income' || tx.type === 'saving' ? tx.type : 'expense';
   const amount = Math.max(0, Number(tx.amount) || 0);
   const date = (tx.date || '').slice(0, 16);
 
   if (!existingEnv) {
     return {
-      ref,
+      subcol: 'transactions',
+      id,
+      revision: nextRev,
       mode: 'set',
       data: {
         uid,
@@ -576,7 +742,9 @@ function makeTransactionOp(
     };
   }
   return {
-    ref,
+    subcol: 'transactions',
+    id,
+    revision: nextRev,
     mode: 'update',
     data: {
       date,
@@ -599,244 +767,411 @@ export interface SyncRunResult {
   skippedOversizedModules: string[];
 }
 
-function shouldPushRecord(localObj: unknown, cloudEnv: CloudDocEnvelope<unknown> | undefined): boolean {
+function shouldPushRevivedRecord(
+  localObj: unknown,
+  cloudEnv: CloudDocEnvelope<unknown> | undefined,
+  isAliveAfterMerge: boolean,
+): boolean {
   if (!cloudEnv) return true;
-  if (cloudEnv.deleted) return false;
-  try {
-    return JSON.stringify(stripUndefinedDeep(localObj)) !== JSON.stringify(stripUndefinedDeep(cloudEnv.payload));
-  } catch {
-    return true;
-  }
+  if (cloudEnv.deleted) return isAliveAfterMerge;
+  return !areJsonEqual(stripUndefinedDeep(localObj), stripUndefinedDeep(cloudEnv.payload));
 }
 
 /**
- * Full domain-aware bidirectional sync: pulls bounded cloud records, merges using
- * conflict-safe per-domain rules, and pushes only changed records.
+ * Full domain-aware bidirectional sync:
+ * - Paginates all subcollections deterministically (no 500-doc truncation).
+ * - Syncs creations, edits (including brainNotes & quickCaptures), and deletion tombstones
+ *   for every synced collection.
+ * - Uses syncedRevisions to prevent false conflicts on pure local edits and avoid clock-skew bugs.
+ * - Preserves tombstones and pending sync markers on any partial failure for safe retries.
  */
 export async function performFullSync(
   uid: string,
   localState: AppDataState,
   toggles: SyncModuleToggles,
   mode: 'merge' | 'upload_local' | 'use_cloud' = 'merge',
+  adapter: SyncBatchAdapter = defaultFirestoreAdapter,
 ): Promise<SyncRunResult> {
   const deviceId = getOrCreateDeviceId();
   const tombstones = loadTombstones();
+  const syncedRevs = loadSyncedRevisions();
   let nextState: AppDataState = {...localState};
   const conflicts: SyncConflict[] = [];
   let pushedCount = 0;
   let pulledCount = 0;
   const skippedOversizedModules: string[] = [];
 
+  const commitDomainOps = async (
+    domain: keyof TombstoneMap,
+    ops: SyncAdapterWriteOp[],
+    conflictIds: Set<string>,
+    cloudMap: Map<string, CloudDocEnvelope<unknown>>,
+  ) => {
+    // Record already-synced clean matches before attempting writes
+    const opIds = new Set(ops.map((op) => op.id));
+    for (const [docId, env] of cloudMap.entries()) {
+      if (!conflictIds.has(docId) && !opIds.has(docId)) {
+        syncedRevs[domain][docId] = env.revision;
+      }
+    }
+    if (ops.length === 0) {
+      saveSyncedRevisions(syncedRevs);
+      return 0;
+    }
+    const count = await adapter.commitOps(`users/${uid}/${domain}`, ops, (chunk) => {
+      for (const op of chunk) {
+        syncedRevs[domain][op.id] = op.revision;
+      }
+      // Checkpoint confirmed revisions incrementally so partial failures remain recoverable
+      saveSyncedRevisions(syncedRevs);
+    });
+    return count;
+  };
+
+  // Persist pending marker upfront; cleared only when entire run finishes cleanly with zero conflicts
+  markSyncPending();
+
   // 1. Tasks
   if (toggles.tasks) {
-    const cloudMap = await listUserSubcollection<TaskItem>(uid, 'tasks');
+    const cloudMap = await adapter.listSubcollection<TaskItem>(uid, 'tasks', SYNC_PAGE_SIZE);
     pulledCount += cloudMap.size;
     if (mode === 'use_cloud') {
       nextState.tasks = Array.from(cloudMap.values())
         .filter((e) => !e.deleted)
         .map((e) => e.payload);
-    } else if (mode === 'upload_local') {
-      const ops: BatchWriteOp[] = [];
-      for (const task of localState.tasks) {
-        const op = makeTaskOp(uid, task, cloudMap.get(sanitizeFirestoreId(task.id, 'task')), false, deviceId);
-        if (op) ops.push(op);
+      for (const [id, env] of cloudMap.entries()) {
+        syncedRevs.tasks[id] = env.revision;
+        if (env.deleted) tombstones.tasks[id] = env.updatedAtIso || new Date().toISOString();
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/tasks`);
-    } else {
-      const res = mergeTasksDomain(localState.tasks, Array.from(cloudMap.values()), tombstones.tasks);
-      nextState.tasks = res.merged;
-      tombstones.tasks = res.mergedTombstones;
-      conflicts.push(...res.conflicts);
-
-      const conflictIds = new Set(res.conflicts.map((c) => c.recordId));
-      const ops: BatchWriteOp[] = [];
-      for (const task of res.merged) {
-        if (conflictIds.has(task.id)) continue;
-        const env = cloudMap.get(sanitizeFirestoreId(task.id, 'task'));
-        if (shouldPushRecord({...task, id: sanitizeFirestoreId(task.id, 'task')}, env)) {
-          const op = makeTaskOp(uid, task, env, false, deviceId);
-          if (op) ops.push(op);
-        }
+      saveTombstones(tombstones);
+      saveSyncedRevisions(syncedRevs);
+    } else if (mode === 'upload_local') {
+      const ops: SyncAdapterWriteOp[] = [];
+      for (const task of localState.tasks) {
+        const op = makeTaskWriteOp(uid, task, cloudMap.get(sanitizeFirestoreId(task.id, 'task')), false, deviceId);
+        if (op) ops.push(op);
       }
       for (const delId of Object.keys(tombstones.tasks)) {
         const env = cloudMap.get(delId);
         if (env && !env.deleted) {
-          const op = makeTaskOp(uid, env.payload, env, true, deviceId);
+          const op = makeTaskWriteOp(uid, env.payload, env, true, deviceId);
           if (op) ops.push(op);
         }
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/tasks`);
+      pushedCount += await commitDomainOps('tasks', ops, new Set(), cloudMap);
+    } else {
+      const res = mergeTasksDomain(
+        localState.tasks,
+        Array.from(cloudMap.values()),
+        tombstones.tasks,
+        syncedRevs.tasks,
+      );
+      nextState.tasks = res.merged;
+      tombstones.tasks = res.mergedTombstones;
+      saveTombstones(tombstones);
+      conflicts.push(...res.conflicts);
+
+      const conflictIds = new Set(res.conflicts.map((c) => sanitizeFirestoreId(c.recordId, 'task')));
+      const ops: SyncAdapterWriteOp[] = [];
+      for (const task of res.merged) {
+        const safeId = sanitizeFirestoreId(task.id, 'task');
+        if (conflictIds.has(safeId)) continue;
+        const env = cloudMap.get(safeId);
+        if (shouldPushRevivedRecord({...task, id: safeId}, env, true)) {
+          const op = makeTaskWriteOp(uid, task, env, false, deviceId);
+          if (op) ops.push(op);
+        }
+      }
+      for (const delId of Object.keys(tombstones.tasks)) {
+        if (conflictIds.has(delId)) continue;
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeTaskWriteOp(uid, env.payload, env, true, deviceId);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('tasks', ops, conflictIds, cloudMap);
     }
   }
 
-  // 2. Habits (union completedDates — never lose history)
+  // 2. Habits (union completedDates + tombstone deletion sync)
   if (toggles.habits) {
-    const cloudMap = await listUserSubcollection<HabitItem>(uid, 'habits');
+    const cloudMap = await adapter.listSubcollection<HabitItem>(uid, 'habits', SYNC_PAGE_SIZE);
     pulledCount += cloudMap.size;
     if (mode === 'use_cloud') {
       nextState.habits = Array.from(cloudMap.values())
         .filter((e) => !e.deleted)
         .map((e) => e.payload);
+      for (const [id, env] of cloudMap.entries()) {
+        syncedRevs.habits[id] = env.revision;
+        if (env.deleted) tombstones.habits[id] = env.updatedAtIso || new Date().toISOString();
+      }
+      saveTombstones(tombstones);
+      saveSyncedRevisions(syncedRevs);
     } else if (mode === 'upload_local') {
-      const ops: BatchWriteOp[] = [];
+      const ops: SyncAdapterWriteOp[] = [];
       for (const h of localState.habits) {
-        const op = makeHabitOp(uid, h, cloudMap.get(sanitizeFirestoreId(h.id, 'habit')), false);
+        const op = makeHabitWriteOp(uid, h, cloudMap.get(sanitizeFirestoreId(h.id, 'habit')), false);
         if (op) ops.push(op);
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/habits`);
-    } else {
-      const res = mergeHabitsDomain(localState.habits, Array.from(cloudMap.values()), tombstones.habits);
-      nextState.habits = res.merged;
-      tombstones.habits = res.mergedTombstones;
-
-      const ops: BatchWriteOp[] = [];
-      for (const h of res.merged) {
-        const env = cloudMap.get(sanitizeFirestoreId(h.id, 'habit'));
-        if (shouldPushRecord({...h, id: sanitizeFirestoreId(h.id, 'habit')}, env)) {
-          const op = makeHabitOp(uid, h, env, false);
+      for (const delId of Object.keys(tombstones.habits)) {
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeHabitWriteOp(uid, env.payload, env, true);
           if (op) ops.push(op);
         }
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/habits`);
+      pushedCount += await commitDomainOps('habits', ops, new Set(), cloudMap);
+    } else {
+      const res = mergeHabitsDomain(
+        localState.habits,
+        Array.from(cloudMap.values()),
+        tombstones.habits,
+        syncedRevs.habits,
+      );
+      nextState.habits = res.merged;
+      tombstones.habits = res.mergedTombstones;
+      saveTombstones(tombstones);
+
+      const ops: SyncAdapterWriteOp[] = [];
+      for (const h of res.merged) {
+        const safeId = sanitizeFirestoreId(h.id, 'habit');
+        const env = cloudMap.get(safeId);
+        const normalizedDates = Array.isArray(h.completedDates) ? h.completedDates.slice(-1900) : [];
+        if (shouldPushRevivedRecord({...h, id: safeId, completedDates: normalizedDates}, env, true)) {
+          const op = makeHabitWriteOp(uid, h, env, false);
+          if (op) ops.push(op);
+        }
+      }
+      for (const delId of Object.keys(tombstones.habits)) {
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeHabitWriteOp(uid, env.payload, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('habits', ops, new Set(), cloudMap);
     }
   }
 
-  // 3. Journal (conflict-preserving)
+  // 3. Journal (conflict-preserving + tombstone deletion sync)
   if (toggles.journal) {
-    const cloudMap = await listUserSubcollection<JournalEntry>(uid, 'journal');
+    const cloudMap = await adapter.listSubcollection<JournalEntry>(uid, 'journal', SYNC_PAGE_SIZE);
     pulledCount += cloudMap.size;
     if (mode === 'use_cloud') {
       nextState.journalEntries = Array.from(cloudMap.values())
         .filter((e) => !e.deleted)
         .map((e) => e.payload);
+      for (const [id, env] of cloudMap.entries()) {
+        syncedRevs.journal[id] = env.revision;
+        if (env.deleted) tombstones.journal[id] = env.updatedAtIso || new Date().toISOString();
+      }
+      saveTombstones(tombstones);
+      saveSyncedRevisions(syncedRevs);
     } else if (mode === 'upload_local') {
-      const ops: BatchWriteOp[] = [];
+      const ops: SyncAdapterWriteOp[] = [];
       for (const j of localState.journalEntries) {
-        const op = makeJournalOp(uid, j, cloudMap.get(sanitizeFirestoreId(j.id, 'journal')), false);
+        const op = makeJournalWriteOp(uid, j, cloudMap.get(sanitizeFirestoreId(j.id, 'journal')), false);
         if (op) ops.push(op);
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/journal`);
-    } else {
-      const res = mergeJournalDomain(localState.journalEntries, Array.from(cloudMap.values()), tombstones.journal);
-      nextState.journalEntries = res.merged;
-      tombstones.journal = res.mergedTombstones;
-      conflicts.push(...res.conflicts);
-
-      const conflictIds = new Set(res.conflicts.map((c) => c.recordId));
-      const ops: BatchWriteOp[] = [];
-      for (const j of res.merged) {
-        if (conflictIds.has(j.id)) continue;
-        const env = cloudMap.get(sanitizeFirestoreId(j.id, 'journal'));
-        if (shouldPushRecord({...j, id: sanitizeFirestoreId(j.id, 'journal')}, env)) {
-          const op = makeJournalOp(uid, j, env, false);
+      for (const delId of Object.keys(tombstones.journal)) {
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeJournalWriteOp(uid, env.payload, env, true);
           if (op) ops.push(op);
         }
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/journal`);
+      pushedCount += await commitDomainOps('journal', ops, new Set(), cloudMap);
+    } else {
+      const res = mergeJournalDomain(
+        localState.journalEntries,
+        Array.from(cloudMap.values()),
+        tombstones.journal,
+        syncedRevs.journal,
+      );
+      nextState.journalEntries = res.merged;
+      tombstones.journal = res.mergedTombstones;
+      saveTombstones(tombstones);
+      conflicts.push(...res.conflicts);
+
+      const conflictIds = new Set(res.conflicts.map((c) => sanitizeFirestoreId(c.recordId, 'journal')));
+      const ops: SyncAdapterWriteOp[] = [];
+      for (const j of res.merged) {
+        const safeId = sanitizeFirestoreId(j.id, 'journal');
+        if (conflictIds.has(safeId)) continue;
+        const env = cloudMap.get(safeId);
+        if (shouldPushRevivedRecord({...j, id: safeId}, env, true)) {
+          const op = makeJournalWriteOp(uid, j, env, false);
+          if (op) ops.push(op);
+        }
+      }
+      for (const delId of Object.keys(tombstones.journal)) {
+        if (conflictIds.has(delId)) continue;
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeJournalWriteOp(uid, env.payload, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('journal', ops, conflictIds, cloudMap);
     }
   }
 
-  // 4. Notes (Second Brain + Quick Captures)
+  // 4. Notes (Second Brain + Quick Captures — creates, edits, conflicts & tombstones)
   if (toggles.notes) {
     type NoteEnvelopePayload = {kind: 'brain'; item: BrainNote} | {kind: 'quick'; item: QuickCaptureItem};
-    const cloudMap = await listUserSubcollection<NoteEnvelopePayload>(uid, 'notes');
+    const cloudMap = await adapter.listSubcollection<NoteEnvelopePayload>(uid, 'notes', SYNC_PAGE_SIZE);
     pulledCount += cloudMap.size;
     if (mode === 'use_cloud') {
       const brains: BrainNote[] = [];
       const quicks: QuickCaptureItem[] = [];
-      for (const e of cloudMap.values()) {
-        if (e.deleted) continue;
+      for (const [id, e] of cloudMap.entries()) {
+        syncedRevs.notes[id] = e.revision;
+        if (e.deleted) {
+          tombstones.notes[id] = e.updatedAtIso || new Date().toISOString();
+          continue;
+        }
         if (e.payload.kind === 'brain') brains.push(e.payload.item);
         else if (e.payload.kind === 'quick') quicks.push(e.payload.item);
       }
       nextState.brainNotes = brains;
       nextState.quickCaptures = quicks;
+      saveTombstones(tombstones);
+      saveSyncedRevisions(syncedRevs);
     } else if (mode === 'upload_local') {
-      const ops: BatchWriteOp[] = [];
+      const ops: SyncAdapterWriteOp[] = [];
       for (const n of localState.brainNotes) {
-        const op = makeNoteOp(uid, n.id, 'brain', n, cloudMap.get(sanitizeFirestoreId(n.id, 'note')), false);
+        const op = makeNoteWriteOp(uid, n.id, 'brain', n, cloudMap.get(sanitizeFirestoreId(n.id, 'note')), false);
         if (op) ops.push(op);
       }
       for (const q of localState.quickCaptures) {
-        const op = makeNoteOp(uid, q.id, 'quick', q, cloudMap.get(sanitizeFirestoreId(q.id, 'note')), false);
+        const op = makeNoteWriteOp(uid, q.id, 'quick', q, cloudMap.get(sanitizeFirestoreId(q.id, 'note')), false);
         if (op) ops.push(op);
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/notes`);
+      for (const delId of Object.keys(tombstones.notes)) {
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const kind = env.payload.kind === 'quick' ? 'quick' : 'brain';
+          const op = makeNoteWriteOp(uid, delId, kind, env.payload.item, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('notes', ops, new Set(), cloudMap);
     } else {
       const res = mergeNotesDomain(
         localState.brainNotes,
         localState.quickCaptures,
         Array.from(cloudMap.values()),
         tombstones.notes,
+        syncedRevs.notes,
       );
       nextState.brainNotes = res.brainNotes;
       nextState.quickCaptures = res.quickCaptures;
       tombstones.notes = res.mergedTombstones;
+      saveTombstones(tombstones);
       conflicts.push(...res.conflicts);
 
-      const conflictIds = new Set(res.conflicts.map((c) => c.recordId));
-      const ops: BatchWriteOp[] = [];
+      const conflictIds = new Set(res.conflicts.map((c) => sanitizeFirestoreId(c.recordId, 'note')));
+      const ops: SyncAdapterWriteOp[] = [];
       for (const n of res.brainNotes) {
-        if (conflictIds.has(n.id)) continue;
-        const env = cloudMap.get(sanitizeFirestoreId(n.id, 'note'));
-        if (!env) {
-          const op = makeNoteOp(uid, n.id, 'brain', n, env, false);
+        const safeId = sanitizeFirestoreId(n.id, 'note');
+        if (conflictIds.has(safeId)) continue;
+        const env = cloudMap.get(safeId);
+        const normalizedPayload = {kind: 'brain' as const, item: {...n, id: safeId}};
+        if (shouldPushRevivedRecord(normalizedPayload, env, true)) {
+          const op = makeNoteWriteOp(uid, n.id, 'brain', n, env, false);
           if (op) ops.push(op);
         }
       }
       for (const q of res.quickCaptures) {
-        const env = cloudMap.get(sanitizeFirestoreId(q.id, 'note'));
-        if (!env) {
-          const op = makeNoteOp(uid, q.id, 'quick', q, env, false);
+        const safeId = sanitizeFirestoreId(q.id, 'note');
+        if (conflictIds.has(safeId)) continue;
+        const env = cloudMap.get(safeId);
+        const normalizedPayload = {kind: 'quick' as const, item: {...q, id: safeId}};
+        if (shouldPushRevivedRecord(normalizedPayload, env, true)) {
+          const op = makeNoteWriteOp(uid, q.id, 'quick', q, env, false);
           if (op) ops.push(op);
         }
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/notes`);
+      for (const delId of Object.keys(tombstones.notes)) {
+        if (conflictIds.has(delId)) continue;
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const kind = env.payload.kind === 'quick' ? 'quick' : 'brain';
+          const op = makeNoteWriteOp(uid, delId, kind, env.payload.item, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('notes', ops, conflictIds, cloudMap);
     }
   }
 
-  // 5. Finance Transactions (conflict-preserving ledger)
+  // 5. Finance Transactions (conflict-preserving ledger + tombstone deletion sync)
   if (toggles.transactions) {
-    const cloudMap = await listUserSubcollection<FinanceTransaction>(uid, 'transactions');
+    const cloudMap = await adapter.listSubcollection<FinanceTransaction>(uid, 'transactions', SYNC_PAGE_SIZE);
     pulledCount += cloudMap.size;
     if (mode === 'use_cloud') {
       nextState.transactions = Array.from(cloudMap.values())
         .filter((e) => !e.deleted)
         .map((e) => e.payload);
+      for (const [id, env] of cloudMap.entries()) {
+        syncedRevs.transactions[id] = env.revision;
+        if (env.deleted) tombstones.transactions[id] = env.updatedAtIso || new Date().toISOString();
+      }
+      saveTombstones(tombstones);
+      saveSyncedRevisions(syncedRevs);
     } else if (mode === 'upload_local') {
-      const ops: BatchWriteOp[] = [];
+      const ops: SyncAdapterWriteOp[] = [];
       for (const tx of localState.transactions) {
-        const op = makeTransactionOp(uid, tx, cloudMap.get(sanitizeFirestoreId(tx.id, 'tx')), false);
+        const op = makeTransactionWriteOp(uid, tx, cloudMap.get(sanitizeFirestoreId(tx.id, 'tx')), false);
         if (op) ops.push(op);
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/transactions`);
+      for (const delId of Object.keys(tombstones.transactions)) {
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeTransactionWriteOp(uid, env.payload, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('transactions', ops, new Set(), cloudMap);
     } else {
       const res = mergeTransactionsDomain(
         localState.transactions,
         Array.from(cloudMap.values()),
         tombstones.transactions,
+        syncedRevs.transactions,
       );
       nextState.transactions = res.merged;
       tombstones.transactions = res.mergedTombstones;
+      saveTombstones(tombstones);
       conflicts.push(...res.conflicts);
 
-      const conflictIds = new Set(res.conflicts.map((c) => c.recordId));
-      const ops: BatchWriteOp[] = [];
+      const conflictIds = new Set(res.conflicts.map((c) => sanitizeFirestoreId(c.recordId, 'tx')));
+      const ops: SyncAdapterWriteOp[] = [];
       for (const tx of res.merged) {
-        if (conflictIds.has(tx.id)) continue;
-        const env = cloudMap.get(sanitizeFirestoreId(tx.id, 'tx'));
-        if (shouldPushRecord({...tx, id: sanitizeFirestoreId(tx.id, 'tx')}, env)) {
-          const op = makeTransactionOp(uid, tx, env, false);
+        const safeId = sanitizeFirestoreId(tx.id, 'tx');
+        if (conflictIds.has(safeId)) continue;
+        const env = cloudMap.get(safeId);
+        if (shouldPushRevivedRecord({...tx, id: safeId}, env, true)) {
+          const op = makeTransactionWriteOp(uid, tx, env, false);
           if (op) ops.push(op);
         }
       }
-      pushedCount += await commitWriteOps(ops, `users/${uid}/transactions`);
+      for (const delId of Object.keys(tombstones.transactions)) {
+        if (conflictIds.has(delId)) continue;
+        const env = cloudMap.get(delId);
+        if (env && !env.deleted) {
+          const op = makeTransactionWriteOp(uid, env.payload, env, true);
+          if (op) ops.push(op);
+        }
+      }
+      pushedCount += await commitDomainOps('transactions', ops, conflictIds, cloudMap);
     }
   }
 
   // 6. Module Snapshots
-  const moduleSnapshots = await listModuleSnapshots(uid);
-  const modOps: BatchWriteOp[] = [];
+  const moduleSnapshots = await adapter.listModules(uid);
+  const modOps: SyncAdapterWriteOp[] = [];
 
   for (const key of ALL_SYNC_MODULE_KEYS) {
     if (!toggles[key]) continue;
@@ -861,14 +1196,15 @@ export async function performFullSync(
     const changed =
       mode === 'upload_local' ||
       !cloudSnap ||
-      JSON.stringify(payload) !== JSON.stringify(stripUndefinedDeep(cloudSnap.data));
+      !areJsonEqual(payload, stripUndefinedDeep(cloudSnap.data));
 
     if (changed) {
-      const ref = doc(db, 'users', uid, 'modules', key);
       const nextRev = cloudSnap ? cloudSnap.revision + 1 : 1;
       if (!cloudSnap) {
         modOps.push({
-          ref,
+          subcol: 'modules',
+          id: key,
+          revision: nextRev,
           mode: 'set',
           data: {
             uid,
@@ -882,7 +1218,9 @@ export async function performFullSync(
         });
       } else {
         modOps.push({
-          ref,
+          subcol: 'modules',
+          id: key,
+          revision: nextRev,
           mode: 'update',
           data: {
             revision: nextRev,
@@ -896,10 +1234,11 @@ export async function performFullSync(
   }
 
   if (modOps.length > 0) {
-    pushedCount += await commitWriteOps(modOps, `users/${uid}/modules`);
+    pushedCount += await adapter.commitOps(`users/${uid}/modules`, modOps);
   }
 
   saveTombstones(tombstones);
+  saveSyncedRevisions(syncedRevs);
   const syncedAt = new Date().toISOString();
   saveLastSyncIso(syncedAt);
   if (conflicts.length === 0) {
@@ -989,169 +1328,192 @@ export async function runResumableMigration(
 
 /**
  * Resolves an explicit sync conflict by applying either the local or cloud version
- * and pushing the confirmed winner to Firestore.
+ * and pushing the confirmed winner to Firestore. Handles both Brain Notes and Quick Captures.
  */
 export async function resolveAndPushConflict(
   uid: string,
   state: AppDataState,
   conflict: SyncConflict,
   choice: 'local' | 'cloud',
+  adapter: SyncBatchAdapter = defaultFirestoreAdapter,
 ): Promise<AppDataState> {
   const chosen = choice === 'local' ? conflict.localValue : conflict.cloudValue;
   const deviceId = getOrCreateDeviceId();
   const nextState = {...state};
+  const syncedRevs = loadSyncedRevisions();
+  const getSnap =
+    adapter.getDocSnapshot ??
+    (async (targetUid, subcol, docId) => {
+      const snap = await getDoc(doc(db, 'users', targetUid, subcol, docId));
+      if (!snap.exists()) return {exists: false, revision: 0};
+      const data = snap.data() as Record<string, unknown>;
+      return {exists: true, revision: Number(data?.revision) || 1, data};
+    });
 
   if (conflict.domain === 'tasks') {
     const task = chosen as unknown as TaskItem;
     const id = sanitizeFirestoreId(task.id, 'task');
-    const ref = doc(db, 'users', uid, 'tasks', id);
-    const snap = await getDoc(ref);
-    const nextRev = snap.exists() ? (Number(snap.data()?.revision) || 1) + 1 : 1;
-    await commitWriteOps(
-      [
-        {
-          ref,
-          mode: snap.exists() ? 'update' : 'set',
-          data: snap.exists()
-            ? {
-                title: (task.title || '').slice(0, 300),
-                date: (task.date || '').slice(0, 16),
-                completed: Boolean(task.completed),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...task, id}),
-                deviceId,
-                updatedAt: serverTimestamp(),
-              }
-            : {
-                uid,
-                id,
-                title: (task.title || '').slice(0, 300),
-                date: (task.date || '').slice(0, 16),
-                completed: Boolean(task.completed),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...task, id}),
-                deviceId,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              },
-        },
-      ],
-      `users/${uid}/tasks/${id}`,
+    const snap = await getSnap(uid, 'tasks', id);
+    const nextRev = snap.exists ? snap.revision + 1 : 1;
+    await adapter.commitOps(`users/${uid}/tasks`, [
+      {
+        subcol: 'tasks',
+        id,
+        revision: nextRev,
+        mode: snap.exists ? 'update' : 'set',
+        data: snap.exists
+          ? {
+              title: (task.title || '').slice(0, 300),
+              date: (task.date || '').slice(0, 16),
+              completed: Boolean(task.completed),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...task, id}),
+              deviceId,
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              uid,
+              id,
+              title: (task.title || '').slice(0, 300),
+              date: (task.date || '').slice(0, 16),
+              completed: Boolean(task.completed),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...task, id}),
+              deviceId,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+      },
+    ]);
+    syncedRevs.tasks[id] = nextRev;
+    saveSyncedRevisions(syncedRevs);
+    nextState.tasks = nextState.tasks.map((t) =>
+      sanitizeFirestoreId(t.id, 'task') === id ? task : t,
     );
-    nextState.tasks = nextState.tasks.map((t) => (t.id === conflict.recordId ? task : t));
   } else if (conflict.domain === 'journal') {
     const entry = chosen as unknown as JournalEntry;
     const id = sanitizeFirestoreId(entry.id, 'journal');
-    const ref = doc(db, 'users', uid, 'journal', id);
-    const snap = await getDoc(ref);
-    const nextRev = snap.exists() ? (Number(snap.data()?.revision) || 1) + 1 : 1;
-    await commitWriteOps(
-      [
-        {
-          ref,
-          mode: snap.exists() ? 'update' : 'set',
-          data: snap.exists()
-            ? {
-                date: (entry.date || '').slice(0, 16),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...entry, id}),
-                updatedAt: serverTimestamp(),
-              }
-            : {
-                uid,
-                id,
-                date: (entry.date || '').slice(0, 16),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...entry, id}),
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              },
-        },
-      ],
-      `users/${uid}/journal/${id}`,
-    );
+    const snap = await getSnap(uid, 'journal', id);
+    const nextRev = snap.exists ? snap.revision + 1 : 1;
+    await adapter.commitOps(`users/${uid}/journal`, [
+      {
+        subcol: 'journal',
+        id,
+        revision: nextRev,
+        mode: snap.exists ? 'update' : 'set',
+        data: snap.exists
+          ? {
+              date: (entry.date || '').slice(0, 16),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...entry, id}),
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              uid,
+              id,
+              date: (entry.date || '').slice(0, 16),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...entry, id}),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+      },
+    ]);
+    syncedRevs.journal[id] = nextRev;
+    saveSyncedRevisions(syncedRevs);
     nextState.journalEntries = nextState.journalEntries.map((j) =>
-      j.id === conflict.recordId ? entry : j,
+      sanitizeFirestoreId(j.id, 'journal') === id ? entry : j,
     );
   } else if (conflict.domain === 'transactions') {
     const tx = chosen as unknown as FinanceTransaction;
     const id = sanitizeFirestoreId(tx.id, 'tx');
-    const ref = doc(db, 'users', uid, 'transactions', id);
-    const snap = await getDoc(ref);
-    const nextRev = snap.exists() ? (Number(snap.data()?.revision) || 1) + 1 : 1;
-    await commitWriteOps(
-      [
-        {
-          ref,
-          mode: snap.exists() ? 'update' : 'set',
-          data: snap.exists()
-            ? {
-                date: (tx.date || '').slice(0, 16),
-                txType: tx.type === 'income' || tx.type === 'saving' ? tx.type : 'expense',
-                amount: Math.max(0, Number(tx.amount) || 0),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...tx, id}),
-                updatedAt: serverTimestamp(),
-              }
-            : {
-                uid,
-                id,
-                date: (tx.date || '').slice(0, 16),
-                txType: tx.type === 'income' || tx.type === 'saving' ? tx.type : 'expense',
-                amount: Math.max(0, Number(tx.amount) || 0),
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({...tx, id}),
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              },
-        },
-      ],
-      `users/${uid}/transactions/${id}`,
-    );
+    const snap = await getSnap(uid, 'transactions', id);
+    const nextRev = snap.exists ? snap.revision + 1 : 1;
+    await adapter.commitOps(`users/${uid}/transactions`, [
+      {
+        subcol: 'transactions',
+        id,
+        revision: nextRev,
+        mode: snap.exists ? 'update' : 'set',
+        data: snap.exists
+          ? {
+              date: (tx.date || '').slice(0, 16),
+              txType: tx.type === 'income' || tx.type === 'saving' ? tx.type : 'expense',
+              amount: Math.max(0, Number(tx.amount) || 0),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...tx, id}),
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              uid,
+              id,
+              date: (tx.date || '').slice(0, 16),
+              txType: tx.type === 'income' || tx.type === 'saving' ? tx.type : 'expense',
+              amount: Math.max(0, Number(tx.amount) || 0),
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({...tx, id}),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+      },
+    ]);
+    syncedRevs.transactions[id] = nextRev;
+    saveSyncedRevisions(syncedRevs);
     nextState.transactions = nextState.transactions.map((t) =>
-      t.id === conflict.recordId ? tx : t,
+      sanitizeFirestoreId(t.id, 'tx') === id ? tx : t,
     );
   } else if (conflict.domain === 'notes') {
-    const envelope = chosen as {kind: 'brain'; item: BrainNote};
+    const envelope = chosen as
+      | {kind: 'brain'; item: BrainNote}
+      | {kind: 'quick'; item: QuickCaptureItem};
+    const kind = envelope.kind === 'quick' ? 'quick' : 'brain';
     const item = envelope.item;
     const id = sanitizeFirestoreId(item.id, 'note');
-    const ref = doc(db, 'users', uid, 'notes', id);
-    const snap = await getDoc(ref);
-    const nextRev = snap.exists() ? (Number(snap.data()?.revision) || 1) + 1 : 1;
-    await commitWriteOps(
-      [
-        {
-          ref,
-          mode: snap.exists() ? 'update' : 'set',
-          data: snap.exists()
-            ? {
-                kind: 'brain',
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({kind: 'brain', item: {...item, id}}),
-                updatedAt: serverTimestamp(),
-              }
-            : {
-                uid,
-                id,
-                kind: 'brain',
-                deleted: false,
-                revision: nextRev,
-                payload: stripUndefinedDeep({kind: 'brain', item: {...item, id}}),
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              },
-        },
-      ],
-      `users/${uid}/notes/${id}`,
-    );
-    nextState.brainNotes = nextState.brainNotes.map((n) => (n.id === conflict.recordId ? item : n));
+    const snap = await getSnap(uid, 'notes', id);
+    const nextRev = snap.exists ? snap.revision + 1 : 1;
+    await adapter.commitOps(`users/${uid}/notes`, [
+      {
+        subcol: 'notes',
+        id,
+        revision: nextRev,
+        mode: snap.exists ? 'update' : 'set',
+        data: snap.exists
+          ? {
+              kind,
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({kind, item: {...item, id}}),
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              uid,
+              id,
+              kind,
+              deleted: false,
+              revision: nextRev,
+              payload: stripUndefinedDeep({kind, item: {...item, id}}),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+      },
+    ]);
+    syncedRevs.notes[id] = nextRev;
+    saveSyncedRevisions(syncedRevs);
+    if (kind === 'quick') {
+      nextState.quickCaptures = nextState.quickCaptures.map((q) =>
+        sanitizeFirestoreId(q.id, 'note') === id ? (item as QuickCaptureItem) : q,
+      );
+    } else {
+      nextState.brainNotes = nextState.brainNotes.map((n) =>
+        sanitizeFirestoreId(n.id, 'note') === id ? (item as BrainNote) : n,
+      );
+    }
   }
 
   return nextState;

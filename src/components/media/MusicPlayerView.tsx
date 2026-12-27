@@ -7,6 +7,7 @@ import {
   Heart,
   ImagePlus,
   ListMusic,
+  Loader2,
   Moon,
   Music,
   Pause,
@@ -600,11 +601,17 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
             <button
               type="button"
               onClick={togglePlay}
-              disabled={!activeTrack || loading}
+              disabled={!activeTrack}
               className="w-16 h-16 rounded-full glass-btn-primary flex items-center justify-center shadow-xl disabled:opacity-40 cursor-pointer"
               aria-label={playing ? (lang === 'uz' ? 'Toʻxtatish' : 'Pause') : lang === 'uz' ? 'Ijro etish' : 'Play'}
             >
-              {playing ? <Pause className="w-7 h-7 fill-current" /> : <Play className="w-7 h-7 fill-current ml-0.5" />}
+              {loading && !playing ? (
+                <Loader2 className="w-7 h-7 animate-spin" />
+              ) : playing ? (
+                <Pause className="w-7 h-7 fill-current" />
+              ) : (
+                <Play className="w-7 h-7 fill-current ml-0.5" />
+              )}
             </button>
             <button
               type="button"

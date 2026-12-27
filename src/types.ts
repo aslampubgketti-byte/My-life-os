@@ -2179,7 +2179,16 @@ export interface MediaCenterState {
   quranBookmarks: QuranBookmark[];
   quranNotes: QuranNote[];
   quranMemorization: QuranMemorizationItem[];
-  downloadedSurahs: {surahNumber: number; reciter: QuranReciterId; ayahCount: number; savedAt: string}[];
+  downloadedSurahs: {
+    surahNumber: number;
+    reciter: QuranReciterId;
+    ayahCount: number;
+    savedAt: string;
+    sizeBytes?: number;
+    mode?: 'chapter' | 'per_ayah';
+    hasTimings?: boolean;
+    fileVerified?: boolean;
+  }[];
   syncedAt?: string;
 }
 

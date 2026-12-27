@@ -11,7 +11,12 @@ import {
   UserPrivateAccountDoc,
   UserProfileDoc,
 } from '../types';
-import {DEFAULT_SYNC_TOGGLES} from '../lib/accountLogic';
+import {
+  ALL_SYNC_MODULE_KEYS,
+  DEFAULT_SYNC_TOGGLES,
+  buildModulePayload,
+  canonicalStringify,
+} from '../lib/accountLogic';
 import {
   ensureUserProfile,
   fetchPrivateAccount,
@@ -20,8 +25,10 @@ import {
 } from '../lib/authService';
 import {auth, isOfflineError, isQuotaExceededError, testConnection} from '../lib/firebase';
 import {
+  clearSyncPending,
   detectCloudDataExists,
   fetchSyncMeta,
+  hasPendingSync,
   loadLastSyncIso,
   markSyncPending,
   performFullSync,
@@ -29,6 +36,37 @@ import {
   runResumableMigration,
   saveSyncMeta,
 } from '../lib/syncEngine';
+
+function fnv1aHash(str: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch ^ (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${str.length}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
+}
+
+function buildSyncFingerprint(state: AppDataState, toggles: SyncModuleToggles): string {
+  const parts: string[] = [];
+  if (toggles.tasks) parts.push(`t:${canonicalStringify(state.tasks)}`);
+  if (toggles.habits) parts.push(`h:${canonicalStringify(state.habits)}`);
+  if (toggles.journal) parts.push(`j:${canonicalStringify(state.journalEntries)}`);
+  if (toggles.notes) {
+    parts.push(`bn:${canonicalStringify(state.brainNotes)}`);
+    parts.push(`qc:${canonicalStringify(state.quickCaptures)}`);
+  }
+  if (toggles.transactions) parts.push(`tx:${canonicalStringify(state.transactions)}`);
+  for (const key of ALL_SYNC_MODULE_KEYS) {
+    if (toggles[key]) {
+      parts.push(`m_${key}:${canonicalStringify(buildModulePayload(state, key))}`);
+    }
+  }
+  return fnv1aHash(parts.join('|'));
+}
 
 interface UseCloudAccountOptions {
   state: AppDataState | null;
@@ -153,6 +191,12 @@ export function useCloudAccount({
     }
     if (!user.emailVerified) {
       setSyncStatus('verification_required');
+      onNotify(
+        currentState.settings.language === 'uz'
+          ? 'Bulut sinxronizatsiyasi uchun avval email manzilingizni tasdiqlang. Mahalliy oʻzgarishlaringiz qurilmada xavfsiz saqlangan.'
+          : 'Verify your email address to enable cloud sync. Your local changes remain safely saved on this device.',
+        'neutral',
+      );
       return;
     }
     if (syncingRef.current) return;
@@ -281,6 +325,9 @@ export function useCloudAccount({
         onApplySyncedState(updated);
         setConflicts((prev) => {
           const next = prev.filter((c) => c.id !== conflict.id);
+          if (next.length === 0) {
+            clearSyncPending();
+          }
           setSyncStatus(next.length > 0 ? 'conflict' : 'synced');
           return next;
         });
@@ -332,14 +379,21 @@ export function useCloudAccount({
     if (!state || !user || !user.emailVerified) return;
     if (syncMeta?.migrationStatus !== 'completed') return;
 
-    const fingerprint = `${state.tasks.length}:${state.habits.length}:${state.journalEntries.length}:${state.transactions.length}:${state.brainNotes.length}:${state.workoutLogs.length}:${state.englishAcademy.xp}:${state.arabicAcademy.xp}:${state.ilmAcademy.xp}:${state.books.length}:${state.settings.language}:${state.settings.theme}`;
+    const fingerprint = buildSyncFingerprint(state, syncToggles);
     if (suppressNextAutoSyncRef.current) {
       suppressNextAutoSyncRef.current = false;
       lastSerializedRef.current = fingerprint;
       return;
     }
-    if (lastSerializedRef.current === fingerprint) return;
-    lastSerializedRef.current = fingerprint;
+    if (lastSerializedRef.current === '') {
+      lastSerializedRef.current = fingerprint;
+      if (!isOnline || !hasPendingSync()) return;
+    } else if (lastSerializedRef.current === fingerprint) {
+      if (!isOnline || !hasPendingSync()) return;
+    } else {
+      lastSerializedRef.current = fingerprint;
+      markSyncPending();
+    }
 
     if (!isOnline) {
       markSyncPending();
@@ -351,9 +405,9 @@ export function useCloudAccount({
       void manualSync();
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [state, user, isOnline, syncMeta?.migrationStatus, manualSync]);
+  }, [state, user, isOnline, syncMeta?.migrationStatus, syncToggles, manualSync]);
 
-  // Auto-sync when connectivity returns
+  // Auto-sync when connectivity returns or pending offline queue exists after restart
   useEffect(() => {
     if (isOnline && user && user.emailVerified && syncMeta?.migrationStatus === 'completed') {
       void manualSync();

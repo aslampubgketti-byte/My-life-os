@@ -5,18 +5,66 @@
  */
 
 const MEDIA_DB_NAME = 'my_life_os_media_files';
-const MEDIA_DB_VERSION = 1;
+const MEDIA_DB_VERSION = 2;
 const BLOB_STORE = 'blobs';
 const QURAN_CACHE_STORE = 'quran_cache';
+const QURAN_DOWNLOADS_STORE = 'quran_downloads';
+const QURAN_CHUNKS_STORE = 'quran_download_chunks';
 
 export interface StoredMediaBlob {
   id: string;
-  kind: 'video' | 'music' | 'subtitle' | 'quran_audio';
+  kind: 'video' | 'music' | 'subtitle' | 'quran_audio' | 'quran_chapter';
   name: string;
   mimeType: string;
   sizeBytes: number;
   blob: Blob;
   savedAt: string;
+}
+
+export type QuranDownloadStatus =
+  | 'downloading'
+  | 'paused'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export interface QuranDownloadMeta {
+  id: string; // `${reciter}:${surahNumber}`
+  surahNumber: number;
+  reciter: string;
+  translation: string;
+  surahNameEn: string;
+  surahNameAr: string;
+  ayahCount: number;
+  mode: 'chapter' | 'per_ayah';
+  status: QuranDownloadStatus;
+  audioUrl?: string;
+  totalBytes: number;
+  downloadedBytes: number;
+  completedAyahs: number;
+  totalAyahs: number;
+  hasTimings: boolean;
+  timingSource: string | null;
+  durationSec: number;
+  mimeType: string;
+  fileVerified: boolean;
+  errorMsg?: string | null;
+  savedAt: string;
+  updatedAt: string;
+}
+
+export interface QuranDownloadChunk {
+  id: string; // `${downloadId}:${seq}`
+  downloadId: string;
+  seq: number;
+  data: Blob;
+}
+
+export interface StorageEstimateInfo {
+  usageBytes: number;
+  quotaBytes: number;
+  supported: boolean;
+  persisted?: boolean;
 }
 
 function openMediaDB(): Promise<IDBDatabase> {
@@ -34,8 +82,22 @@ function openMediaDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(QURAN_CACHE_STORE)) {
         db.createObjectStore(QURAN_CACHE_STORE, {keyPath: 'key'});
       }
+      if (!db.objectStoreNames.contains(QURAN_DOWNLOADS_STORE)) {
+        db.createObjectStore(QURAN_DOWNLOADS_STORE, {keyPath: 'id'});
+      }
+      if (!db.objectStoreNames.contains(QURAN_CHUNKS_STORE)) {
+        const chunkStore = db.createObjectStore(QURAN_CHUNKS_STORE, {keyPath: 'id'});
+        chunkStore.createIndex('by_download', 'downloadId', {unique: false});
+      }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+      };
+      resolve(db);
+    };
+    req.onblocked = () => reject(new Error('Ilova xotirasi boshqa oyna tomonidan band. Sahifani yangilang.'));
     req.onerror = () => reject(req.error ?? new Error('Failed to open media database'));
   });
 }
@@ -152,6 +214,193 @@ export async function getQuranCache<T>(key: string): Promise<T | null> {
     });
   } catch {
     return null;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/*  Persistent Quran Download Manager Metadata & Partial Chunks (v2)        */
+/* ------------------------------------------------------------------------ */
+
+export async function saveQuranDownloadMeta(meta: QuranDownloadMeta): Promise<void> {
+  const db = await openMediaDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(QURAN_DOWNLOADS_STORE, 'readwrite');
+    tx.objectStore(QURAN_DOWNLOADS_STORE).put(meta);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Failed to save download metadata'));
+    };
+  });
+}
+
+export async function getQuranDownloadMeta(id: string): Promise<QuranDownloadMeta | null> {
+  try {
+    const db = await openMediaDB();
+    return await new Promise<QuranDownloadMeta | null>((resolve) => {
+      const tx = db.transaction(QURAN_DOWNLOADS_STORE, 'readonly');
+      const req = tx.objectStore(QURAN_DOWNLOADS_STORE).get(id);
+      req.onsuccess = () => {
+        db.close();
+        resolve((req.result as QuranDownloadMeta | undefined) ?? null);
+      };
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function listQuranDownloadMeta(): Promise<QuranDownloadMeta[]> {
+  try {
+    const db = await openMediaDB();
+    return await new Promise<QuranDownloadMeta[]>((resolve) => {
+      const tx = db.transaction(QURAN_DOWNLOADS_STORE, 'readonly');
+      const req = tx.objectStore(QURAN_DOWNLOADS_STORE).getAll();
+      req.onsuccess = () => {
+        db.close();
+        resolve(((req.result as QuranDownloadMeta[]) ?? []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+      };
+      req.onerror = () => {
+        db.close();
+        resolve([]);
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteQuranDownloadMeta(id: string): Promise<void> {
+  const db = await openMediaDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(QURAN_DOWNLOADS_STORE, 'readwrite');
+    tx.objectStore(QURAN_DOWNLOADS_STORE).delete(id);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Failed to delete download metadata'));
+    };
+  });
+}
+
+export async function saveQuranDownloadChunk(chunk: QuranDownloadChunk): Promise<void> {
+  const db = await openMediaDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(QURAN_CHUNKS_STORE, 'readwrite');
+    tx.objectStore(QURAN_CHUNKS_STORE).put(chunk);
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Failed to save download chunk'));
+    };
+  });
+}
+
+export async function getQuranDownloadChunks(downloadId: string): Promise<QuranDownloadChunk[]> {
+  const db = await openMediaDB();
+  if (!db.objectStoreNames.contains(QURAN_CHUNKS_STORE)) {
+    db.close();
+    return [];
+  }
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(QURAN_CHUNKS_STORE, 'readonly');
+    const store = tx.objectStore(QURAN_CHUNKS_STORE);
+    const req = store.indexNames.contains('by_download')
+      ? store.index('by_download').getAll(downloadId)
+      : store.getAll();
+    req.onsuccess = () => {
+      db.close();
+      const raw = (req.result as QuranDownloadChunk[]) ?? [];
+      const rows = store.indexNames.contains('by_download')
+        ? raw
+        : raw.filter((r) => r.downloadId === downloadId);
+      rows.sort((a, b) => a.seq - b.seq);
+      resolve(rows);
+    };
+    req.onerror = () => {
+      db.close();
+      reject(req.error ?? new Error('Failed to read download chunks'));
+    };
+  });
+}
+
+export async function clearQuranDownloadChunks(downloadId: string): Promise<void> {
+  const db = await openMediaDB();
+  if (!db.objectStoreNames.contains(QURAN_CHUNKS_STORE)) {
+    db.close();
+    return;
+  }
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(QURAN_CHUNKS_STORE, 'readwrite');
+    const store = tx.objectStore(QURAN_CHUNKS_STORE);
+    const hasIndex = store.indexNames.contains('by_download');
+    const req = hasIndex && typeof IDBKeyRange !== 'undefined'
+      ? store.index('by_download').openCursor(IDBKeyRange.only(downloadId))
+      : store.openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (cursor) {
+        const val = cursor.value as QuranDownloadChunk | undefined;
+        if (hasIndex || val?.downloadId === downloadId) {
+          cursor.delete();
+        }
+        cursor.continue();
+      }
+    };
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Failed to clear download chunks'));
+    };
+  });
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    // Ignore unsupported WebView storage persist API
+  }
+  return false;
+}
+
+export async function getStorageEstimate(): Promise<StorageEstimateInfo> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.estimate) {
+    return {usageBytes: 0, quotaBytes: 0, supported: false, persisted: false};
+  }
+  try {
+    const [est, persisted] = await Promise.all([
+      navigator.storage.estimate(),
+      navigator.storage.persisted
+        ? navigator.storage.persisted().catch(() => false)
+        : Promise.resolve(false),
+    ]);
+    return {
+      usageBytes: est.usage ?? 0,
+      quotaBytes: est.quota ?? 0,
+      supported: true,
+      persisted,
+    };
+  } catch {
+    return {usageBytes: 0, quotaBytes: 0, supported: false, persisted: false};
   }
 }
 

@@ -26,6 +26,7 @@ import {NAV_GROUPS, PRIMARY_TAB_SECTIONS, findNavGroupForSection} from './lib/na
 import {clearExpiredImageCache, prefetchVisualAssets} from './lib/visualAssets';
 import {useOnlineStatus, usePWAInstall} from './hooks/usePWA';
 import {useCloudAccount} from './hooks/useCloudAccount';
+import {recordStateDeletions} from './lib/syncEngine';
 import {DashboardView} from './components/DashboardView';
 import {PlannerView} from './components/PlannerView';
 import {HabitsView} from './components/HabitsView';
@@ -319,7 +320,14 @@ export default function App() {
   }, [state]);
 
   const updateState = useCallback((fn: (prev: AppDataState) => AppDataState) => {
-    setState((prev) => (prev ? fn(prev) : prev));
+    setState((prev) => {
+      if (!prev) return prev;
+      const next = fn(prev);
+      if (next !== prev) {
+        recordStateDeletions(prev, next);
+      }
+      return next;
+    });
   }, []);
 
   const notify = useCallback((msg: string) => {

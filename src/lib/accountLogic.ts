@@ -228,6 +228,49 @@ function uniqueStrings(list: string[]): string[] {
   return Array.from(new Set(list.filter((s) => typeof s === 'string' && s.length > 0)));
 }
 
+function sanitizeKey(raw: string, prefix = 'rec'): string {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 120);
+  return cleaned.length > 0 ? cleaned : `${prefix}_fallback`;
+}
+
+/**
+ * Deterministic key-sorted JSON serializer (strips undefined recursively).
+ * Ensures object property insertion order never triggers spurious Firestore writes.
+ */
+export function canonicalStringify(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value !== 'object') return JSON.stringify(value);
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (Array.isArray(value)) {
+    return `[${value.filter((v) => v !== undefined).map((v) => canonicalStringify(v)).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`).join(',')}}`;
+}
+
+export function areJsonEqual(a: unknown, b: unknown): boolean {
+  try {
+    return canonicalStringify(a) === canonicalStringify(b);
+  } catch {
+    return false;
+  }
+}
+
+export function isCloudUnchanged(
+  cloudEnv: CloudDocEnvelope<unknown>,
+  syncedRevisions?: Record<string, number>,
+): boolean {
+  if (!syncedRevisions) return false;
+  const knownRev = syncedRevisions[cloudEnv.id];
+  return typeof knownRev === 'number' && knownRev > 0 && cloudEnv.revision === knownRev;
+}
+
 export interface CloudDocEnvelope<T> {
   id: string;
   deleted: boolean;
@@ -238,17 +281,22 @@ export interface CloudDocEnvelope<T> {
 
 /**
  * Tasks: syncs additions/edits cleanly and respects soft-deletion tombstones.
- * If a task was deleted locally or in the cloud at a newer revision/time, it stays deleted.
+ * Uses syncedRevisions (when available) so pure local edits never raise false conflicts.
  */
 export function mergeTasksDomain(
   local: TaskItem[],
   cloud: CloudDocEnvelope<TaskItem>[],
   localTombstones: Record<string, string>,
+  syncedRevisions?: Record<string, number>,
 ): {merged: TaskItem[]; conflicts: SyncConflict[]; mergedTombstones: Record<string, string>} {
   const conflicts: SyncConflict[] = [];
-  const localMap = new Map(local.map((t) => [t.id, t]));
+  const localMap = new Map(local.map((t) => [sanitizeKey(t.id, 'task'), t]));
   const cloudMap = new Map(cloud.map((c) => [c.id, c]));
-  const allIds = new Set<string>([...localMap.keys(), ...cloudMap.keys(), ...Object.keys(localTombstones)]);
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...cloudMap.keys(),
+    ...Object.keys(localTombstones),
+  ]);
   const merged: TaskItem[] = [];
   const mergedTombstones: Record<string, string> = {...localTombstones};
 
@@ -259,16 +307,16 @@ export function mergeTasksDomain(
 
     if (c?.deleted) {
       if (!l) {
-        mergedTombstones[id] = c.updatedAtIso || new Date().toISOString();
+        mergedTombstones[id] = c.updatedAtIso || localDelAt || new Date().toISOString();
         continue;
       }
       const lTime = isoTime(l.completedAt || l.createdAt);
       const cTime = isoTime(c.updatedAtIso);
-      if (cTime >= lTime) {
+      if (cTime >= lTime || !isCloudUnchanged(c, syncedRevisions)) {
         mergedTombstones[id] = c.updatedAtIso || new Date().toISOString();
         continue;
       }
-      // Local edit newer than tombstone — keep local alive
+      // Local item strictly newer than unchanged cloud tombstone — keep local alive
       merged.push(l);
       delete mergedTombstones[id];
       continue;
@@ -279,7 +327,7 @@ export function mergeTasksDomain(
     }
 
     if (localDelAt && c && !c.deleted) {
-      if (isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
+      if (isCloudUnchanged(c, syncedRevisions) || isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
         continue;
       }
       merged.push(c.payload);
@@ -300,8 +348,16 @@ export function mergeTasksDomain(
         l.title === c.payload.title &&
         l.completed === c.payload.completed &&
         l.date === c.payload.date &&
+        (l.time || '') === (c.payload.time || '') &&
+        l.priority === c.payload.priority &&
+        l.category === c.payload.category &&
         (l.notes || '') === (c.payload.notes || '');
       if (sameCore) {
+        merged.push(l);
+        continue;
+      }
+      // If cloud revision has not moved since our last confirmed sync, this is a pure local edit
+      if (isCloudUnchanged(c, syncedRevisions)) {
         merged.push(l);
         continue;
       }
@@ -316,7 +372,7 @@ export function mergeTasksDomain(
         conflicts.push({
           id: `conflict_task_${id}`,
           domain: 'tasks',
-          recordId: id,
+          recordId: l.id,
           label: l.title || c.payload.title,
           localPreview: `${l.title} (${l.completed ? '✓' : '○'})`,
           cloudPreview: `${c.payload.title} (${c.payload.completed ? '✓' : '○'})`,
@@ -332,27 +388,48 @@ export function mergeTasksDomain(
 }
 
 /**
- * Habits: NEVER loses historical completion dates — always takes the sorted union of completedDates.
+ * Habits: NEVER loses historical completion dates — takes the sorted union of completedDates,
+ * while strictly honoring soft-deletion tombstones from either device.
  */
 export function mergeHabitsDomain(
   local: HabitItem[],
   cloud: CloudDocEnvelope<HabitItem>[],
   localTombstones: Record<string, string>,
+  syncedRevisions?: Record<string, number>,
 ): {merged: HabitItem[]; mergedTombstones: Record<string, string>} {
-  const localMap = new Map(local.map((h) => [h.id, h]));
+  const localMap = new Map(local.map((h) => [sanitizeKey(h.id, 'habit'), h]));
   const cloudMap = new Map(cloud.map((c) => [c.id, c]));
-  const allIds = new Set<string>([...localMap.keys(), ...cloudMap.keys()]);
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...cloudMap.keys(),
+    ...Object.keys(localTombstones),
+  ]);
   const merged: HabitItem[] = [];
   const mergedTombstones: Record<string, string> = {...localTombstones};
 
   for (const id of allIds) {
     const l = localMap.get(id);
     const c = cloudMap.get(id);
-    if (c?.deleted && (!l || isoTime(c.updatedAtIso) >= isoTime(l.createdAt))) {
-      mergedTombstones[id] = c.updatedAtIso || new Date().toISOString();
+    const localDelAt = localTombstones[id];
+
+    if (c?.deleted) {
+      if (!l || isoTime(c.updatedAtIso) >= isoTime(l.createdAt) || !isCloudUnchanged(c, syncedRevisions)) {
+        mergedTombstones[id] = c.updatedAtIso || localDelAt || new Date().toISOString();
+        continue;
+      }
+      merged.push(l);
+      delete mergedTombstones[id];
       continue;
     }
-    if (localTombstones[id] && (!c || isoTime(localTombstones[id]) >= isoTime(c.updatedAtIso))) {
+    if (localDelAt && !c) {
+      continue;
+    }
+    if (localDelAt && c && !c.deleted) {
+      if (isCloudUnchanged(c, syncedRevisions) || isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
+        continue;
+      }
+      merged.push(c.payload);
+      delete mergedTombstones[id];
       continue;
     }
     if (l && !c) {
@@ -377,27 +454,48 @@ export function mergeHabitsDomain(
 
 /**
  * Journal: NEVER silently overwrites divergent private prose. Emits explicit conflicts for user choice.
+ * Respects soft-deletion tombstones from both local and cloud devices.
  */
 export function mergeJournalDomain(
   local: JournalEntry[],
   cloud: CloudDocEnvelope<JournalEntry>[],
   localTombstones: Record<string, string>,
+  syncedRevisions?: Record<string, number>,
 ): {merged: JournalEntry[]; conflicts: SyncConflict[]; mergedTombstones: Record<string, string>} {
   const conflicts: SyncConflict[] = [];
-  const localMap = new Map(local.map((j) => [j.id, j]));
+  const localMap = new Map(local.map((j) => [sanitizeKey(j.id, 'journal'), j]));
   const cloudMap = new Map(cloud.map((c) => [c.id, c]));
-  const allIds = new Set<string>([...localMap.keys(), ...cloudMap.keys()]);
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...cloudMap.keys(),
+    ...Object.keys(localTombstones),
+  ]);
   const merged: JournalEntry[] = [];
   const mergedTombstones: Record<string, string> = {...localTombstones};
 
   for (const id of allIds) {
     const l = localMap.get(id);
     const c = cloudMap.get(id);
-    if (c?.deleted && !l) {
-      mergedTombstones[id] = c.updatedAtIso || new Date().toISOString();
+    const localDelAt = localTombstones[id];
+
+    if (c?.deleted) {
+      if (!l || isoTime(c.updatedAtIso) >= isoTime(l.updatedAt) || !isCloudUnchanged(c, syncedRevisions)) {
+        mergedTombstones[id] = c.updatedAtIso || localDelAt || new Date().toISOString();
+        continue;
+      }
+      merged.push(l);
+      delete mergedTombstones[id];
       continue;
     }
-    if (localTombstones[id] && !c) continue;
+    if (localDelAt && !c) continue;
+    if (localDelAt && c && !c.deleted) {
+      if (isCloudUnchanged(c, syncedRevisions) || isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
+        continue;
+      }
+      merged.push(c.payload);
+      delete mergedTombstones[id];
+      continue;
+    }
     if (l && !c) {
       merged.push(l);
       continue;
@@ -407,7 +505,7 @@ export function mergeJournalDomain(
       continue;
     }
     if (l && c && !c.deleted) {
-      const lSerialized = JSON.stringify({
+      const lSerialized = canonicalStringify({
         accomplished: l.accomplished,
         failedToComplete: l.failedToComplete,
         learned: l.learned,
@@ -416,7 +514,7 @@ export function mergeJournalDomain(
         freeNote: l.freeNote,
         mood: l.mood,
       });
-      const cSerialized = JSON.stringify({
+      const cSerialized = canonicalStringify({
         accomplished: c.payload.accomplished,
         failedToComplete: c.payload.failedToComplete,
         learned: c.payload.learned,
@@ -427,11 +525,11 @@ export function mergeJournalDomain(
       });
       // Keep local text safely in place while surfacing conflict for explicit resolution
       merged.push(l);
-      if (lSerialized !== cSerialized) {
+      if (lSerialized !== cSerialized && !isCloudUnchanged(c, syncedRevisions)) {
         conflicts.push({
           id: `conflict_journal_${id}`,
           domain: 'journal',
-          recordId: id,
+          recordId: l.id,
           label: `Kundalik — ${l.date}`,
           localPreview: (l.freeNote || l.accomplished || l.learned || '').slice(0, 140),
           cloudPreview: (c.payload.freeNote || c.payload.accomplished || c.payload.learned || '').slice(0, 140),
@@ -447,28 +545,48 @@ export function mergeJournalDomain(
 
 /**
  * Finance Transactions: Prevents silent overwrite of ledger records.
- * Different IDs union safely; same ID with differing amount/type/category flags a conflict and preserves local.
+ * Respects soft-deletion tombstones from both local and cloud devices.
  */
 export function mergeTransactionsDomain(
   local: FinanceTransaction[],
   cloud: CloudDocEnvelope<FinanceTransaction>[],
   localTombstones: Record<string, string>,
+  syncedRevisions?: Record<string, number>,
 ): {merged: FinanceTransaction[]; conflicts: SyncConflict[]; mergedTombstones: Record<string, string>} {
   const conflicts: SyncConflict[] = [];
-  const localMap = new Map(local.map((t) => [t.id, t]));
+  const localMap = new Map(local.map((t) => [sanitizeKey(t.id, 'tx'), t]));
   const cloudMap = new Map(cloud.map((c) => [c.id, c]));
-  const allIds = new Set<string>([...localMap.keys(), ...cloudMap.keys()]);
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...cloudMap.keys(),
+    ...Object.keys(localTombstones),
+  ]);
   const merged: FinanceTransaction[] = [];
   const mergedTombstones: Record<string, string> = {...localTombstones};
 
   for (const id of allIds) {
     const l = localMap.get(id);
     const c = cloudMap.get(id);
-    if (c?.deleted && !l) {
-      mergedTombstones[id] = c.updatedAtIso || new Date().toISOString();
+    const localDelAt = localTombstones[id];
+
+    if (c?.deleted) {
+      if (!l || isoTime(c.updatedAtIso) >= isoTime(l.createdAt) || !isCloudUnchanged(c, syncedRevisions)) {
+        mergedTombstones[id] = c.updatedAtIso || localDelAt || new Date().toISOString();
+        continue;
+      }
+      merged.push(l);
+      delete mergedTombstones[id];
       continue;
     }
-    if (localTombstones[id] && !c) continue;
+    if (localDelAt && !c) continue;
+    if (localDelAt && c && !c.deleted) {
+      if (isCloudUnchanged(c, syncedRevisions) || isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
+        continue;
+      }
+      merged.push(c.payload);
+      delete mergedTombstones[id];
+      continue;
+    }
     if (l && !c) {
       merged.push(l);
       continue;
@@ -485,11 +603,11 @@ export function mergeTransactionsDomain(
         l.category === c.payload.category &&
         (l.description || '') === (c.payload.description || '');
       merged.push(l);
-      if (!matches) {
+      if (!matches && !isCloudUnchanged(c, syncedRevisions)) {
         conflicts.push({
           id: `conflict_tx_${id}`,
           domain: 'transactions',
-          recordId: id,
+          recordId: l.id,
           label: `${l.category} (${l.date})`,
           localPreview: `${l.type === 'income' ? '+' : '-'}${l.amount.toLocaleString()} · ${l.description || l.category}`,
           cloudPreview: `${c.payload.type === 'income' ? '+' : '-'}${c.payload.amount.toLocaleString()} · ${c.payload.description || c.payload.category}`,
@@ -504,13 +622,17 @@ export function mergeTransactionsDomain(
 }
 
 /**
- * Notes (Second Brain + Quick Captures): surfaces conflicts when note body diverges.
+ * Notes (Second Brain + Quick Captures):
+ * - Preserves local edits when cloud revision has not changed since last confirmed sync.
+ * - Surfaces explicit conflicts when both sides diverge on either brain notes or quick captures.
+ * - Honors soft-deletion tombstones in both directions so deleted notes never reappear.
  */
 export function mergeNotesDomain(
   localBrain: BrainNote[],
   localQuick: QuickCaptureItem[],
   cloud: CloudDocEnvelope<{kind: 'brain'; item: BrainNote} | {kind: 'quick'; item: QuickCaptureItem}>[],
   localTombstones: Record<string, string>,
+  syncedRevisions?: Record<string, number>,
 ): {
   brainNotes: BrainNote[];
   quickCaptures: QuickCaptureItem[];
@@ -519,44 +641,100 @@ export function mergeNotesDomain(
 } {
   const conflicts: SyncConflict[] = [];
   const mergedTombstones: Record<string, string> = {...localTombstones};
-  const brainMap = new Map(localBrain.map((n) => [n.id, n]));
-  const quickMap = new Map(localQuick.map((q) => [q.id, q]));
+  const brainMap = new Map(localBrain.map((n) => [sanitizeKey(n.id, 'note'), n]));
+  const quickMap = new Map(localQuick.map((q) => [sanitizeKey(q.id, 'note'), q]));
 
   for (const c of cloud) {
+    const localBrainItem = brainMap.get(c.id);
+    const localQuickItem = quickMap.get(c.id);
+    const localDelAt = localTombstones[c.id];
+
     if (c.deleted) {
-      if (!brainMap.has(c.id) && !quickMap.has(c.id)) {
-        mergedTombstones[c.id] = c.updatedAtIso || new Date().toISOString();
-      } else {
+      if (!localBrainItem && !localQuickItem) {
+        mergedTombstones[c.id] = c.updatedAtIso || localDelAt || new Date().toISOString();
+        continue;
+      }
+      const lTime = isoTime(
+        localBrainItem
+          ? localBrainItem.updatedAt || localBrainItem.createdAt
+          : localQuickItem?.createdAt,
+      );
+      const cTime = isoTime(c.updatedAtIso);
+      if (cTime >= lTime || !isCloudUnchanged(c, syncedRevisions)) {
         brainMap.delete(c.id);
         quickMap.delete(c.id);
         mergedTombstones[c.id] = c.updatedAtIso || new Date().toISOString();
+      } else {
+        delete mergedTombstones[c.id];
       }
       continue;
     }
-    if (localTombstones[c.id]) continue;
+
+    if (localDelAt) {
+      if (isCloudUnchanged(c, syncedRevisions) || isoTime(localDelAt) >= isoTime(c.updatedAtIso)) {
+        brainMap.delete(c.id);
+        quickMap.delete(c.id);
+        continue;
+      }
+      // Cloud recreated/updated strictly after local deletion — accept cloud and clear tombstone
+      delete mergedTombstones[c.id];
+    }
 
     if (c.payload.kind === 'brain') {
       const l = brainMap.get(c.id);
       if (!l) {
         brainMap.set(c.id, c.payload.item);
-      } else if (l.content !== c.payload.item.content || l.title !== c.payload.item.title) {
-        conflicts.push({
-          id: `conflict_note_${c.id}`,
-          domain: 'notes',
-          recordId: c.id,
-          label: l.title || c.payload.item.title || 'Eslatma',
-          localPreview: (l.content || '').slice(0, 120),
-          cloudPreview: (c.payload.item.content || '').slice(0, 120),
-          localValue: {kind: 'brain', item: l},
-          cloudValue: c.payload as unknown as Record<string, unknown>,
-          detectedAt: new Date().toISOString(),
-        });
+      } else {
+        const samePayload = areJsonEqual(
+          {...l, id: c.id},
+          {...c.payload.item, id: c.id},
+        );
+        if (!samePayload && !isCloudUnchanged(c, syncedRevisions)) {
+          conflicts.push({
+            id: `conflict_note_${c.id}`,
+            domain: 'notes',
+            recordId: l.id,
+            label: l.title || c.payload.item.title || 'Eslatma',
+            localPreview: (l.content || '').slice(0, 120),
+            cloudPreview: (c.payload.item.content || '').slice(0, 120),
+            localValue: {kind: 'brain', item: l},
+            cloudValue: c.payload as unknown as Record<string, unknown>,
+            detectedAt: new Date().toISOString(),
+          });
+        }
       }
     } else if (c.payload.kind === 'quick') {
       const l = quickMap.get(c.id);
       if (!l) {
         quickMap.set(c.id, c.payload.item);
+      } else {
+        const samePayload = areJsonEqual(
+          {...l, id: c.id},
+          {...c.payload.item, id: c.id},
+        );
+        if (!samePayload && !isCloudUnchanged(c, syncedRevisions)) {
+          conflicts.push({
+            id: `conflict_quick_${c.id}`,
+            domain: 'notes',
+            recordId: l.id,
+            label: l.title || c.payload.item.title || 'Tezkor eslatma',
+            localPreview: (l.content || l.title || '').slice(0, 120),
+            cloudPreview: (c.payload.item.content || c.payload.item.title || '').slice(0, 120),
+            localValue: {kind: 'quick', item: l},
+            cloudValue: c.payload as unknown as Record<string, unknown>,
+            detectedAt: new Date().toISOString(),
+          });
+        }
       }
+    }
+  }
+
+  // Ensure locally tombstoned items missing from cloud are never retained locally
+  const cloudIds = new Set(cloud.map((c) => c.id));
+  for (const delId of Object.keys(mergedTombstones)) {
+    if (!cloudIds.has(delId)) {
+      brainMap.delete(delId);
+      quickMap.delete(delId);
     }
   }
 

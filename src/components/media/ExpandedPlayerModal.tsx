@@ -200,21 +200,60 @@ export const ExpandedPlayerModal: React.FC<ExpandedPlayerModalProps> = ({
           )}
 
           {/* Progress Scrubber */}
-          <div className="space-y-1.5">
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, pb.durationSec)}
-              step={0.1}
-              value={Math.min(pb.currentSec, Math.max(1, pb.durationSec))}
-              onChange={(e) => playbackService.seekTo(Number(e.target.value))}
-              aria-label={lang === 'uz' ? 'Ijro pozitsiyasi' : 'Playback position'}
-              className="w-full accent-[var(--lg-accent)] cursor-pointer h-2"
-            />
-            <div className="flex justify-between text-[11px] font-medium text-[var(--lg-text-secondary)] tabular-nums">
-              <span>{formatMediaClock(pb.currentSec)}</span>
-              <span>{formatMediaClock(pb.durationSec)}</span>
+          <div className="space-y-2">
+            <div className="space-y-1">
+              {isQuran && (
+                <div className="flex justify-between text-[10px] font-medium text-[var(--lg-text-muted)] uppercase tracking-wider">
+                  <span>
+                    {pb.quran.isChapterMode
+                      ? lang === 'uz'
+                        ? 'Sura taymlayni · Aniq sinxron'
+                        : 'Surah timeline · Exact sync'
+                      : lang === 'uz'
+                      ? `${pb.quran.ayahNumber}-oyat (oyatma-oyat)`
+                      : `Ayah ${pb.quran.ayahNumber} (per-ayah)`}
+                  </span>
+                  {pb.quran.isChapterMode && pb.durationSec > 0 && (
+                    <span className="tabular-nums">
+                      {Math.round((pb.currentSec / pb.durationSec) * 100)}%
+                    </span>
+                  )}
+                </div>
+              )}
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, pb.durationSec)}
+                step={0.1}
+                value={Math.min(pb.currentSec, Math.max(1, pb.durationSec))}
+                onChange={(e) => playbackService.seekTo(Number(e.target.value))}
+                aria-label={lang === 'uz' ? 'Ijro pozitsiyasi' : 'Playback position'}
+                className="w-full accent-[var(--lg-accent)] cursor-pointer h-2"
+              />
+              <div className="flex justify-between text-[11px] font-medium text-[var(--lg-text-secondary)] tabular-nums">
+                <span>{formatMediaClock(pb.currentSec)}</span>
+                <span>{formatMediaClock(pb.durationSec)}</span>
+              </div>
             </div>
+
+            {isQuran && pb.quran.isChapterMode && (
+              <div className="space-y-1 pt-0.5">
+                <div className="flex justify-between text-[10px] text-emerald-400/90 tabular-nums">
+                  <span>
+                    {pb.quran.ayahNumber}-{lang === 'uz' ? 'oyat' : 'ayah'} · {Math.round(pb.quran.ayahPct)}%
+                  </span>
+                  <span>
+                    {formatMediaClock(pb.quran.ayahCurrentSec)} / {formatMediaClock(pb.quran.ayahDurationSec)}
+                  </span>
+                </div>
+                <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-400 transition-[width] duration-150 ease-linear"
+                    style={{width: `${pb.quran.ayahPct}%`}}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Primary Transport */}
