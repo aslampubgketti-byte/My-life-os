@@ -29,8 +29,10 @@ import {
   auth,
   db,
   FIREBASE_CONSOLE_AUTH_URL,
+  formatSyncError,
   handleFirestoreError,
   OperationType,
+  redactSensitiveText,
 } from './firebase';
 import {
   Language,
@@ -43,14 +45,23 @@ import {
   validatePhotoUrl,
   validateUsername,
 } from './accountLogic';
+import {setActiveSyncSession} from './syncEngine';
 
 export function formatAuthError(error: unknown, lang: Language = 'uz'): {
   code: string;
   message: string;
   actionHint?: string;
 } {
-  const code = (error as {code?: string})?.code || 'auth/unknown';
   const uz = lang === 'uz';
+  if (error instanceof Error && error.name === 'SyncLockBusyError') {
+    return {
+      code: 'sync-lock-busy',
+      message: uz
+        ? 'Boshqa oyna (tab) sinxronizatsiya yoki hisob amalini bajarmoqda. Birozdan soʻng qayta urinib koʻring.'
+        : 'Another tab is currently running a sync or account operation. Please try again shortly.',
+    };
+  }
+  const code = (error as {code?: string})?.code || 'auth/unknown';
 
   switch (code) {
     case 'auth/operation-not-allowed':
@@ -161,13 +172,56 @@ export function formatAuthError(error: unknown, lang: Language = 'uz'): {
           ? 'Firebase Console → Authentication → Settings → Authorized domains boʻlimiga domenni qoʻshing.'
           : 'Add this domain in Firebase Console → Authentication → Settings → Authorized domains.',
       };
-    default:
+    case 'auth/user-mismatch':
       return {
         code,
-        message:
-          (error instanceof Error ? error.message : '') ||
-          (uz ? 'Kutilmagan autentifikatsiya xatosi yuz berdi.' : 'Unexpected authentication error occurred.'),
+        message: uz
+          ? 'Tanlangan hisob joriy sessiyadagi hisobga mos kelmadi.'
+          : 'The selected account does not match the currently signed-in account.',
       };
+    case 'account-delete-incomplete':
+      return {
+        code,
+        message: uz
+          ? 'Hisobni oʻchirish toʻliq yakunlanmadi. Maʼlumotlaringizning bir qismi saqlanib qolgan boʻlishi mumkin — internet aloqasini tekshirib, qayta urinib koʻring.'
+          : 'Account deletion did not finish completely. Some data may remain — check your connection and try again.',
+      };
+    case 'permission-denied':
+    case 'firestore/permission-denied':
+    case 'resource-exhausted':
+    case 'firestore/resource-exhausted':
+    case 'unavailable':
+    case 'firestore/unavailable':
+    case 'deadline-exceeded':
+    case 'firestore/deadline-exceeded':
+    case 'unauthenticated':
+    case 'firestore/unauthenticated': {
+      const syncFormatted = formatSyncError(error, lang);
+      return {
+        code: syncFormatted.code,
+        message: syncFormatted.message,
+      };
+    }
+    default: {
+      const rawMessage =
+        error instanceof Error
+          ? error.message
+          : typeof error === 'string'
+          ? error
+          : '';
+      // Log strictly redacted internal diagnostics — never expose raw secrets, emails, UIDs, or provider internals
+      console.error('Auth Error:', {
+        code: redactSensitiveText(code) || 'auth/unknown',
+        errorName: error instanceof Error ? error.name : typeof error,
+        message: redactSensitiveText(rawMessage),
+      });
+      return {
+        code: code.startsWith('auth/') || /^[a-z0-9/_-]+$/i.test(code) ? code : 'auth/unknown',
+        message: uz
+          ? 'Kutilmagan autentifikatsiya xatosi yuz berdi. Qayta urinib koʻring.'
+          : 'An unexpected authentication error occurred. Please try again.',
+      };
+    }
   }
 }
 
@@ -255,6 +309,8 @@ export async function linkEmailPasswordProvider(
 }
 
 export async function signOutAccount(): Promise<void> {
+  // Immediately invalidate any in-flight sync session before Firebase Auth transitions
+  setActiveSyncSession(null);
   await firebaseSignOut(auth);
 }
 

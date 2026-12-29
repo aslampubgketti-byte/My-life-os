@@ -52,7 +52,9 @@ export function usePWAInstall() {
 }
 
 export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' && navigator.onLine === false ? false : true,
+  );
   useEffect(() => {
     const on = () => setIsOnline(true);
     const off = () => setIsOnline(false);

@@ -195,7 +195,7 @@ service cloud.firestore {
         && data.uid == uid
         && data.id == txId
         && data.date is string && data.date.size() <= 16
-        && data.txType in ['income', 'expense', 'saving']
+        && data.txType in ['income', 'expense', 'saving', 'withdrawal']
         && data.amount is number && data.amount >= 0
         && data.deleted is bool
         && data.revision is int && data.revision >= 1

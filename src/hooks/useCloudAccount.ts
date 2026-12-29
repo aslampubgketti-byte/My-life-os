@@ -16,6 +16,7 @@ import {
   DEFAULT_SYNC_TOGGLES,
   buildModulePayload,
   canonicalStringify,
+  derivePostLoadSyncStatus,
 } from '../lib/accountLogic';
 import {
   ensureUserProfile,
@@ -23,19 +24,27 @@ import {
   fetchUserProfile,
   refreshAuthUser,
 } from '../lib/authService';
-import {auth, isOfflineError, isQuotaExceededError, testConnection} from '../lib/firebase';
+import {auth, formatSyncError, isOfflineError, testConnection} from '../lib/firebase';
 import {
+  SyncCancelledError,
+  SyncLockBusyError,
+  SyncSessionGuard,
   clearSyncPending,
   detectCloudDataExists,
   fetchSyncMeta,
   hasPendingSync,
+  isSyncSessionActive,
   loadLastSyncIso,
+  loadMigrationCheckpoint,
+  loadPersistedConflicts,
   markSyncPending,
   performFullSync,
   resolveAndPushConflict,
   runResumableMigration,
   saveSyncMeta,
+  setActiveSyncSession,
 } from '../lib/syncEngine';
+import {getSyncCoordinator} from '../lib/syncCoordinator';
 
 function fnv1aHash(str: string): string {
   let h1 = 0x811c9dc5;
@@ -68,15 +77,46 @@ function buildSyncFingerprint(state: AppDataState, toggles: SyncModuleToggles): 
   return fnv1aHash(parts.join('|'));
 }
 
+function checkpointToMigrationProgress(
+  savedCkpt: ReturnType<typeof loadMigrationCheckpoint>,
+): MigrationProgress {
+  if (!savedCkpt) {
+    return {
+      status: 'idle',
+      stepLabel: '',
+      completedUnits: 0,
+      totalUnits: 4,
+    };
+  }
+  return {
+    status: savedCkpt.status === 'in_progress' ? 'interrupted' : savedCkpt.status,
+    stepLabel: '',
+    completedUnits:
+      savedCkpt.status === 'completed'
+        ? 4
+        : savedCkpt.completedSteps.includes('sync_complete')
+        ? 3
+        : savedCkpt.completedSteps.includes('meta_started')
+        ? 2
+        : 1,
+    totalUnits: 4,
+    error: savedCkpt.lastError,
+    skippedModules: savedCkpt.skippedModules,
+    unresolvedConflictCount: savedCkpt.unresolvedConflictCount,
+  };
+}
+
 interface UseCloudAccountOptions {
   state: AppDataState | null;
+  stateScope: string | null;
   isOnline: boolean;
-  onApplySyncedState: (next: AppDataState) => void;
+  onApplySyncedState: (next: AppDataState, expectedUid: string) => void;
   onNotify: (msg: string, tone?: 'accent' | 'danger' | 'neutral') => void;
 }
 
 export function useCloudAccount({
   state,
+  stateScope,
   isOnline,
   onApplySyncedState,
   onNotify,
@@ -90,7 +130,7 @@ export function useCloudAccount({
   const [syncToggles, setSyncToggles] = useState<SyncModuleToggles>({...DEFAULT_SYNC_TOGGLES});
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('unauthenticated');
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [lastSyncIso, setLastSyncIso] = useState<string | null>(() => loadLastSyncIso());
+  const [lastSyncIso, setLastSyncIso] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
   const [migrationProgress, setMigrationProgress] = useState<MigrationProgress>({
     status: 'idle',
@@ -102,9 +142,53 @@ export function useCloudAccount({
   const latestStateRef = useRef<AppDataState | null>(state);
   latestStateRef.current = state;
 
+  const latestStateScopeRef = useRef<string | null>(stateScope);
+  latestStateScopeRef.current = stateScope;
+
+  const isOnlineRef = useRef<boolean>(isOnline);
+  isOnlineRef.current = isOnline;
+
+  const mountedRef = useRef(true);
+  const activeUidRef = useRef<string | null>(null);
+  const authInitializedRef = useRef(false);
+  const sessionEpochRef = useRef<number>(0);
+  const debounceTimerRef = useRef<number | null>(null);
   const suppressNextAutoSyncRef = useRef(false);
   const syncingRef = useRef(false);
+  const resolvingConflictIdsRef = useRef<Set<string>>(new Set());
+  const conflictsRef = useRef<SyncConflict[]>([]);
+  conflictsRef.current = conflicts;
+  const syncMetaRef = useRef<SyncMetaDoc | null>(null);
+  syncMetaRef.current = syncMeta;
   const lastSerializedRef = useRef<string>('');
+  const lastLoadedDocsUidRef = useRef<string | null>(null);
+  const loadingDocsUidRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const clearPendingDebounce = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+  }, []);
+
+  const makeSessionGuard = useCallback((uid: string): SyncSessionGuard => {
+    const epoch = sessionEpochRef.current;
+    return {
+      uid,
+      isActive: () =>
+        mountedRef.current &&
+        activeUidRef.current === uid &&
+        sessionEpochRef.current === epoch &&
+        isSyncSessionActive(uid, epoch),
+    };
+  }, []);
 
   // Startup connectivity probe
   useEffect(() => {
@@ -115,8 +199,12 @@ export function useCloudAccount({
     });
   }, []);
 
-  const loadAccountDocs = useCallback(async (firebaseUser: User) => {
-    const s = latestStateRef.current;
+  const loadAccountDocs = useCallback(async (firebaseUser: User, guard: SyncSessionGuard) => {
+    if (!guard.isActive()) return;
+    if (loadingDocsUidRef.current === firebaseUser.uid) return;
+    loadingDocsUidRef.current = firebaseUser.uid;
+    const s =
+      latestStateScopeRef.current === firebaseUser.uid ? latestStateRef.current : null;
     const defaults = {
       preferredLanguage: s?.settings.language || 'uz',
       themePreference: s?.settings.theme || 'light',
@@ -127,6 +215,7 @@ export function useCloudAccount({
         fetchPrivateAccount(firebaseUser.uid),
         fetchSyncMeta(firebaseUser.uid),
       ]);
+      if (!guard.isActive()) return;
       setProfile(prof);
       setPrivateAccount(priv);
       setSyncMeta(meta);
@@ -135,58 +224,153 @@ export function useCloudAccount({
       }
       if (firebaseUser.emailVerified) {
         const cloudCheck = await detectCloudDataExists(firebaseUser.uid);
+        if (!guard.isActive()) return;
         setHasCloudData(cloudCheck.hasCloudData);
-        setSyncStatus(isOnline ? (meta?.migrationStatus === 'completed' ? 'synced' : 'offline') : 'offline');
-        if (isOnline && meta?.migrationStatus === 'completed') {
-          setSyncStatus('synced');
+        if (!syncingRef.current) {
+          const nextStatus = derivePostLoadSyncStatus({
+            isOnline: isOnlineRef.current,
+            emailVerified: true,
+            migrationStatus: meta?.migrationStatus,
+            hasPendingSync: hasPendingSync(firebaseUser.uid),
+            unresolvedConflictsCount: loadPersistedConflicts(firebaseUser.uid).length,
+            lastSyncIso: loadLastSyncIso(firebaseUser.uid),
+          });
+          setSyncStatus(nextStatus);
         }
       } else {
         setHasCloudData(null);
         setSyncStatus('verification_required');
       }
+      lastLoadedDocsUidRef.current = firebaseUser.uid;
       setSyncError(null);
     } catch (err) {
+      if (!guard.isActive()) return;
+      const lang = s?.settings.language || 'uz';
       if (isOfflineError(err)) {
         setSyncStatus('offline');
       } else {
+        const formatted = formatSyncError(err, lang);
         setSyncStatus('failed');
-        setSyncError(
-          err instanceof Error ? err.message : 'Failed to load account metadata.',
-        );
+        setSyncError(formatted.message);
+      }
+    } finally {
+      if (loadingDocsUidRef.current === firebaseUser.uid) {
+        loadingDocsUidRef.current = null;
       }
     }
-  }, [isOnline]);
+  }, []);
 
-  // Auth state observer
+  // Auth state observer: stable subscription — never unsubscribes/resubscribes on connectivity toggles.
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthReady(true);
-      if (!firebaseUser) {
+      if (!mountedRef.current) return;
+      const prevUid = activeUidRef.current;
+      const nextUid = firebaseUser?.uid ?? null;
+      const didAccountChange = prevUid !== nextUid;
+
+      if (didAccountChange || !authInitializedRef.current) {
+        authInitializedRef.current = true;
+        clearPendingDebounce();
+        const nextEpoch = setActiveSyncSession(nextUid);
+        activeUidRef.current = nextUid;
+        sessionEpochRef.current = nextEpoch;
+        suppressNextAutoSyncRef.current = false;
+        syncingRef.current = false;
+        resolvingConflictIdsRef.current.clear();
+        lastSerializedRef.current = '';
+        lastLoadedDocsUidRef.current = null;
+        loadingDocsUidRef.current = null;
         setProfile(null);
         setPrivateAccount(null);
         setSyncMeta(null);
         setHasCloudData(null);
-        setConflicts([]);
+        setSyncToggles({...DEFAULT_SYNC_TOGGLES});
+        setConflicts(nextUid ? loadPersistedConflicts(nextUid) : []);
         setSyncError(null);
+        setLastSyncIso(nextUid ? loadLastSyncIso(nextUid) : null);
+        setMigrationProgress(
+          checkpointToMigrationProgress(nextUid ? loadMigrationCheckpoint(nextUid) : null),
+        );
+      }
+
+      setUser(firebaseUser);
+      setAuthReady(true);
+
+      if (!firebaseUser) {
         setSyncStatus('unauthenticated');
         return;
       }
-      if (!isOnline) {
+      if (!isOnlineRef.current) {
         setSyncStatus('offline');
         return;
       }
-      void loadAccountDocs(firebaseUser);
+      if (didAccountChange || lastLoadedDocsUidRef.current !== firebaseUser.uid) {
+        const guard = makeSessionGuard(firebaseUser.uid);
+        void loadAccountDocs(firebaseUser, guard);
+      }
     });
-    return () => unsub();
-  }, [isOnline, loadAccountDocs]);
+    return () => {
+      unsub();
+      clearPendingDebounce();
+    };
+  }, [loadAccountDocs, clearPendingDebounce, makeSessionGuard]);
+
+  // If user signed in while offline and later came online before docs loaded, load them once
+  useEffect(() => {
+    if (!isOnline || !user || !mountedRef.current) return;
+    if (lastLoadedDocsUidRef.current === user.uid || loadingDocsUidRef.current === user.uid) return;
+    const guard = makeSessionGuard(user.uid);
+    void loadAccountDocs(user, guard);
+  }, [isOnline, user, loadAccountDocs, makeSessionGuard]);
+
+  // UID-scoped cross-tab event listener: keeps conflicts, sync timestamps, and migration state in sync
+  useEffect(() => {
+    if (!user) return;
+    const uid = user.uid;
+    const guard = makeSessionGuard(uid);
+    const coordinator = getSyncCoordinator();
+    return coordinator.subscribe(uid, (ev) => {
+      if (!guard.isActive()) return;
+      if (ev.type === 'conflicts_updated' || ev.type === 'sync_completed') {
+        const latestConflicts = loadPersistedConflicts(uid);
+        const latestSyncIso = loadLastSyncIso(uid);
+        setConflicts(latestConflicts);
+        if (latestSyncIso) setLastSyncIso(latestSyncIso);
+        if (!syncingRef.current) {
+          setSyncStatus(
+            derivePostLoadSyncStatus({
+              isOnline: isOnlineRef.current,
+              emailVerified: Boolean(user.emailVerified),
+              migrationStatus: syncMetaRef.current?.migrationStatus,
+              hasPendingSync: hasPendingSync(uid),
+              unresolvedConflictsCount: latestConflicts.length,
+              lastSyncIso: latestSyncIso,
+            }),
+          );
+        }
+      } else if (ev.type === 'migration_updated') {
+        setMigrationProgress(checkpointToMigrationProgress(loadMigrationCheckpoint(uid)));
+        void loadAccountDocs(user, guard);
+      } else if (ev.type === 'account_deleted') {
+        setConflicts([]);
+        setLastSyncIso(null);
+        setSyncMeta(null);
+        setHasCloudData(false);
+        setMigrationProgress(checkpointToMigrationProgress(null));
+      }
+    });
+  }, [user, loadAccountDocs, makeSessionGuard]);
 
   const manualSync = useCallback(async () => {
     const currentState = latestStateRef.current;
     if (!user || !currentState) return;
-    if (!isOnline) {
+    if (latestStateScopeRef.current !== user.uid) return;
+    const guard = makeSessionGuard(user.uid);
+    if (!guard.isActive()) return;
+
+    if (!isOnlineRef.current) {
       setSyncStatus('offline');
-      markSyncPending();
+      markSyncPending(user.uid);
       return;
     }
     if (!user.emailVerified) {
@@ -205,15 +389,31 @@ export function useCloudAccount({
     setSyncStatus('syncing');
     setSyncError(null);
     try {
-      const result = await performFullSync(user.uid, currentState, syncToggles, 'merge');
+      const result = await performFullSync(
+        user.uid,
+        currentState,
+        syncToggles,
+        'merge',
+        undefined,
+        guard,
+      );
+      if (!guard.isActive()) return;
       suppressNextAutoSyncRef.current = true;
-      onApplySyncedState(result.mergedState);
+      onApplySyncedState(result.mergedState, user.uid);
       setLastSyncIso(result.syncedAt);
       setConflicts(result.conflicts);
-      setSyncStatus(result.conflicts.length > 0 ? 'conflict' : 'synced');
+      setSyncStatus(
+        result.conflicts.length > 0
+          ? 'conflict'
+          : result.skippedOversizedModules.length > 0 || hasPendingSync(user.uid)
+          ? 'pending'
+          : 'synced',
+      );
       if (result.skippedOversizedModules.length > 0) {
         onNotify(
-          `Skipped oversized modules (>900KB): ${result.skippedOversizedModules.join(', ')}`,
+          currentState.settings.language === 'uz'
+            ? `Hajmi katta modullar (>900KB) oʻtkazib yuborildi: ${result.skippedOversizedModules.join(', ')}`
+            : `Skipped oversized modules (>900KB): ${result.skippedOversizedModules.join(', ')}`,
           'neutral',
         );
       }
@@ -226,30 +426,42 @@ export function useCloudAccount({
         );
       }
     } catch (err) {
-      markSyncPending();
-      if (isOfflineError(err)) {
-        setSyncStatus('offline');
-      } else if (isQuotaExceededError(err)) {
-        setSyncStatus('failed');
-        setSyncError(
-          currentState.settings.language === 'uz'
-            ? 'Kunlik Firestore bepul kvota tugadi (ertaga Tinch okeani yarim tunda yangilanadi).'
-            : 'Daily Firestore free-tier quota exceeded (resets midnight Pacific).',
+      if (err instanceof SyncCancelledError || !guard.isActive()) return;
+      if (err instanceof SyncLockBusyError) {
+        setSyncStatus(
+          derivePostLoadSyncStatus({
+            isOnline: isOnlineRef.current,
+            emailVerified: Boolean(user.emailVerified),
+            migrationStatus: syncMetaRef.current?.migrationStatus,
+            hasPendingSync: hasPendingSync(user.uid),
+            unresolvedConflictsCount: loadPersistedConflicts(user.uid).length,
+            lastSyncIso: loadLastSyncIso(user.uid),
+          }),
         );
+        return;
+      }
+      markSyncPending(user.uid);
+      const formatted = formatSyncError(err, currentState.settings.language);
+      if (formatted.isOffline) {
+        setSyncStatus('offline');
       } else {
         setSyncStatus('failed');
-        setSyncError(err instanceof Error ? err.message : 'Sync failed');
+        setSyncError(formatted.message);
       }
     } finally {
       syncingRef.current = false;
     }
-  }, [user, isOnline, syncToggles, onApplySyncedState, onNotify]);
+  }, [user, syncToggles, onApplySyncedState, onNotify, makeSessionGuard]);
 
   const startMigration = useCallback(
     async (mode: MigrationMode) => {
       const currentState = latestStateRef.current;
       if (!user || !currentState) return;
-      if (!isOnline) {
+      if (latestStateScopeRef.current !== user.uid) return;
+      const guard = makeSessionGuard(user.uid);
+      if (!guard.isActive()) return;
+
+      if (!isOnlineRef.current) {
         onNotify(
           currentState.settings.language === 'uz'
             ? 'Migratsiya uchun internet aloqasi kerak.'
@@ -267,6 +479,16 @@ export function useCloudAccount({
         );
         return;
       }
+      if (syncingRef.current) {
+        onNotify(
+          currentState.settings.language === 'uz'
+            ? 'Sinxronizatsiya yoki migratsiya allaqachon bajarilmoqda.'
+            : 'A sync or migration operation is already in progress.',
+          'neutral',
+        );
+        return;
+      }
+
       syncingRef.current = true;
       setSyncStatus('syncing');
       setSyncError(null);
@@ -276,80 +498,183 @@ export function useCloudAccount({
           currentState,
           mode,
           syncToggles,
-          setMigrationProgress,
+          (p) => {
+            if (guard.isActive()) setMigrationProgress(p);
+          },
+          guard,
+          {lang: currentState.settings.language},
         );
+        if (!guard.isActive()) return;
         suppressNextAutoSyncRef.current = true;
-        onApplySyncedState(result.mergedState);
+        onApplySyncedState(result.mergedState, user.uid);
         setLastSyncIso(result.syncedAt);
         setConflicts(result.conflicts);
+        const firestoreMigrationStatus =
+          result.migrationStatus === 'completed' ? 'completed' : 'in_progress';
         setSyncMeta((prev) => ({
           uid: user.uid,
           schemaVersion: 1,
-          migrationStatus: 'completed',
+          migrationStatus: firestoreMigrationStatus,
           enabledModules: syncToggles,
           createdAt: prev?.createdAt,
           updatedAt: new Date().toISOString(),
         }));
         setHasCloudData(true);
-        setSyncStatus(result.conflicts.length > 0 ? 'conflict' : 'synced');
-        onNotify(
-          currentState.settings.language === 'uz'
-            ? 'Maʼlumotlar muvaffaqiyatli sinxronlandi.'
-            : 'Data migrated and verified in the cloud.',
+        setSyncStatus(
+          result.migrationStatus === 'blocked_by_conflicts'
+            ? 'conflict'
+            : result.migrationStatus === 'partial'
+            ? 'pending'
+            : 'synced',
         );
+        if (result.migrationStatus === 'blocked_by_conflicts') {
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? `Migratsiya ${result.conflicts.length} ta ziddiyat sababli toʻliq yakunlanmadi. Avval ziddiyatlarni hal qiling.`
+              : `Migration paused with ${result.conflicts.length} unresolved conflict(s). Resolve them to complete.`,
+            'neutral',
+          );
+        } else if (result.migrationStatus === 'partial') {
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? `Qisman yakunlandi: hajmi katta modullar oʻtkazib yuborildi (${result.skippedOversizedModules.join(', ')}).`
+              : `Partially migrated: oversized modules skipped (${result.skippedOversizedModules.join(', ')}).`,
+            'neutral',
+          );
+        } else {
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? 'Maʼlumotlar muvaffaqiyatli sinxronlandi.'
+              : 'Data migrated and verified in the cloud.',
+          );
+        }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Migration failed';
+        if (err instanceof SyncCancelledError || !guard.isActive()) return;
+        if (err instanceof SyncLockBusyError) {
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? 'Boshqa oyna (tab) sinxronizatsiya yoki migratsiyani bajarmoqda. Birozdan soʻng qayta urinib koʻring.'
+              : 'Another tab is currently running sync or migration. Please try again shortly.',
+            'neutral',
+          );
+          setSyncStatus(
+            derivePostLoadSyncStatus({
+              isOnline: isOnlineRef.current,
+              emailVerified: Boolean(user.emailVerified),
+              migrationStatus: syncMetaRef.current?.migrationStatus,
+              hasPendingSync: hasPendingSync(user.uid),
+              unresolvedConflictsCount: loadPersistedConflicts(user.uid).length,
+              lastSyncIso: loadLastSyncIso(user.uid),
+            }),
+          );
+          return;
+        }
+        const formatted = formatSyncError(err, currentState.settings.language);
+        const savedCkpt = loadMigrationCheckpoint(user.uid);
         setMigrationProgress({
+          ...checkpointToMigrationProgress(savedCkpt),
           status: 'failed',
-          stepLabel: msg,
-          completedUnits: 0,
-          totalUnits: 4,
-          error: msg,
+          stepLabel: currentState.settings.language === 'uz' ? 'Migratsiya toʻxtadi.' : 'Migration failed.',
+          error: formatted.message,
         });
-        setSyncStatus('failed');
-        setSyncError(msg);
+        setSyncStatus(formatted.isOffline ? 'offline' : 'failed');
+        setSyncError(formatted.message);
       } finally {
         syncingRef.current = false;
       }
     },
-    [user, isOnline, syncToggles, onApplySyncedState, onNotify],
+    [user, syncToggles, onApplySyncedState, onNotify, makeSessionGuard],
   );
 
   const resolveConflict = useCallback(
     async (conflict: SyncConflict, choice: 'local' | 'cloud') => {
       const currentState = latestStateRef.current;
       if (!user || !currentState) return;
+      if (latestStateScopeRef.current !== user.uid) return;
+      const guard = makeSessionGuard(user.uid);
+      if (!guard.isActive()) return;
+
+      if (!isOnlineRef.current) {
+        onNotify(
+          currentState.settings.language === 'uz'
+            ? 'Ziddiyatni hal qilish uchun internet aloqasi kerak.'
+            : 'Internet connection is required to resolve conflicts.',
+          'danger',
+        );
+        return;
+      }
+      if (syncingRef.current || resolvingConflictIdsRef.current.has(conflict.id)) {
+        onNotify(
+          currentState.settings.language === 'uz'
+            ? 'Boshqa sinxronizatsiya amali bajarilmoqda. Biroz kutib turing.'
+            : 'Another sync action is in progress. Please wait a moment.',
+          'neutral',
+        );
+        return;
+      }
+
+      resolvingConflictIdsRef.current.add(conflict.id);
+      syncingRef.current = true;
       try {
-        const updated = await resolveAndPushConflict(user.uid, currentState, conflict, choice);
+        const updated = await resolveAndPushConflict(
+          user.uid,
+          currentState,
+          conflict,
+          choice,
+          undefined,
+          guard,
+        );
+        if (!guard.isActive()) return;
         suppressNextAutoSyncRef.current = true;
-        onApplySyncedState(updated);
-        setConflicts((prev) => {
-          const next = prev.filter((c) => c.id !== conflict.id);
-          if (next.length === 0) {
-            clearSyncPending();
-          }
-          setSyncStatus(next.length > 0 ? 'conflict' : 'synced');
-          return next;
-        });
+        onApplySyncedState(updated, user.uid);
+        const nextConflicts = conflictsRef.current.filter((c) => c.id !== conflict.id);
+        const savedCkpt = loadMigrationCheckpoint(user.uid);
+        const hasSkipped = Boolean(savedCkpt && savedCkpt.skippedModules.length > 0);
+        if (nextConflicts.length === 0 && !hasSkipped) {
+          clearSyncPending(user.uid);
+        }
+        setConflicts(nextConflicts);
+        setSyncStatus(
+          nextConflicts.length > 0
+            ? 'conflict'
+            : hasPendingSync(user.uid) || hasSkipped || syncMetaRef.current?.migrationStatus !== 'completed'
+            ? 'pending'
+            : 'synced',
+        );
         onNotify(
           currentState.settings.language === 'uz'
             ? 'Ziddiyat hal qilindi.'
             : 'Conflict resolved.',
         );
       } catch (err) {
-        onNotify(err instanceof Error ? err.message : 'Failed to resolve conflict', 'danger');
+        if (err instanceof SyncCancelledError || !guard.isActive()) return;
+        if (err instanceof SyncLockBusyError) {
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? 'Boshqa oyna (tab) sinxronizatsiya bajarmoqda. Birozdan soʻng qayta urinib koʻring.'
+              : 'Another tab is currently running a sync operation. Please try again shortly.',
+            'neutral',
+          );
+          return;
+        }
+        const formatted = formatSyncError(err, currentState.settings.language);
+        setSyncError(formatted.message);
+        onNotify(formatted.message, 'danger');
+      } finally {
+        resolvingConflictIdsRef.current.delete(conflict.id);
+        syncingRef.current = false;
       }
     },
-    [user, onApplySyncedState, onNotify],
+    [user, onApplySyncedState, onNotify, makeSessionGuard],
   );
 
   const toggleModule = useCallback(
     (key: keyof SyncModuleToggles, enabled: boolean) => {
       setSyncToggles((prev) => {
         const next = {...prev, [key]: enabled};
-        if (user && isOnline && syncMeta) {
+        if (user && isOnlineRef.current && syncMetaRef.current) {
           void saveSyncMeta(user.uid, {
-            migrationStatus: syncMeta.migrationStatus,
+            migrationStatus: syncMetaRef.current.migrationStatus,
             enabledModules: next,
           }).catch(() => {
             // Non-fatal
@@ -358,25 +683,30 @@ export function useCloudAccount({
         return next;
       });
     },
-    [user, isOnline, syncMeta],
+    [user],
   );
 
   const refreshAuthState = useCallback(async () => {
     if (!auth.currentUser) return;
+    const expectedUid = auth.currentUser.uid;
+    const guard = makeSessionGuard(expectedUid);
     const refreshed = await refreshAuthUser(auth.currentUser);
+    if (!guard.isActive() || refreshed.uid !== expectedUid) return;
     setUser(refreshed);
     const [prof, priv] = await Promise.all([
       fetchUserProfile(refreshed.uid),
       fetchPrivateAccount(refreshed.uid),
     ]);
+    if (!guard.isActive()) return;
     if (prof) setProfile(prof);
     if (priv) setPrivateAccount(priv);
-    await loadAccountDocs(refreshed);
-  }, [loadAccountDocs]);
+    await loadAccountDocs(refreshed, guard);
+  }, [loadAccountDocs, makeSessionGuard]);
 
-  // Debounced background sync on local edits (strictly after initial migration completed)
+  // Debounced background sync on local edits (strictly after matching user state is loaded & migration completed)
   useEffect(() => {
     if (!state || !user || !user.emailVerified) return;
+    if (stateScope !== user.uid) return;
     if (syncMeta?.migrationStatus !== 'completed') return;
 
     const fingerprint = buildSyncFingerprint(state, syncToggles);
@@ -387,34 +717,40 @@ export function useCloudAccount({
     }
     if (lastSerializedRef.current === '') {
       lastSerializedRef.current = fingerprint;
-      if (!isOnline || !hasPendingSync()) return;
+      if (!isOnline || !hasPendingSync(user.uid)) return;
     } else if (lastSerializedRef.current === fingerprint) {
-      if (!isOnline || !hasPendingSync()) return;
+      if (!isOnline || !hasPendingSync(user.uid)) return;
     } else {
       lastSerializedRef.current = fingerprint;
-      markSyncPending();
+      markSyncPending(user.uid);
     }
 
     if (!isOnline) {
-      markSyncPending();
+      markSyncPending(user.uid);
       setSyncStatus('offline');
       return;
     }
 
-    const timer = window.setTimeout(() => {
+    clearPendingDebounce();
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
       void manualSync();
     }, 3000);
-    return () => window.clearTimeout(timer);
-  }, [state, user, isOnline, syncMeta?.migrationStatus, syncToggles, manualSync]);
+    return () => {
+      clearPendingDebounce();
+    };
+  }, [state, stateScope, user, isOnline, syncMeta?.migrationStatus, syncToggles, manualSync, clearPendingDebounce]);
 
   // Auto-sync when connectivity returns or pending offline queue exists after restart
   useEffect(() => {
-    if (isOnline && user && user.emailVerified && syncMeta?.migrationStatus === 'completed') {
+    if (!user) return;
+    if (stateScope !== user.uid) return;
+    if (isOnline && user.emailVerified && syncMeta?.migrationStatus === 'completed') {
       void manualSync();
-    } else if (!isOnline && user) {
+    } else if (!isOnline) {
       setSyncStatus('offline');
     }
-  }, [isOnline, user, syncMeta?.migrationStatus, manualSync]);
+  }, [isOnline, user, stateScope, syncMeta?.migrationStatus, manualSync]);
 
   return {
     authReady,

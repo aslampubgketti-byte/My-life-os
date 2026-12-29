@@ -13,7 +13,7 @@ import {
   Sun,
 } from 'lucide-react';
 import {AppDataState, NavSection} from './types';
-import {loadAppState, saveAppState} from './lib/db';
+import {getLocalStateRevision, loadAppState, saveAppState} from './lib/db';
 import {applySmartDailyReset, genId, todayISO} from './lib/utils';
 import {
   isWithinQuietHours,
@@ -27,6 +27,7 @@ import {clearExpiredImageCache, prefetchVisualAssets} from './lib/visualAssets';
 import {useOnlineStatus, usePWAInstall} from './hooks/usePWA';
 import {useCloudAccount} from './hooks/useCloudAccount';
 import {recordStateDeletions} from './lib/syncEngine';
+import {getSyncCoordinator} from './lib/syncCoordinator';
 import {DashboardView} from './components/DashboardView';
 import {PlannerView} from './components/PlannerView';
 import {HabitsView} from './components/HabitsView';
@@ -77,8 +78,11 @@ import {
   GlassToast,
 } from './components/glass';
 
+const GUEST_STATE_SCOPE = 'guest';
+
 export default function App() {
   const [state, setState] = useState<AppDataState | null>(null);
+  const [stateScope, setStateScope] = useState<string | null>(null);
   const [section, setSection] = useState<NavSection>('dashboard');
   const [bodySubTab, setBodySubTab] = useState<'fitness' | 'nutrition'>('fitness');
   const [focusLabel, setFocusLabel] = useState('');
@@ -87,9 +91,40 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const lastActivityRef = useRef<number>(Date.now());
+  const latestScopedStateRef = useRef<{scope: string; data: AppDataState} | null>(null);
+  const stateScopeRef = useRef<string | null>(null);
+  const stateRevisionRef = useRef<{scope: string; rev: number} | null>(null);
+  const activeAuthUidRef = useRef<string | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
 
   const isOnline = useOnlineStatus();
   const {isInstallable, isInstalled, install} = usePWAInstall();
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(''), 5000);
+  }, []);
+
+  const applySyncedState = useCallback((next: AppDataState, expectedUid: string) => {
+    if (activeAuthUidRef.current !== expectedUid || stateScopeRef.current !== expectedUid) {
+      return;
+    }
+    latestScopedStateRef.current = {scope: expectedUid, data: next};
+    setState(next);
+  }, []);
+
+  const cloudAccount = useCloudAccount({
+    state,
+    stateScope,
+    isOnline,
+    onApplySyncedState: applySyncedState,
+    onNotify: notify,
+  });
+
+  const activeUid = cloudAccount.user?.uid ?? null;
+  const targetScope = activeUid ?? GUEST_STATE_SCOPE;
+  activeAuthUidRef.current = activeUid;
+  stateScopeRef.current = stateScope;
 
   // Passive scroll listener for smooth scroll-aware glass header elevation
   useEffect(() => {
@@ -99,18 +134,86 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Initial load + Smart Daily Reset + Lock check + offline visual warm-up
+  // Offline visual warm-up
   useEffect(() => {
-    void loadAppState().then((loaded) => {
-      const {next} = applySmartDailyReset(loaded);
-      setState(next);
-      if (next.settings.lockEnabled && next.settings.lockPinHash) {
-        setLocked(true);
-      }
-    });
     void clearExpiredImageCache();
     prefetchVisualAssets();
   }, []);
+
+  // Account-isolated state loader: waits for authReady, flushes outgoing scope safely,
+  // and loads strictly the active user's (or guest's) local AppDataState.
+  useEffect(() => {
+    if (!cloudAccount.authReady) return;
+    let cancelled = false;
+
+    const flushOutgoing = () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        const outgoing = latestScopedStateRef.current;
+        if (outgoing) {
+          const outUid = outgoing.scope === GUEST_STATE_SCOPE ? null : outgoing.scope;
+          const expectedRev =
+            stateRevisionRef.current?.scope === outgoing.scope
+              ? stateRevisionRef.current.rev
+              : undefined;
+          void saveAppState(outgoing.data, outUid, {expectedRevision: expectedRev}).then((res) => {
+            if (res.saved && outUid) {
+              getSyncCoordinator().publishEvent(outUid, 'state_updated', {revision: res.revision});
+            }
+          });
+        }
+      }
+    };
+
+    flushOutgoing();
+    setState(null);
+    setStateScope(null);
+    stateScopeRef.current = null;
+    stateRevisionRef.current = null;
+    latestScopedStateRef.current = null;
+
+    const loadUid = activeUid;
+    const reqScope = targetScope;
+    void loadAppState(loadUid).then((loaded) => {
+      if (cancelled || activeAuthUidRef.current !== loadUid) return;
+      const rev = getLocalStateRevision(loadUid);
+      const {next} = applySmartDailyReset(loaded);
+      latestScopedStateRef.current = {scope: reqScope, data: next};
+      stateScopeRef.current = reqScope;
+      stateRevisionRef.current = {scope: reqScope, rev};
+      setStateScope(reqScope);
+      setState(next);
+      setLocked(Boolean(next.settings.lockEnabled && next.settings.lockPinHash));
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudAccount.authReady, activeUid, targetScope]);
+
+  // Cross-tab UID-scoped state reload: never overwrites newer state from a sibling tab
+  useEffect(() => {
+    if (!activeUid) return;
+    const coord = getSyncCoordinator();
+    return coord.subscribe(activeUid, (ev) => {
+      if (ev.type !== 'state_updated') return;
+      if (activeAuthUidRef.current !== activeUid) return;
+      const currentRev =
+        stateRevisionRef.current?.scope === activeUid ? stateRevisionRef.current.rev : 0;
+      if (typeof ev.revision === 'number' && ev.revision <= currentRev) return;
+      void loadAppState(activeUid).then((loaded) => {
+        if (activeAuthUidRef.current !== activeUid) return;
+        const freshRev = getLocalStateRevision(activeUid);
+        const latestRev =
+          stateRevisionRef.current?.scope === activeUid ? stateRevisionRef.current.rev : 0;
+        if (freshRev <= latestRev) return;
+        latestScopedStateRef.current = {scope: activeUid, data: loaded};
+        stateRevisionRef.current = {scope: activeUid, rev: freshRev};
+        setState(loaded);
+      });
+    });
+  }, [activeUid]);
 
   // Re-run Smart Daily Reset if user returns on a new local date
   useEffect(() => {
@@ -127,14 +230,49 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // Persist changes locally to IndexedDB + localStorage fallback
+  // Persist changes locally to the ACTIVE account's isolated IndexedDB + localStorage slot
   useEffect(() => {
-    if (!state) return;
-    const id = window.setTimeout(() => {
-      void saveAppState(state);
+    if (!state || !stateScope || stateScope !== targetScope) return;
+    latestScopedStateRef.current = {scope: stateScope, data: state};
+    const persistUid = stateScope === GUEST_STATE_SCOPE ? null : stateScope;
+    const commitSave = (snapshot: AppDataState) => {
+      const expectedRev =
+        stateRevisionRef.current?.scope === stateScope
+          ? stateRevisionRef.current.rev
+          : undefined;
+      void saveAppState(snapshot, persistUid, {expectedRevision: expectedRev}).then((res) => {
+        if (activeAuthUidRef.current !== persistUid) return;
+        if (res.skippedAsStale) {
+          void loadAppState(persistUid).then((newer) => {
+            if (activeAuthUidRef.current !== persistUid) return;
+            const freshRev = getLocalStateRevision(persistUid);
+            latestScopedStateRef.current = {scope: stateScope, data: newer};
+            stateRevisionRef.current = {scope: stateScope, rev: freshRev};
+            setState(newer);
+          });
+          return;
+        }
+        stateRevisionRef.current = {scope: stateScope, rev: res.revision};
+        if (persistUid) {
+          getSyncCoordinator().publishEvent(persistUid, 'state_updated', {revision: res.revision});
+        }
+      });
+    };
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      commitSave(state);
     }, 150);
-    return () => window.clearTimeout(id);
-  }, [state]);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        commitSave(state);
+      }
+    };
+  }, [state, stateScope, targetScope]);
 
   // Apply light/dark theme cleanly
   useEffect(() => {
@@ -323,16 +461,12 @@ export default function App() {
     setState((prev) => {
       if (!prev) return prev;
       const next = fn(prev);
-      if (next !== prev) {
-        recordStateDeletions(prev, next);
+      const uid = activeAuthUidRef.current;
+      if (next !== prev && uid && stateScopeRef.current === uid) {
+        recordStateDeletions(uid, prev, next);
       }
       return next;
     });
-  }, []);
-
-  const notify = useCallback((msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 5000);
   }, []);
 
   // Register centralized background audio callbacks at the App root so
@@ -456,13 +590,6 @@ export default function App() {
       },
     });
   }, [notify, updateState]);
-
-  const cloudAccount = useCloudAccount({
-    state,
-    isOnline,
-    onApplySyncedState: setState,
-    onNotify: notify,
-  });
 
   const navigate = (next: NavSection) => {
     if (next === 'fitness') setBodySubTab('fitness');
@@ -783,6 +910,7 @@ export default function App() {
           {section === 'settings' && (
             <SettingsView
               state={state}
+              activeUid={activeUid}
               onUpdate={updateState}
               onReplaceAll={setState}
               onNavigate={navigate}

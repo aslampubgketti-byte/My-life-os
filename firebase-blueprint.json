@@ -134,7 +134,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "date": { "type": "string", "maxLength": 16 },
-        "txType": { "type": "string", "enum": ["income", "expense", "saving"] },
+        "txType": { "type": "string", "enum": ["income", "expense", "saving", "withdrawal"] },
         "amount": { "type": "number" },
         "deleted": { "type": "boolean" },
         "revision": { "type": "integer" },

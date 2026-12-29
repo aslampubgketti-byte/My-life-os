@@ -2198,6 +2198,7 @@ export interface MediaCenterState {
 export type SyncStatus =
   | 'unauthenticated'
   | 'offline'
+  | 'pending'
   | 'syncing'
   | 'synced'
   | 'failed'
@@ -2259,11 +2260,17 @@ export interface SyncMetaDoc {
   updatedAt?: string;
 }
 
-export type SyncConflictDomain = 'journal' | 'transactions' | 'tasks' | 'notes';
+export type SyncConflictDomain = 'journal' | 'transactions' | 'tasks' | 'notes' | 'habits';
+
+export type SyncConflictKind =
+  | 'edit_vs_edit'
+  | 'delete_vs_edit'
+  | 'local_delete_vs_cloud_edit';
 
 export interface SyncConflict {
   id: string;
   domain: SyncConflictDomain;
+  conflictKind?: SyncConflictKind;
   recordId: string;
   label: string;
   localPreview: string;
@@ -2271,6 +2278,8 @@ export interface SyncConflict {
   localValue: Record<string, unknown>;
   cloudValue: Record<string, unknown>;
   detectedAt: string;
+  cloudDeletedAt?: string;
+  localDeletedAt?: string;
 }
 
 export interface LocalDataSummary {
@@ -2291,12 +2300,24 @@ export interface LocalDataSummary {
 
 export type MigrationMode = 'upload_local' | 'merge_both' | 'use_cloud';
 
+export type MigrationProgressStatus =
+  | 'idle'
+  | 'running'
+  | 'verifying'
+  | 'completed'
+  | 'partial'
+  | 'blocked_by_conflicts'
+  | 'interrupted'
+  | 'failed';
+
 export interface MigrationProgress {
-  status: 'idle' | 'running' | 'verifying' | 'completed' | 'failed';
+  status: MigrationProgressStatus;
   stepLabel: string;
   completedUnits: number;
   totalUnits: number;
   error?: string;
+  skippedModules?: string[];
+  unresolvedConflictCount?: number;
 }
 
 export interface TombstoneMap {

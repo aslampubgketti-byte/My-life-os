@@ -1522,73 +1522,285 @@ export function parseBackupWithPreview(parsed: unknown): BackupPreview | null {
   };
 }
 
-export async function loadAppState(): Promise<AppDataState> {
+const GUEST_SCOPE_ID = 'guest';
+const LEGACY_MIGRATION_STATE_KEY = 'my_life_os_legacy_state_migration_v1';
+const SCOPED_LS_PREFIX = 'my_life_os_state_v2';
+const VALID_UID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
+export function resolveStateStorageScope(uid?: string | null): string {
+  if (uid && VALID_UID_REGEX.test(uid)) {
+    return `uid:${uid}`;
+  }
+  return GUEST_SCOPE_ID;
+}
+
+function getIdbStateKey(uid?: string | null): string {
+  return `state:${resolveStateStorageScope(uid)}`;
+}
+
+function getLsStateKey(uid?: string | null): string {
+  return `${SCOPED_LS_PREFIX}:${resolveStateStorageScope(uid)}`;
+}
+
+function assertValidUidForAccountOp(uid: string): void {
+  if (!uid || !VALID_UID_REGEX.test(uid)) {
+    throw new Error('Invalid authenticated UID for account-scoped storage operation.');
+  }
+}
+
+export type LegacyMigrationStatus = 'idle' | 'in_progress' | 'completed';
+
+export function getLegacyStateMigrationStatus(): LegacyMigrationStatus {
+  try {
+    const val = localStorage.getItem(LEGACY_MIGRATION_STATE_KEY);
+    if (val === 'in_progress' || val === 'completed') return val;
+    return 'idle';
+  } catch {
+    return 'idle';
+  }
+}
+
+async function readIdbRecord(key: string): Promise<Partial<AppDataState> | undefined> {
   try {
     const db = await openDB();
     const record = await new Promise<Partial<AppDataState> | undefined>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(STATE_KEY);
+      const req = tx.objectStore(STORE_NAME).get(key);
       req.onsuccess = () => resolve(req.result as Partial<AppDataState> | undefined);
       req.onerror = () => reject(req.error);
     });
     db.close();
-    if (record && typeof record === 'object') {
-      return mergeWithDefaults(record);
-    }
+    return record && typeof record === 'object' ? record : undefined;
   } catch {
-    // Fallback to localStorage below
+    return undefined;
+  }
+}
+
+async function writeIdbRecord(key: string, value: AppDataState): Promise<void> {
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const req = tx.objectStore(STORE_NAME).put(value, key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+  db.close();
+}
+
+async function deleteIdbRecord(key: string): Promise<void> {
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const req = tx.objectStore(STORE_NAME).delete(key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+  db.close();
+}
+
+function readLsJson(key: string): Partial<AppDataState> | undefined {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<AppDataState>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Checks whether unscoped legacy AppDataState exists without modifying or assigning it.
+ */
+export async function hasLegacyAppState(): Promise<boolean> {
+  const idbLegacy = await readIdbRecord(STATE_KEY);
+  if (idbLegacy) return true;
+  return Boolean(readLsJson(LS_FALLBACK_KEY));
+}
+
+/**
+ * Idempotent, resumable migration of legacy unscoped local data into the signed-out guest slot ONLY.
+ * - Never assigns ambiguous legacy data to any authenticated account.
+ * - Never deletes the original legacy keys (`primary_state` / `my_life_os_state_v1`).
+ * - Safe to retry if interrupted mid-flight (`in_progress` checkpoint).
+ */
+export async function migrateLegacyStateToGuest(): Promise<{
+  status: 'already_completed' | 'migrated' | 'skipped_existing_guest' | 'no_legacy_data';
+}> {
+  if (getLegacyStateMigrationStatus() === 'completed') {
+    return {status: 'already_completed'};
+  }
+
+  const guestIdbKey = getIdbStateKey(null);
+  const guestLsKey = getLsStateKey(null);
+  const existingGuest = (await readIdbRecord(guestIdbKey)) ?? readLsJson(guestLsKey);
+  if (existingGuest) {
+    try {
+      localStorage.setItem(LEGACY_MIGRATION_STATE_KEY, 'completed');
+    } catch {
+      // Non-fatal
+    }
+    return {status: 'skipped_existing_guest'};
+  }
+
+  const legacy = (await readIdbRecord(STATE_KEY)) ?? readLsJson(LS_FALLBACK_KEY);
+  if (!legacy) {
+    try {
+      localStorage.setItem(LEGACY_MIGRATION_STATE_KEY, 'completed');
+    } catch {
+      // Non-fatal
+    }
+    return {status: 'no_legacy_data'};
+  }
+
+  try {
+    localStorage.setItem(LEGACY_MIGRATION_STATE_KEY, 'in_progress');
+  } catch {
+    // Non-fatal
+  }
+
+  const mergedLegacy = mergeWithDefaults(legacy);
+  try {
+    await writeIdbRecord(guestIdbKey, mergedLegacy);
+  } catch {
+    // Fallback ensures localStorage copy persists even if IndexedDB is unavailable
   }
   try {
-    const raw = localStorage.getItem(LS_FALLBACK_KEY);
-    if (raw) {
-      return mergeWithDefaults(JSON.parse(raw) as Partial<AppDataState>);
-    }
+    localStorage.setItem(guestLsKey, JSON.stringify(mergedLegacy));
   } catch {
-    // Ignore parse error
+    // Quota reached
+  }
+
+  try {
+    localStorage.setItem(LEGACY_MIGRATION_STATE_KEY, 'completed');
+  } catch {
+    // Non-fatal
+  }
+  return {status: 'migrated'};
+}
+
+/**
+ * Loads AppDataState strictly for the given account scope (`uid` for authenticated user,
+ * `null`/`undefined` for signed-out guest mode).
+ * Authenticated accounts never fall back to guest or unscoped legacy data.
+ */
+export async function loadAppState(uid?: string | null): Promise<AppDataState> {
+  if (uid === null || uid === undefined) {
+    await migrateLegacyStateToGuest();
+  }
+  const idbKey = getIdbStateKey(uid);
+  const lsKey = getLsStateKey(uid);
+
+  const idbRecord = await readIdbRecord(idbKey);
+  if (idbRecord) {
+    return mergeWithDefaults(idbRecord);
+  }
+  const lsRecord = readLsJson(lsKey);
+  if (lsRecord) {
+    return mergeWithDefaults(lsRecord);
   }
   return createInitialState();
 }
 
-export async function saveAppState(state: AppDataState): Promise<void> {
+const STATE_REV_PREFIX = 'my_life_os_state_rev_v1';
+
+function getStateRevKey(uid?: string | null): string {
+  return `${STATE_REV_PREFIX}:${resolveStateStorageScope(uid)}`;
+}
+
+export function getLocalStateRevision(uid?: string | null): number {
   try {
-    const db = await openDB();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const req = tx.objectStore(STORE_NAME).put(state, STATE_KEY);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
+    const raw = localStorage.getItem(getStateRevKey(uid));
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setLocalStateRevision(uid: string | null | undefined, rev: number): void {
+  try {
+    localStorage.setItem(getStateRevKey(uid), String(rev));
+  } catch {
+    // Non-fatal storage error
+  }
+}
+
+export interface SaveAppStateResult {
+  saved: boolean;
+  revision: number;
+  skippedAsStale?: boolean;
+}
+
+export async function saveAppState(
+  state: AppDataState,
+  uid?: string | null,
+  options?: {expectedRevision?: number},
+): Promise<SaveAppStateResult> {
+  const currentRev = getLocalStateRevision(uid);
+  if (
+    typeof options?.expectedRevision === 'number' &&
+    currentRev > options.expectedRevision
+  ) {
+    // Another tab saved a strictly newer snapshot; refuse to overwrite newer data
+    return {saved: false, revision: currentRev, skippedAsStale: true};
+  }
+
+  const idbKey = getIdbStateKey(uid);
+  const lsKey = getLsStateKey(uid);
+
+  try {
+    await writeIdbRecord(idbKey, state);
   } catch {
     // Fallback ensures local copy
   }
   try {
-    localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(state));
+    localStorage.setItem(lsKey, JSON.stringify(state));
   } catch {
     // Quota reached (archive binaries are in separate IndexedDB blob DB)
   }
+
+  const nextRev = currentRev + 1;
+  setLocalStateRevision(uid, nextRev);
+  return {saved: true, revision: nextRev};
 }
 
-export async function clearAllAppData(): Promise<AppDataState> {
+/**
+ * Removes ONLY the specified authenticated user's local AppDataState without touching
+ * any other user, guest mode, or preserved legacy data.
+ */
+export async function deleteUserAppState(uid: string): Promise<void> {
+  assertValidUidForAccountOp(uid);
+  const idbKey = getIdbStateKey(uid);
+  const lsKey = getLsStateKey(uid);
   try {
-    const db = await openDB();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const req = tx.objectStore(STORE_NAME).delete(STATE_KEY);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
+    await deleteIdbRecord(idbKey);
   } catch {
     // Ignore
   }
   try {
-    localStorage.removeItem(LS_FALLBACK_KEY);
+    localStorage.removeItem(lsKey);
+    localStorage.removeItem(getStateRevKey(uid));
+  } catch {
+    // Ignore
+  }
+}
+
+export async function clearAllAppData(uid?: string | null): Promise<AppDataState> {
+  const idbKey = getIdbStateKey(uid);
+  const lsKey = getLsStateKey(uid);
+  try {
+    await deleteIdbRecord(idbKey);
+  } catch {
+    // Ignore
+  }
+  try {
+    localStorage.removeItem(lsKey);
   } catch {
     // Ignore
   }
   const fresh = createInitialState();
-  await saveAppState(fresh);
+  await saveAppState(fresh, uid);
   return fresh;
 }
 

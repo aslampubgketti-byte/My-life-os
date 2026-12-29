@@ -72,6 +72,7 @@ import {
   FIREBASE_CONSOLE_DATA_URL,
   FIREBASE_DATABASE_ID,
   FIREBASE_PROJECT_ID,
+  sanitizeErrorForDisplay,
 } from '../lib/firebase';
 import {
   SYNC_MODULE_META,
@@ -236,7 +237,13 @@ export const AccountView: React.FC<AccountViewProps> = ({
       onNotify(uz ? 'Google orqali muvaffaqiyatli kirdingiz.' : 'Signed in with Google.');
     } catch (err) {
       const f = formatAuthError(err, lang);
-      setAuthFeedback({tone: 'error', message: f.message, hint: f.actionHint});
+      setAuthFeedback({
+        tone: 'error',
+        message:
+          sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        hint: f.actionHint,
+      });
     } finally {
       setAuthBusy(false);
     }
@@ -261,7 +268,13 @@ export const AccountView: React.FC<AccountViewProps> = ({
       }
     } catch (err) {
       const f = formatAuthError(err, lang);
-      setAuthFeedback({tone: 'error', message: f.message, hint: f.actionHint});
+      setAuthFeedback({
+        tone: 'error',
+        message:
+          sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        hint: f.actionHint,
+      });
     } finally {
       setAuthBusy(false);
     }
@@ -286,7 +299,13 @@ export const AccountView: React.FC<AccountViewProps> = ({
       );
     } catch (err) {
       const f = formatAuthError(err, lang);
-      setAuthFeedback({tone: 'error', message: f.message, hint: f.actionHint});
+      setAuthFeedback({
+        tone: 'error',
+        message:
+          sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        hint: f.actionHint,
+      });
     } finally {
       setAuthBusy(false);
     }
@@ -306,7 +325,13 @@ export const AccountView: React.FC<AccountViewProps> = ({
       });
     } catch (err) {
       const f = formatAuthError(err, lang);
-      setAuthFeedback({tone: 'error', message: f.message, hint: f.actionHint});
+      setAuthFeedback({
+        tone: 'error',
+        message:
+          sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        hint: f.actionHint,
+      });
     } finally {
       setAuthBusy(false);
     }
@@ -376,10 +401,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       if (editTheme !== state.settings.theme) onThemeChange(editTheme);
       onNotify(uz ? 'Profil saqlandi.' : 'Profile saved.');
     } catch (err) {
-      onNotify(
-        err instanceof Error ? err.message : uz ? 'Profilni saqlashda xatolik.' : 'Failed to save profile.',
-        'danger',
-      );
+      const f = formatAuthError(err, lang);
+      const safeMsg =
+        sanitizeErrorForDisplay(f.message, lang) ||
+        (uz ? 'Profilni saqlashda xatolik.' : 'Failed to save profile.');
+      onNotify(safeMsg, 'danger');
     } finally {
       setProfileBusy(false);
     }
@@ -393,7 +419,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       onNotify(uz ? 'Tasdiqlash xati qayta yuborildi.' : 'Verification email resent.');
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -417,7 +447,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       );
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -432,7 +466,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       onNotify(uz ? 'Google hisob ulandi.' : 'Google account linked.');
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -450,7 +488,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       onNotify(uz ? 'Email/parol kirish usuli ulandi.' : 'Email/Password login linked.');
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -471,7 +513,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       );
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -488,7 +534,11 @@ export const AccountView: React.FC<AccountViewProps> = ({
       onNotify(uz ? 'Parol yangilandi.' : 'Password updated.');
     } catch (err) {
       const f = formatAuthError(err, lang);
-      onNotify(f.message, 'danger');
+      onNotify(
+        sanitizeErrorForDisplay(f.message, lang) ||
+          (uz ? 'Xatolik yuz berdi. Qayta urinib koʻring.' : 'An error occurred. Please try again.'),
+        'danger',
+      );
     } finally {
       setSecBusy(false);
     }
@@ -515,23 +565,31 @@ export const AccountView: React.FC<AccountViewProps> = ({
     setDeleteBusy(true);
     setDeleteError(null);
     try {
+      let reauthenticatedJustNow = false;
       if (hasPassword && reauthPassword) {
         await reauthenticateUserWithPassword(user, reauthPassword);
+        reauthenticatedJustNow = true;
       } else if (hasGoogle) {
         await reauthenticateUserWithGoogle(user);
+        reauthenticatedJustNow = true;
       }
-      await deleteAccountAndCloudData(user, profile?.username);
+      await deleteAccountAndCloudData(user, profile?.username, {reauthenticatedJustNow});
       setDeleteOpen(false);
       setDeleteConfirmText('');
       setReauthPassword('');
       onNotify(
         uz
-          ? 'Hisob va barcha bulut maʼlumotlari oʻchirildi. Qurilmadagi lokal nusxa saqlanib qoldi.'
-          : 'Account and cloud data deleted. Local device data remains untouched.',
+          ? 'Hisob, bulut maʼlumotlari va shu hisobga tegishli lokal nusxa oʻchirildi.'
+          : 'Account, cloud data, and this account’s local copy were deleted.',
       );
     } catch (err) {
       const f = formatAuthError(err, lang);
-      setDeleteError(f.message);
+      const safeMessage =
+        sanitizeErrorForDisplay(f.message, lang) ||
+        (uz
+          ? 'Hisobni oʻchirishda xatolik yuz berdi. Qayta urinib koʻring.'
+          : 'An error occurred while deleting your account. Please try again.');
+      setDeleteError(safeMessage);
     } finally {
       setDeleteBusy(false);
     }
@@ -549,6 +607,12 @@ export const AccountView: React.FC<AccountViewProps> = ({
         return {
           label: uz ? 'Sinxronlanmoqda...' : 'Syncing...',
           color: 'text-[var(--lg-accent)]',
+          icon: RefreshCw,
+        };
+      case 'pending':
+        return {
+          label: uz ? 'Kutilayotgan oʻzgarishlar bor' : 'Pending changes to sync',
+          color: 'text-amber-500',
           icon: RefreshCw,
         };
       case 'offline':
@@ -643,7 +707,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
                   : 'border-[var(--lg-accent-border)] bg-[var(--lg-accent-soft)] text-[var(--lg-text)]'
               }`}
             >
-              <p className="font-medium leading-relaxed">{authFeedback.message}</p>
+              <p className="font-medium leading-relaxed">
+                {sanitizeErrorForDisplay(authFeedback.message, lang)}
+              </p>
               {authFeedback.hint && (
                 <a
                   href={FIREBASE_CONSOLE_AUTH_URL}
@@ -1164,7 +1230,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
 
       {syncError && (
         <GlassCard className="p-3.5 border-red-500/35 bg-red-500/10 text-xs text-red-600 dark:text-red-400">
-          {syncError}
+          {sanitizeErrorForDisplay(syncError, lang)}
         </GlassCard>
       )}
 
@@ -1367,10 +1433,26 @@ export const AccountView: React.FC<AccountViewProps> = ({
                     </div>
                     <div className="flex items-center gap-2 justify-end">
                       <GlassButton variant="secondary" size="sm" onClick={() => onResolveConflict(c, 'local')}>
-                        {uz ? 'Lokalni saqlash' : 'Keep local'}
+                        {c.conflictKind === 'local_delete_vs_cloud_edit'
+                          ? uz
+                            ? 'Oʻchirilgan holda qoldirish'
+                            : 'Keep deleted'
+                          : uz
+                          ? 'Lokalni saqlash'
+                          : 'Keep local'}
                       </GlassButton>
                       <GlassButton variant="primary" size="sm" onClick={() => onResolveConflict(c, 'cloud')}>
-                        {uz ? 'Bulutnikini olish' : 'Use cloud'}
+                        {c.conflictKind === 'local_delete_vs_cloud_edit'
+                          ? uz
+                            ? 'Bulutnikini tiklash'
+                            : 'Restore cloud'
+                          : c.conflictKind === 'delete_vs_edit'
+                          ? uz
+                            ? 'Oʻchirishni qabul qilish'
+                            : 'Accept deletion'
+                          : uz
+                          ? 'Bulutnikini olish'
+                          : 'Use cloud'}
                       </GlassButton>
                     </div>
                   </div>
@@ -1517,22 +1599,42 @@ export const AccountView: React.FC<AccountViewProps> = ({
               : `${localSummary.totalRecords} local records detected. Local data is never deleted until migration completes and is verified.`}
           </p>
 
-          {(migrationProgress.status === 'running' ||
-            migrationProgress.status === 'verifying' ||
-            migrationProgress.status === 'completed') && (
+          {migrationProgress.status !== 'idle' && (
             <div className="p-3.5 rounded-2xl glass-surface-subtle space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[var(--lg-text)]">{migrationProgress.stepLabel}</span>
-                <span className="tabular-nums text-[var(--lg-accent)]">
+              <div className="flex items-center justify-between text-xs gap-2">
+                <span className="font-medium text-[var(--lg-text)]">
+                  {migrationProgress.stepLabel ||
+                    (migrationProgress.status === 'interrupted'
+                      ? uz
+                        ? 'Oldingi migratsiya toʻxtab qolgan — davom ettirishingiz mumkin.'
+                        : 'Previous migration was interrupted — ready to resume.'
+                      : migrationProgress.status === 'partial'
+                      ? uz
+                        ? 'Migratsiya qisman yakunlandi.'
+                        : 'Migration partially completed.'
+                      : migrationProgress.status === 'blocked_by_conflicts'
+                      ? uz
+                        ? 'Ziddiyatlar hal qilinmaguncha migratsiya yakunlanmaydi.'
+                        : 'Migration blocked by unresolved conflicts.'
+                      : '')}
+                </span>
+                <span className="tabular-nums text-[var(--lg-accent)] shrink-0">
                   {migrationProgress.completedUnits}/{migrationProgress.totalUnits}
                 </span>
               </div>
               <GlassProgressBar value={migrationProgress.completedUnits} max={migrationProgress.totalUnits} />
+              {migrationProgress.skippedModules && migrationProgress.skippedModules.length > 0 && (
+                <p className="text-xs text-amber-500">
+                  {uz
+                    ? `Oʻtkazib yuborilgan katta modullar: ${migrationProgress.skippedModules.join(', ')}`
+                    : `Skipped oversized modules: ${migrationProgress.skippedModules.join(', ')}`}
+                </p>
+              )}
             </div>
           )}
 
           {migrationProgress.error && (
-            <p className="text-xs text-red-500">{migrationProgress.error}</p>
+            <p className="text-xs text-red-500">{sanitizeErrorForDisplay(migrationProgress.error, lang)}</p>
           )}
 
           <div className="space-y-2.5">
@@ -1683,7 +1785,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
             value={deleteConfirmText}
             onChange={(e) => setDeleteConfirmText(e.target.value)}
           />
-          {deleteError && <p className="text-xs text-red-500">{deleteError}</p>}
+          {deleteError && (
+            <p className="text-xs text-red-500">{sanitizeErrorForDisplay(deleteError, lang)}</p>
+          )}
         </div>
       </GlassDialog>
     </div>

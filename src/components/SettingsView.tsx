@@ -10,12 +10,13 @@ import {Card, ConfirmDialog, Sheet, inputCls, labelCls, primaryBtnCls, secondary
 
 interface Props {
   state: AppDataState;
+  activeUid?: string | null;
   onUpdate: (fn: (prev: AppDataState) => AppDataState) => void;
   onReplaceAll: (next: AppDataState) => void;
   onNavigate?: (next: NavSection) => void;
 }
 
-export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll, onNavigate}) => {
+export const SettingsView: React.FC<Props> = ({state, activeUid, onUpdate, onReplaceAll, onNavigate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
   const fileRef = useRef<HTMLInputElement>(null);
@@ -134,7 +135,7 @@ export const SettingsView: React.FC<Props> = ({state, onUpdate, onReplaceAll, on
 
   const handleDeleteAll = async () => {
     await clearAllArchiveBlobs();
-    const fresh = await clearAllAppData();
+    const fresh = await clearAllAppData(activeUid ?? null);
     onReplaceAll(fresh);
     setConfirmStep(0);
     setMessage(lang === 'uz' ? 'Barcha maʼlumotlar va arxiv fayllari oʻchirildi.' : 'All local app data and archive files deleted.');
