@@ -269,7 +269,7 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
                     <button type="button" onClick={() => postponeToTomorrow(item.id)} className={secondaryBtnCls}>
                       {lang === 'uz' ? 'Ertaga' : 'Tomorrow'}
                     </button>
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, antiProcrastinationTasks: prev.antiProcrastinationTasks.filter((x) => x.id !== item.id)}))} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, antiProcrastinationTasks: prev.antiProcrastinationTasks.filter((x) => x.id !== item.id)}))} aria-label={t.delete} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
                 <ul className="space-y-1.5">
@@ -278,6 +278,8 @@ export const AntiProcrastinationView: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => completeStep(item.id, s.id, false)}
+                        aria-label={s.completed ? (lang === 'uz' ? `${s.title} — bajarilmagan deb belgilash` : `Mark ${s.title} incomplete`) : (lang === 'uz' ? `${s.title} — bajarildi deb belgilash` : `Mark ${s.title} complete`)}
+                        aria-pressed={s.completed}
                         className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 cursor-pointer ${s.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'}`}
                       >
                         {s.completed && <Check className="w-3 h-3" />}

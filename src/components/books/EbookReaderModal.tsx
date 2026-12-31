@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {
   AlignJustify,
   AlignLeft,
@@ -31,6 +31,7 @@ import {getLibraryFile} from '../../lib/libraryFiles';
 import {ParsedEpubBook, loadPdfJs, parseEpubBlob} from '../../lib/bookParsers';
 import {genId} from '../../lib/utils';
 import {LibraryAIModal} from './LibraryAIModal';
+import {useDialogA11y} from '../ui';
 
 interface EbookReaderModalProps {
   book: ReadingBook;
@@ -100,6 +101,10 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
   const [linkBrain, setLinkBrain] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const readerRef = useRef<HTMLDivElement | null>(null);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
+  const readerTitleId = useId();
+  const highlightTitleId = useId();
 
   const isPdf = book.format === 'pdf' || book.importedMimeType === 'application/pdf';
   const bookBookmarks = useMemo(
@@ -298,7 +303,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
     }
   }, [chapterIdx, epub]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     saveCurrentPosition(
       scrollRef.current
         ? Math.min(
@@ -310,7 +315,14 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
     );
     const elapsedMin = Math.max(0, Math.round((Date.now() - openTimeRef.current) / 60_000));
     onClose(elapsedMin);
-  };
+  }, [onClose, saveCurrentPosition]);
+
+  useDialogA11y({open: true, onClose: handleClose, containerRef: readerRef});
+  useDialogA11y({
+    open: Boolean(selectedParagraph),
+    onClose: () => setSelectedParagraph(null),
+    containerRef: highlightRef,
+  });
 
   const handleBookmark = () => {
     const ch = epub?.chapters[chapterIdx];
@@ -422,14 +434,14 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
       ? 'bg-[#FAF9F6] text-slate-900'
       : prefs.theme === 'sepia'
       ? 'bg-[#F4ECD8] text-[#3B2F23]'
-      : 'bg-[#0C1017] text-slate-100';
+      : 'bg-[var(--color-os-bg-dark)] text-slate-100';
 
   const chromeBg =
     prefs.theme === 'light'
       ? 'bg-white/90 border-slate-200 text-slate-800'
       : prefs.theme === 'sepia'
       ? 'bg-[#EAE0C8]/95 border-[#D5C6A5] text-[#3B2F23]'
-      : 'bg-[#121721]/90 border-white/10 text-slate-100';
+      : 'bg-[var(--color-os-bg-secondary-dark)]/90 border-white/10 text-slate-100';
 
   const fontClass =
     prefs.fontFamily === 'serif'
@@ -449,7 +461,14 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
     : 0;
 
   return (
-    <div className={`fixed inset-0 z-50 flex flex-col ${themeBg}`}>
+    <div
+      ref={readerRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={readerTitleId}
+      className={`fixed inset-0 z-50 flex flex-col ${themeBg}`}
+    >
       {/* Top Toolbar */}
       {!fullscreen && (
         <div className={`px-3 py-2 border-b backdrop-blur-xl flex items-center justify-between gap-2 shrink-0 ${chromeBg}`}>
@@ -457,13 +476,13 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-black/10 dark:hover:bg-white/10"
-              aria-label="Back"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              aria-label={lang === 'uz' ? 'Kutubxonaga qaytish' : 'Back to library'}
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{book.title}</p>
+              <p id={readerTitleId} className="text-xs font-semibold truncate">{book.title}</p>
               <p className="text-[10px] opacity-70 truncate tabular-nums">
                 {isPdf
                   ? `${lang === 'uz' ? 'Sahifa' : 'Page'} ${pageNumber}/${pdfPageCount || '?'}`
@@ -579,6 +598,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                       </span>
                       <input
                         type="range"
+                        aria-label={lang === 'uz' ? 'Shrift hajmi' : 'Font size'}
                         min={14}
                         max={26}
                         value={prefs.fontSize}
@@ -592,6 +612,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                       </span>
                       <input
                         type="range"
+                        aria-label={lang === 'uz' ? 'Qator oraligʻi' : 'Line spacing'}
                         min={1.4}
                         max={2.2}
                         step={0.05}
@@ -606,6 +627,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                           <button
                             key={ff}
                             type="button"
+                            aria-pressed={prefs.fontFamily === ff}
                             onClick={() => onUpdatePrefs({fontFamily: ff})}
                             className={`px-3 py-1 rounded-lg border ${
                               prefs.fontFamily === ff ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'
@@ -618,15 +640,19 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                       <div className="flex gap-1.5">
                         <button
                           type="button"
+                          aria-label={lang === 'uz' ? 'Chapga tekislash' : 'Align left'}
+                          aria-pressed={prefs.textAlign === 'left'}
                           onClick={() => onUpdatePrefs({textAlign: 'left'})}
-                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'left' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
+                          className={`p-1.5 rounded-lg border cursor-pointer ${prefs.textAlign === 'left' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
                         >
                           <AlignLeft className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
+                          aria-label={lang === 'uz' ? 'Ikki chetga tekislash' : 'Justify text'}
+                          aria-pressed={prefs.textAlign === 'justify'}
                           onClick={() => onUpdatePrefs({textAlign: 'justify'})}
-                          className={`p-1.5 rounded-lg border ${prefs.textAlign === 'justify' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
+                          className={`p-1.5 rounded-lg border cursor-pointer ${prefs.textAlign === 'justify' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-current/20'}`}
                         >
                           <AlignJustify className="w-4 h-4" />
                         </button>
@@ -641,15 +667,17 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        aria-label={lang === 'uz' ? 'Kichraytirish' : 'Zoom out'}
                         onClick={() => setPdfZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
-                        className="p-2 rounded-lg border border-current/20"
+                        className="p-2 rounded-lg border border-current/20 cursor-pointer"
                       >
                         <ZoomOut className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
+                        aria-label={lang === 'uz' ? 'Kattalashtirish' : 'Zoom in'}
                         onClick={() => setPdfZoom((z) => Math.min(2.6, +(z + 0.15).toFixed(2)))}
-                        className="p-2 rounded-lg border border-current/20"
+                        className="p-2 rounded-lg border border-current/20 cursor-pointer"
                       >
                         <ZoomIn className="w-4 h-4" />
                       </button>
@@ -752,10 +780,11 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                 <form onSubmit={(e) => void runSearch(e)} className="flex gap-2">
                   <input
                     type="text"
+                    aria-label={lang === 'uz' ? 'Kitob ichidan qidirish' : 'Search inside book'}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={lang === 'uz' ? 'Kitob ichidan qidirish…' : 'Search inside book…'}
-                    className="flex-1 px-3 py-2 rounded-xl bg-black/10 dark:bg-white/10 border border-current/15 focus:outline-none"
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/10 dark:bg-white/10 border border-current/15 focus-visible:outline-2 focus-visible:outline-[var(--lg-state-focus)]"
                   />
                   <button type="submit" disabled={searching} className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-medium">
                     {searching ? '…' : lang === 'uz' ? 'Top' : 'Find'}
@@ -890,6 +919,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
               <>
                 <input
                   type="number"
+                  aria-label={lang === 'uz' ? 'Sahifa raqami' : 'Page number'}
                   min={1}
                   max={pdfPageCount || 1}
                   value={pageNumber}
@@ -926,49 +956,72 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
       {/* Highlight / Quote / Note Action Bar */}
       {selectedParagraph && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={highlightTitleId}
           className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 backdrop-blur-xs p-3"
           onClick={() => setSelectedParagraph(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#121721] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-white/15 p-4 space-y-3 shadow-2xl"
+            ref={highlightRef}
+            tabIndex={-1}
+            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[var(--lg-surface-base)] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-white/15 p-4 space-y-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <Highlighter className="w-4 h-4 text-amber-500" />
+              <div id={highlightTitleId} className="flex items-center gap-1.5 text-xs font-semibold">
+                <Highlighter className="w-4 h-4 text-amber-500" aria-hidden="true" />
                 {lang === 'uz' ? 'Ajratib belgilash va qayd' : 'Highlight & Note'}
               </div>
-              <button type="button" onClick={() => setSelectedParagraph(null)} className="p-1 text-slate-400">
+              <button
+                type="button"
+                aria-label={lang === 'uz' ? 'Yopish' : 'Close'}
+                onClick={() => setSelectedParagraph(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-xs italic text-slate-600 dark:text-slate-300 line-clamp-3 bg-slate-100 dark:bg-white/5 p-2.5 rounded-xl">
               “{selectedParagraph}”
             </p>
-            <div className="flex items-center gap-2">
-              {(['amber', 'emerald', 'sky', 'rose'] as const).map((col) => (
-                <button
-                  key={col}
-                  type="button"
-                  onClick={() => setHlColor(col)}
-                  className={`w-7 h-7 rounded-full border-2 ${
-                    col === 'amber'
-                      ? 'bg-amber-400'
-                      : col === 'emerald'
-                      ? 'bg-emerald-400'
-                      : col === 'sky'
-                      ? 'bg-emerald-400'
-                      : 'bg-rose-400'
-                  } ${hlColor === col ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}`}
-                />
-              ))}
+            <div className="flex items-center gap-2" role="group" aria-label={lang === 'uz' ? 'Belgilash rangi' : 'Highlight color'}>
+              {(['amber', 'emerald', 'sky', 'rose'] as const).map((col) => {
+                const colorLabel =
+                  col === 'amber'
+                    ? lang === 'uz' ? 'Sariq' : 'Amber'
+                    : col === 'emerald'
+                    ? lang === 'uz' ? 'Zumrad' : 'Emerald'
+                    : col === 'sky'
+                    ? lang === 'uz' ? 'Moviy' : 'Sky'
+                    : lang === 'uz' ? 'Pushti' : 'Rose';
+                return (
+                  <button
+                    key={col}
+                    type="button"
+                    aria-label={colorLabel}
+                    aria-pressed={hlColor === col}
+                    onClick={() => setHlColor(col)}
+                    className={`w-7 h-7 rounded-full border-2 cursor-pointer ${
+                      col === 'amber'
+                        ? 'bg-amber-400'
+                        : col === 'emerald'
+                        ? 'bg-emerald-400'
+                        : col === 'sky'
+                        ? 'bg-emerald-400'
+                        : 'bg-rose-400'
+                    } ${hlColor === col ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}`}
+                  />
+                );
+              })}
             </div>
             <textarea
+              aria-label={lang === 'uz' ? 'Shaxsiy fikr yoki qayd' : 'Personal note'}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
               rows={2}
               placeholder={lang === 'uz' ? 'Shaxsiy fikr yoki qayd (ixtiyoriy)…' : 'Personal note (optional)…'}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs focus-visible:outline-2 focus-visible:outline-[var(--lg-state-focus)]"
             />
             <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
               <input
@@ -983,7 +1036,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
               <button
                 type="button"
                 onClick={saveHighlightAndNote}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
               >
                 {lang === 'uz' ? 'Saqlash' : 'Save'}
               </button>
@@ -992,7 +1045,7 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
                 onClick={() => {
                   setAiOpen(true);
                 }}
-                className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1"
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 AI
@@ -1003,7 +1056,11 @@ export const EbookReaderModal: React.FC<EbookReaderModalProps> = ({
       )}
 
       {toast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[calc(var(--os-safe-bottom)+4.75rem)] left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg"
+        >
           {toast}
         </div>
       )}

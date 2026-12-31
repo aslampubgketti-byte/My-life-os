@@ -96,6 +96,7 @@ export function ChatHistoryPanel({
           <button
             type="button"
             onClick={() => setQuery('')}
+            aria-label={lang === 'uz' ? 'Qidiruvni tozalash' : 'Clear search'}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <X className="w-3.5 h-3.5" />
@@ -173,13 +174,15 @@ export function ChatHistoryPanel({
                     <button
                       type="button"
                       onClick={commitRename}
-                      className="p-1 rounded-lg bg-emerald-600 text-white"
+                      aria-label={lang === 'uz' ? 'Nomni saqlash' : 'Save title'}
+                      className="p-1 rounded-lg bg-emerald-600 text-white cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setRenamingId(null)}
+                      aria-label={lang === 'uz' ? 'Bekor qilish' : 'Cancel'}
                       className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
                     >
                       <X className="w-3.5 h-3.5" />

@@ -64,7 +64,7 @@ export const ArabicAcademyView: React.FC<Props> = ({
   return (
     <div className="space-y-4">
       {/* Liquid Glass Scrollable Sub-Nav */}
-      <div className="sticky top-[52px] lg:top-0 z-20 -mx-1 px-1 py-2 bg-[var(--lg-bg)]/85 backdrop-blur-xl">
+      <div className="sticky top-[var(--os-header-offset)] lg:top-0 z-20 -mx-1 px-1 py-2 bg-[var(--lg-bg)]/85 backdrop-blur-xl">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {TABS.map((t) => {
             const Icon = t.icon;

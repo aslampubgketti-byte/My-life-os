@@ -1,4 +1,5 @@
 import React, {useEffect, useMemo, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {
   Award,
   BookOpen,
@@ -37,6 +38,7 @@ import {
   fetchGeminiStatus,
   sendGeminiRequest,
 } from '../../lib/aiClient';
+import {auth} from '../../lib/firebase';
 import {useOnlineStatus} from '../../hooks/usePWA';
 import {Card, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from '../ui';
 import {SpeakingArena} from './SpeakingArena';
@@ -84,11 +86,14 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
       return;
     }
     let cancelled = false;
-    void fetchGeminiStatus().then((data) => {
-      if (!cancelled) setAiStatus(data);
+    const unsub = onAuthStateChanged(auth, () => {
+      void fetchGeminiStatus().then((data) => {
+        if (!cancelled) setAiStatus(data);
+      });
     });
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [isOnline]);
 
@@ -153,6 +158,7 @@ export const EnglishAcademyView: React.FC<Props> = ({state, onUpdate}) => {
       <GlassVisualHero
         asset="education"
         lang={lang}
+        headingLevel="h2"
         compact
         eyebrow={`Multilevel English Academy · ${isOnline ? (lang === 'uz' ? 'Onlayn AI tayyor' : 'Online AI ready') : lang === 'uz' ? 'Oflayn rejim' : 'Offline mode'}`}
         title={`CEFR ${academy.currentLevel} → ${academy.targetLevel}`}

@@ -1,6 +1,8 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {Sparkles, WifiOff} from 'lucide-react';
 import {GeminiStatusResponse} from '../lib/aiClient';
+import {auth} from '../lib/firebase';
 
 interface Props {
   status: GeminiStatusResponse | null;
@@ -11,6 +13,8 @@ interface Props {
   lang: 'uz' | 'en';
 }
 
+type AIAuthBadgeState = 'guest' | 'unverified' | 'verified';
+
 export const GeminiStatusBadge: React.FC<Props> = ({
   status,
   isOnline,
@@ -19,12 +23,32 @@ export const GeminiStatusBadge: React.FC<Props> = ({
   dailyLimit,
   lang,
 }) => {
+  const [authState, setAuthState] = useState<AIAuthBadgeState>(() => {
+    const user = auth.currentUser;
+    if (!user) return 'guest';
+    return user.emailVerified ? 'verified' : 'unverified';
+  });
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, (user) => {
+      if (!user) setAuthState('guest');
+      else if (!user.emailVerified) setAuthState('unverified');
+      else setAuthState('verified');
+    });
+  }, []);
+
   let dotCls = 'bg-slate-400';
   let label = lang === 'uz' ? 'Tekshirilmoqda...' : 'Checking...';
 
   if (!isOnline) {
     dotCls = 'bg-amber-500';
     label = lang === 'uz' ? 'Oflayn' : 'Offline';
+  } else if (authState === 'guest') {
+    dotCls = 'bg-amber-500';
+    label = lang === 'uz' ? 'Kirish kerak' : 'Sign in required';
+  } else if (authState === 'unverified') {
+    dotCls = 'bg-amber-500';
+    label = lang === 'uz' ? 'Email tasdiqlanmagan' : 'Verify email';
   } else if (!enabled) {
     dotCls = 'bg-slate-400';
     label = lang === 'uz' ? 'Pauza' : 'Paused';

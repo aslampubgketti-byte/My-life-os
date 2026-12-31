@@ -303,7 +303,7 @@ export const LifeTimelineView: React.FC<Props> = ({state, onUpdate}) => {
                         </p>
                         {item.description && <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{item.description}</p>}
                       </div>
-                      <button type="button" onClick={() => onUpdate((prev) => ({...prev, timelineEntries: prev.timelineEntries.filter((x) => x.id !== item.id)}))} className="p-1.5 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => onUpdate((prev) => ({...prev, timelineEntries: prev.timelineEntries.filter((x) => x.id !== item.id)}))} aria-label={t.delete} className="p-1.5 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   );
                 })}

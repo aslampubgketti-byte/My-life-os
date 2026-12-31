@@ -289,6 +289,7 @@ export const SettingsView: React.FC<Props> = ({state, activeUid, onUpdate, onRep
                 type="button"
                 role="switch"
                 aria-checked={row.val}
+                aria-label={row.label}
                 onClick={row.onToggle}
                 className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${row.val ? 'bg-[var(--lg-accent)]' : 'bg-slate-300 dark:bg-slate-700'}`}
               >

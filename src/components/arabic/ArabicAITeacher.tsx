@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {AlertCircle, Loader2, RotateCcw, Send, Sparkles, Trash2} from 'lucide-react';
 import {AppDataState, ArabicCoachMessage} from '../../types';
 import {
@@ -13,6 +14,7 @@ import {
   getTodayUsageCount,
   sendGeminiRequest,
 } from '../../lib/aiClient';
+import {auth} from '../../lib/firebase';
 import {useOnlineStatus} from '../../hooks/usePWA';
 import {genId} from '../../lib/utils';
 import {GeminiStatusBadge} from '../GeminiStatusBadge';
@@ -43,7 +45,9 @@ export const ArabicAITeacher: React.FC<Props> = ({state, onUpdate}) => {
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchGeminiStatus().then(setStatus);
+    return onAuthStateChanged(auth, () => {
+      void fetchGeminiStatus().then(setStatus);
+    });
   }, []);
 
   const contextOptions = [

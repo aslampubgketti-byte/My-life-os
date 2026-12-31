@@ -621,7 +621,7 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden bg-[#080B10] border-white/10">
+        <div className="overflow-hidden rounded-[var(--lg-radius-card)] bg-[var(--color-os-bg-dark)] border border-white/10 shadow-[var(--lg-shadow-card)]">
           <div ref={containerRef} className="relative bg-black aspect-video w-full select-none">
             {videoSrc ? (
               <video
@@ -704,15 +704,15 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
               <>
                 <button
                   type="button"
-                  aria-label="Double tap to seek backward 10s"
+                  aria-label={lang === 'uz' ? '10 soniya orqaga oʻtkazish' : 'Seek backward 10s'}
                   onClick={() => handleTapOverlay('left')}
-                  className="absolute left-0 top-0 bottom-12 w-1/3 bg-transparent focus:outline-none"
+                  className="absolute left-0 top-0 bottom-12 w-1/3 bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--lg-state-focus)]"
                 />
                 <button
                   type="button"
-                  aria-label="Double tap to seek forward 10s"
+                  aria-label={lang === 'uz' ? '10 soniya oldinga oʻtkazish' : 'Seek forward 10s'}
                   onClick={() => handleTapOverlay('right')}
-                  className="absolute right-0 top-0 bottom-12 w-1/3 bg-transparent focus:outline-none"
+                  className="absolute right-0 top-0 bottom-12 w-1/3 bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--lg-state-focus)]"
                 />
               </>
             )}
@@ -792,6 +792,7 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
                   type="button"
                   onClick={togglePlay}
                   disabled={!videoSrc || loading}
+                  aria-label={playing ? (lang === 'uz' ? 'Pauza' : 'Pause') : (lang === 'uz' ? 'Ijro etish' : 'Play')}
                   className="min-w-[48px] min-h-[44px] px-4 rounded-xl glass-btn-primary font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   {playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
@@ -893,7 +894,7 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
               </div>
             )}
           </div>
-        </Card>
+        </div>
       )}
 
       {/* Playlist filter strip */}
@@ -962,6 +963,8 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => toggleFavorite(v.id)}
+                  aria-label={v.favorite ? (lang === 'uz' ? 'Sevimlilardan olib tashlash' : 'Remove from favorites') : (lang === 'uz' ? 'Sevimlilarga qoʻshish' : 'Add to favorites')}
+                  aria-pressed={Boolean(v.favorite)}
                   className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-white/5 ${
                     v.favorite ? 'text-rose-400' : 'text-slate-400'
                   }`}
@@ -971,6 +974,7 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeleteTarget({type: 'video', id: v.id, label: v.title})}
+                  aria-label={lang === 'uz' ? `${v.title} videosini oʻchirish` : `Delete ${v.title}`}
                   className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-400"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -1071,7 +1075,12 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
               placeholder={lang === 'uz' ? 'Yangi pleylist nomi' : 'New playlist name'}
               className={inputCls}
             />
-            <button type="button" onClick={createPlaylist} className={primaryBtnCls}>
+            <button
+              type="button"
+              onClick={createPlaylist}
+              aria-label={lang === 'uz' ? 'Pleylist yaratish' : 'Create playlist'}
+              className={primaryBtnCls}
+            >
               <Plus className="w-4 h-4" />
             </button>
           </div>
@@ -1097,6 +1106,7 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDeleteTarget({type: 'playlist', id: pl.id, label: pl.name})}
+                      aria-label={lang === 'uz' ? `${pl.name} pleylistini oʻchirish` : `Delete playlist ${pl.name}`}
                       className="p-2 text-slate-400 hover:text-rose-400"
                     >
                       <Trash2 className="w-4 h-4" />

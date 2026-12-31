@@ -91,6 +91,7 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
         <GlassVisualHero
           asset="fitness"
           lang={lang}
+          headingLevel="h2"
           className="lg:col-span-2 flex flex-col justify-between"
           eyebrow={
             isTodayRest
@@ -271,7 +272,7 @@ export const FitnessOverview: React.FC<Props> = ({state, onUpdate, onNavigateTab
                 ) : (
                   <span className="text-xs font-semibold tabular-nums">{Number(iso.slice(8, 10))}</span>
                 )}
-                <span className="text-[9px] opacity-80">
+                <span className="text-[10px] opacity-80">
                   {trained
                     ? lang === 'uz'
                       ? 'OK'

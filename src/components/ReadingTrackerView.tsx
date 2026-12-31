@@ -689,7 +689,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
     return (
       <div
         key={b.id}
-        className="rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] p-3.5 flex gap-3 hover:border-slate-300 dark:hover:border-white/20 transition-colors"
+        className="rounded-2xl bg-white/80 dark:bg-[var(--lg-surface-chrome-scrolled)] border border-slate-200/80 dark:border-white/[0.08] p-3.5 flex gap-3 hover:border-slate-300 dark:hover:border-white/20 transition-colors"
       >
         <button
           type="button"
@@ -1036,7 +1036,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                       setCatFilter(c.key);
                       setTab('library');
                     }}
-                    className="text-left p-3.5 rounded-2xl bg-white/80 dark:bg-[#121721]/85 border border-slate-200/80 dark:border-white/[0.08] hover:border-emerald-400/50 transition-colors"
+                    className="text-left p-3.5 rounded-2xl bg-white/80 dark:bg-[var(--lg-surface-chrome-scrolled)] border border-slate-200/80 dark:border-white/[0.08] hover:border-emerald-400/50 transition-colors"
                   >
                     <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                       {lang === 'uz' ? c.uz : c.en}
@@ -1119,7 +1119,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                 className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                   shelfFilter === s.k
                     ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'bg-white dark:bg-[#121721] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                    : 'bg-white dark:bg-[var(--lg-surface-base)] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {lang === 'uz' ? s.uz : s.en}
@@ -1166,11 +1166,12 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                           }
                           setRenamingColId(null);
                         }}
+                        aria-label={t.save}
                         className="p-1 text-emerald-500"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
-                      <button type="button" onClick={() => setRenamingColId(null)} className="p-1 text-slate-400">
+                      <button type="button" onClick={() => setRenamingColId(null)} aria-label={t.cancel} className="p-1 text-slate-400">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </span>
@@ -1191,6 +1192,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                           setRenamingColId(col.id);
                           setRenamingColText(col.name);
                         }}
+                        aria-label={lang === 'uz' ? `${col.name} toʻplamini qayta nomlash` : `Rename collection ${col.name}`}
                         className="px-1.5 py-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                       >
                         <Edit3 className="w-3 h-3" />
@@ -1198,6 +1200,7 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                       <button
                         type="button"
                         onClick={() => setDeleteColId(col.id)}
+                        aria-label={lang === 'uz' ? `${col.name} toʻplamini oʻchirish` : `Delete collection ${col.name}`}
                         className="px-1.5 py-1 text-slate-400 hover:text-rose-500"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1217,7 +1220,8 @@ export const ReadingTrackerView: React.FC<Props> = ({state, onUpdate, onNavigate
                 <button
                   type="submit"
                   disabled={!newColName.trim()}
-                  className="p-1.5 rounded-lg bg-emerald-600 text-white disabled:opacity-40"
+                  aria-label={lang === 'uz' ? 'Toʻplam yaratish' : 'Create collection'}
+                  className="p-1.5 rounded-lg bg-emerald-600 text-white disabled:opacity-40 cursor-pointer"
                 >
                   <FolderPlus className="w-4 h-4" />
                 </button>

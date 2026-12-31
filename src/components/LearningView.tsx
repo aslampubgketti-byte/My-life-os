@@ -439,6 +439,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                                   englishVocab: prev.englishVocab.filter((x) => x.id !== v.id),
                                 }))
                               }
+                              aria-label={t.delete}
                               className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -548,6 +549,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                               englishGrammar: prev.englishGrammar.filter((x) => x.id !== g.id),
                             }))
                           }
+                          aria-label={t.delete}
                           className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -592,6 +594,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                             englishPractice: prev.englishPractice.filter((x) => x.id !== l.id),
                           }))
                         }
+                        aria-label={t.delete}
                         className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -799,6 +802,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                               arabicVocab: prev.arabicVocab.filter((x) => x.id !== v.id),
                             }))
                           }
+                          aria-label={t.delete}
                           className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -839,6 +843,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                         onClick={() =>
                           onUpdate((prev) => ({...prev, arabicLogs: prev.arabicLogs.filter((x) => x.id !== l.id)}))
                         }
+                        aria-label={t.delete}
                         className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -934,6 +939,8 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                             ),
                           }))
                         }
+                        aria-label={tp.completed ? (lang === 'uz' ? `${tp.title} — bajarilmagan deb belgilash` : `Mark ${tp.title} incomplete`) : (lang === 'uz' ? `${tp.title} — bajarildi deb belgilash` : `Mark ${tp.title} complete`)}
+                        aria-pressed={tp.completed}
                         className="min-h-[34px] px-2.5 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -946,6 +953,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                             generalTopics: prev.generalTopics.filter((x) => x.id !== tp.id),
                           }))
                         }
+                        aria-label={t.delete}
                         className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -992,6 +1000,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                           <button
                             type="button"
                             onClick={() => onUpdate((prev) => ({...prev, books: prev.books.filter((x) => x.id !== b.id)}))}
+                            aria-label={t.delete}
                             className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1026,6 +1035,7 @@ export const LearningView: React.FC<Props> = ({state, onUpdate, initialTab = 'en
                         onClick={() =>
                           onUpdate((prev) => ({...prev, studySessions: prev.studySessions.filter((x) => x.id !== ss.id)}))
                         }
+                        aria-label={t.delete}
                         className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

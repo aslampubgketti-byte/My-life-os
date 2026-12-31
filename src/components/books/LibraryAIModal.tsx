@@ -1,10 +1,10 @@
-import React, {useMemo, useState} from 'react';
+import React, {useId, useMemo, useRef, useState} from 'react';
 import {AlertTriangle, Loader2, Send, Sparkles, X} from 'lucide-react';
 import {AppDataState, ReadingBook} from '../../types';
 import {appendGeminiUsage, sendGeminiRequest} from '../../lib/aiClient';
 import {MarkdownMessage} from '../ai/MarkdownMessage';
 import {useOnlineStatus} from '../../hooks/usePWA';
-import {inputCls, labelCls, primaryBtnCls} from '../ui';
+import {inputCls, labelCls, primaryBtnCls, useDialogA11y} from '../ui';
 
 interface LibraryAIModalProps {
   open: boolean;
@@ -35,6 +35,10 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y({open, onClose, containerRef: panelRef});
 
   const presets: {id: ReadingTaskPreset; uz: string; en: string}[] = useMemo(
     () => [
@@ -136,18 +140,23 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#11161F] border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden"
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full sm:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[var(--lg-surface-base)] border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-[var(--lg-accent-text)] shrink-0" />
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              <h3 id={titleId} className="text-sm font-bold text-slate-900 dark:text-white truncate">
                 {lang === 'uz' ? 'AI Mutolaa yordamchisi' : 'AI Reading Assistant'}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -159,7 +168,8 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
+            aria-label={lang === 'uz' ? 'Yopish' : 'Close'}
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -216,7 +226,7 @@ export const LibraryAIModal: React.FC<LibraryAIModalProps> = ({
               }
               className={`${inputCls} resize-y text-xs leading-relaxed`}
             />
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-1">
               {lang === 'uz'
                 ? 'AI faqat yuqorida berilgan parcha boʻyicha ishlaydi. Butun kitob xulosasi sifatida daʼvo qilmaydi.'
                 : 'AI strictly analyzes only the passage above and will not claim it covers the entire book.'}

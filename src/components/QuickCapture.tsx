@@ -1,11 +1,10 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Bell, Lightbulb, NotebookPen, Plus, Trash2, Wallet, Pin, CheckSquare} from 'lucide-react';
 import {AppDataState, QuickCaptureType, TaskCategory} from '../types';
 import {genId, todayISO} from '../lib/utils';
 import {parseVoiceTask} from '../lib/voiceParser';
 import {copy} from '../lib/i18n';
 import {VoiceInputButton} from './VoiceInputButton';
-import {useHasActivePlayback} from '../lib/playback/usePlayback';
 import {Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls, usePresence} from './ui';
 
 interface Props {
@@ -18,10 +17,53 @@ type CaptureMode = 'task' | 'note' | 'idea' | 'reminder' | 'expense' | null;
 export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
   const lang = state.settings.language;
   const t = copy[lang];
-  const hasMiniPlayer = useHasActivePlayback();
   const [menuOpen, setMenuOpen] = useState(false);
   const {rendered: menuRendered, closing: menuClosing} = usePresence(menuOpen, 180);
   const [mode, setMode] = useState<CaptureMode>(null);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen || mode !== null) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+      first?.focus();
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        e.stopPropagation();
+        setMenuOpen(false);
+        fabRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [menuOpen, mode]);
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = menuRef.current
+      ? Array.from(menuRef.current.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+      : [];
+    if (items.length === 0) return;
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[idx >= 0 ? (idx + 1) % items.length : 0].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[idx >= 0 ? (idx - 1 + items.length) % items.length : items.length - 1].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    }
+  };
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -140,18 +182,25 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
     <>
       {menuRendered && (
         <div
-          className={`fixed inset-0 z-40 glass-scrim ${menuClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+          className={`fixed inset-0 z-[44] glass-scrim ${menuClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
           onClick={() => setMenuOpen(false)}
         />
       )}
 
       <div
-        className={`fixed right-4 lg:right-6 z-40 flex flex-col items-end gap-2 pb-safe transition-[bottom] duration-200 ${
-          hasMiniPlayer ? 'bottom-[158px] lg:bottom-[92px]' : 'bottom-24 lg:bottom-6'
+        className={`fixed right-4 lg:right-6 bottom-[var(--os-dock-bottom)] lg:bottom-[var(--os-desktop-dock-bottom)] flex flex-col items-end gap-2 transition-[bottom] duration-200 ${
+          menuRendered ? 'z-[45]' : 'z-40'
         }`}
       >
         {menuRendered && (
-          <div className={`flex flex-col items-end gap-2 ${menuClosing ? 'animate-sheet-down' : 'animate-sheet-up'}`}>
+          <div
+            ref={menuRef}
+            id="quick-capture-menu"
+            role="menu"
+            aria-label={lang === 'uz' ? 'Tezkor kiritish menyusi' : 'Quick capture menu'}
+            onKeyDown={handleMenuKeyDown}
+            className={`flex flex-col items-end gap-2 ${menuClosing ? 'animate-sheet-down' : 'animate-sheet-up'}`}
+          >
             {[
               {id: 'task' as const, uz: 'Vazifa qoʻshish', en: 'Add task', icon: CheckSquare},
               {id: 'note' as const, uz: 'Qayd yozish', en: 'Write note', icon: NotebookPen},
@@ -164,6 +213,7 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   key={item.id}
                   type="button"
+                  role="menuitem"
                   onClick={() => openMode(item.id)}
                   className="min-h-[44px] px-4 rounded-[16px] glass-elevated text-sm font-medium text-[var(--lg-text)] inline-flex items-center gap-2.5 cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.97]"
                 >
@@ -176,9 +226,13 @@ export const QuickCaptureFAB: React.FC<Props> = ({state, onUpdate}) => {
         )}
 
         <button
+          ref={fabRef}
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
           aria-label={lang === 'uz' ? 'Tezkor kiritish' : 'Quick capture'}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          aria-controls={menuRendered ? 'quick-capture-menu' : undefined}
           className="w-13 h-13 rounded-[18px] glass-btn-primary flex items-center justify-center cursor-pointer"
         >
           <Plus className={`w-6 h-6 transition-transform duration-200 ease-[var(--lg-ease-spring)] ${menuOpen ? 'rotate-45' : ''}`} />

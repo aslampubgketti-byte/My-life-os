@@ -440,6 +440,7 @@ export const QazaTrackerView: React.FC<Props> = ({state, onUpdate}) => {
               type="button"
               role="switch"
               aria-checked={goals.remindersPaused}
+              aria-label={lang === 'uz' ? 'Qazo eslatmalarini vaqtincha toʻxtatish' : 'Pause Qaza reminders'}
               onClick={() =>
                 onUpdate((prev) => ({
                   ...prev,

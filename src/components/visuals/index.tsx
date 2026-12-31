@@ -164,6 +164,7 @@ interface GlassVisualHeroProps {
   asset: VisualAssetKey;
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
+  headingLevel?: 'h1' | 'h2';
   description?: React.ReactNode;
   actions?: React.ReactNode;
   footer?: React.ReactNode;
@@ -180,6 +181,7 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
   asset,
   eyebrow,
   title,
+  headingLevel = 'h1',
   description,
   actions,
   footer,
@@ -192,6 +194,7 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
   priority = true,
 }) => {
   const meta = VISUAL_ASSETS[asset];
+  const HeadingTag = headingLevel;
 
   return (
     <section
@@ -246,13 +249,13 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
                 {eyebrow}
               </div>
             )}
-            <h1
+            <HeadingTag
               className={`${
                 compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
               } font-bold tracking-tight leading-tight text-[#F5F7F5] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.45)]`}
             >
               {title}
-            </h1>
+            </HeadingTag>
             {description && (
               <p className="text-xs sm:text-[13px] text-[#DCE5DF]/88 leading-relaxed max-w-xl">
                 {description}

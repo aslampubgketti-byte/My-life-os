@@ -297,6 +297,7 @@ export const ArabicWriting: React.FC<Props> = ({state, onUpdate}) => {
                         },
                       }))
                     }
+                    aria-label={lang === 'uz' ? 'Yozuvni oʻchirish' : 'Delete submission'}
                     className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />

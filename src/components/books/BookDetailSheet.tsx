@@ -264,7 +264,7 @@ export const BookDetailSheet: React.FC<BookDetailSheetProps> = ({
               <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div className="h-full bg-emerald-500" style={{width: `${listenPct}%`}} />
               </div>
-              <label className="flex items-center gap-2 pt-1.5 text-[11px] text-slate-500 cursor-pointer">
+              <label className="flex items-center gap-2 pt-1.5 text-xs text-slate-500 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(book.chapterSyncMapped)}

@@ -675,9 +675,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
               <Cloud className="w-6 h-6 text-[var(--lg-accent)]" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold text-[var(--lg-text)]">
+              <h1 className="text-xl font-semibold text-[var(--lg-text)]">
                 {uz ? 'MY LIFE OS hisobi va bulut' : 'MY LIFE OS Account & Cloud'}
-              </h2>
+              </h1>
               <p className="text-sm text-[var(--lg-text-secondary)] mt-1 leading-relaxed">
                 {uz
                   ? 'Barcha maʼlumotlaringiz qurilmangizda oflayn saqlanadi. Hisobga kirsangiz, vazifalar, odatlar, fitness, taʼlim va kundalik boshqa qurilmalarda xavfsiz sinxronlanadi.'
@@ -990,9 +990,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
             <p className="text-xs font-medium text-[var(--lg-accent)] uppercase tracking-wider">
               {uz ? 'Xush kelibsiz' : 'Welcome'}
             </p>
-            <h2 className="text-xl font-semibold text-[var(--lg-text)] mt-1">
+            <h1 className="text-xl font-semibold text-[var(--lg-text)] mt-1">
               {uz ? 'Profilingizni sozlang' : 'Set up your profile'}
-            </h2>
+            </h1>
             <p className="text-sm text-[var(--lg-text-secondary)] mt-1">
               {uz
                 ? 'Foydalanuvchi nomi va rasm havolasi ixtiyoriy — xohlasangiz oʻtkazib yuborishingiz mumkin.'
@@ -1132,9 +1132,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
             </div>
           )}
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-[var(--lg-text)] truncate">
+            <h1 className="text-lg font-semibold text-[var(--lg-text)] truncate">
               {profile?.displayName || user.displayName || (uz ? 'Foydalanuvchi' : 'User')}
-            </h2>
+            </h1>
             <p className="text-xs text-[var(--lg-text-secondary)] truncate">
               {profile?.username ? `@${profile.username} · ` : ''}
               {privateAccount?.email || user.email || ''}

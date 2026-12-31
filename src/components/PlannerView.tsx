@@ -221,6 +221,8 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
         <button
           type="button"
           onClick={() => toggleTask(tk.id)}
+          aria-label={tk.completed ? (lang === 'uz' ? `${tk.title} — bajarilmagan deb belgilash` : `Mark ${tk.title} incomplete`) : (lang === 'uz' ? `${tk.title} — bajarildi deb belgilash` : `Mark ${tk.title} complete`)}
+          aria-pressed={tk.completed}
           className={`mt-0.5 min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
             tk.completed
               ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
@@ -267,13 +269,13 @@ export const PlannerView: React.FC<Props> = ({state, onUpdate, onStartFocus}) =>
             <button
               type="button"
               onClick={() => onStartFocus(tk.title)}
-              className="min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-[var(--lg-accent)] hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-[var(--lg-accent)] hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
             >
               {lang === 'uz' ? 'Fokus' : 'Focus'}
             </button>
           )}
-          <button type="button" onClick={() => openEdit(tk)} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
-          <button type="button" onClick={() => setDeleteId(tk.id)} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+          <button type="button" onClick={() => openEdit(tk)} aria-label={t.edit} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
+          <button type="button" onClick={() => setDeleteId(tk.id)} aria-label={t.delete} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
         </div>
       </li>
     );

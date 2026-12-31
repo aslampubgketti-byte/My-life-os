@@ -270,6 +270,7 @@ export const FocusView: React.FC<Props> = ({state, onUpdate, initialLabel = ''})
                 <button
                   type="button"
                   onClick={() => onUpdate((prev) => ({...prev, focusSessions: prev.focusSessions.filter((x) => x.id !== f.id)}))}
+                  aria-label={t.delete}
                   className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />

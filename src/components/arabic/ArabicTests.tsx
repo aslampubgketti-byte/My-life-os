@@ -539,7 +539,7 @@ export const ArabicTests: React.FC<Props> = ({state, onUpdate}) => {
               >
                 <p className="text-base font-bold text-slate-900 dark:text-slate-100">{lvl}</p>
                 {issued ? (
-                  <div className="text-[10px] font-medium text-amber-700 dark:text-amber-300 flex flex-col items-center gap-1">
+                  <div className="text-[11px] font-medium text-amber-700 dark:text-amber-300 flex flex-col items-center gap-1">
                     <ShieldCheck className="w-4 h-4" />
                     <span>{lang === 'uz' ? 'Ichki sertifikat' : 'Issued'}</span>
                   </div>
@@ -547,12 +547,12 @@ export const ArabicTests: React.FC<Props> = ({state, onUpdate}) => {
                   <button
                     type="button"
                     onClick={() => issueCertificate(lvl)}
-                    className="w-full min-h-[30px] rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-[11px] font-medium cursor-pointer"
+                    className="w-full min-h-[30px] rounded-lg bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] text-xs font-medium cursor-pointer"
                   >
                     {lang === 'uz' ? 'Yaratish' : 'Claim'}
                   </button>
                 ) : (
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 flex flex-col items-center gap-1">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-col items-center gap-1">
                     <Lock className="w-3.5 h-3.5" />
                     <span>{lang === 'uz' ? 'Imtihon ≥75%' : 'Exam ≥75%'}</span>
                   </div>

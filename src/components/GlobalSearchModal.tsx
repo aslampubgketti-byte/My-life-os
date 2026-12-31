@@ -1,8 +1,8 @@
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {Clock, Search, X} from 'lucide-react';
 import {AppDataState, NavSection} from '../types';
 import {formatUZS} from '../lib/utils';
-import {GlassIconButton, inputCls, usePresence} from './ui';
+import {GlassIconButton, inputCls, useDialogA11y, usePresence} from './ui';
 
 interface Props {
   open: boolean;
@@ -47,7 +47,10 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<SearchCat>('all');
   const [dateFilter, setDateFilter] = useState('');
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const {rendered, closing} = usePresence(open, 170);
+
+  useDialogA11y({open, onClose, containerRef: panelRef});
 
   const allItems = useMemo<SearchResult[]>(() => {
     const out: SearchResult[] = [];
@@ -165,6 +168,8 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
       aria-label={lang === 'uz' ? 'Global qidiruv' : 'Global search'}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={`w-full max-w-2xl max-h-[84dvh] flex flex-col rounded-[24px] glass-elevated overflow-hidden ${
           closing ? 'animate-dialog-out' : 'animate-dialog-in'
         }`}
@@ -175,6 +180,8 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-[var(--lg-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                type="search"
+                aria-label={lang === 'uz' ? 'Qidiruv maydoni' : 'Search all modules'}
                 className={`${inputCls} pl-10`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -229,6 +236,7 @@ export const GlobalSearchModal: React.FC<Props> = ({open, state, onClose, onNavi
           <div className="flex items-center justify-end gap-2">
             <input
               type="date"
+              aria-label={lang === 'uz' ? 'Sana boʻyicha filtrlash' : 'Filter by date'}
               className="h-[30px] px-2 rounded-lg text-xs border border-slate-200 dark:border-white/[0.09] bg-transparent"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}

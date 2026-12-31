@@ -1,5 +1,151 @@
-import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import React, {useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {ArrowLeft, Check, ChevronDown, Loader2, Search, X} from 'lucide-react';
+import {Language} from '../../types';
+import {copy} from '../../lib/i18n';
+
+/**
+ * Distributes the active app language from App.tsx into shared UI primitives
+ * so default placeholders and ARIA labels reuse src/lib/i18n.ts copy[lang] without lag.
+ */
+export const GlassLanguageContext = React.createContext<Language>('uz');
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+const activeDialogStack: {token: symbol; containerRef: React.RefObject<HTMLElement | null>}[] = [];
+let savedBodyOverflow: string | null = null;
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.getAttribute('aria-hidden') === 'true') return false;
+    return el.offsetParent !== null || el === document.activeElement || el.getClientRects().length > 0;
+  });
+}
+
+/**
+ * Shared accessible modal hook supporting stacked dialogs, Escape dismissal
+ * (topmost only, respecting preventDefault), Tab focus trapping, focus restoration,
+ * and reference-counted body scroll locking.
+ */
+export function useDialogA11y({
+  open,
+  onClose,
+  containerRef,
+  allowEscape = true,
+  restoreFocus = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  containerRef: React.RefObject<HTMLElement | null>;
+  allowEscape?: boolean;
+  restoreFocus?: boolean;
+}) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+
+    const token = Symbol('dialog');
+    const prevFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (activeDialogStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    activeDialogStack.push({token, containerRef});
+
+    const isTopmost = () => activeDialogStack[activeDialogStack.length - 1]?.token === token;
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (!isTopmost()) return;
+      const container = containerRef.current;
+      if (!container) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && container.contains(active)) return;
+      const focusables = getFocusableElements(container);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isTopmost()) return;
+      const container = containerRef.current;
+
+      if (e.key === 'Escape' && allowEscape && !e.defaultPrevented) {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab' && container) {
+        const focusables = getFocusableElements(container);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          container.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (active === first || !container.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !container.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      const idx = activeDialogStack.findIndex((entry) => entry.token === token);
+      if (idx !== -1) activeDialogStack.splice(idx, 1);
+
+      if (activeDialogStack.length === 0 && savedBodyOverflow !== null) {
+        document.body.style.overflow = savedBodyOverflow;
+        savedBodyOverflow = null;
+      }
+
+      if (restoreFocus && prevFocused) {
+        window.requestAnimationFrame(() => {
+          const topEntry = activeDialogStack[activeDialogStack.length - 1];
+          if (!topEntry) {
+            if (prevFocused.isConnected) prevFocused.focus();
+            return;
+          }
+          const topContainer = topEntry.containerRef.current;
+          if (!topContainer) return;
+          if (prevFocused.isConnected && topContainer.contains(prevFocused)) {
+            prevFocused.focus();
+            return;
+          }
+          const focusables = getFocusableElements(topContainer);
+          if (focusables.length > 0) focusables[0].focus();
+          else topContainer.focus();
+        });
+      }
+    };
+  }, [open, allowEscape, restoreFocus, containerRef]);
+}
 
 /* =========================================================================
    MOTION HOOKS (zero-dependency, reduced-motion aware)
@@ -240,12 +386,14 @@ export const GlassNavigationBar: React.FC<{
   onSelect: (id: string) => void;
   ariaLabel?: string;
   className?: string;
-}> = ({items, onSelect, ariaLabel = 'Asosiy navigatsiya', className = ''}) => {
+}> = ({items, onSelect, ariaLabel, className = ''}) => {
+  const lang = useContext(GlassLanguageContext);
+  const resolvedLabel = ariaLabel ?? copy[lang].primaryNav;
   const activeItem = items.find((item) => item.active)?.id ?? '';
   const {containerRef, rect, register} = useSlidingIndicator<HTMLDivElement>(activeItem);
 
   return (
-    <nav aria-label={ariaLabel} className={`glass-chrome rounded-[26px] p-1.5 ${className}`}>
+    <nav aria-label={resolvedLabel} className={`glass-chrome rounded-[26px] p-1.5 ${className}`}>
       <div
         ref={containerRef}
         className="relative grid gap-1"
@@ -364,16 +512,12 @@ export const GlassBottomSheet: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({open, title, onClose, children}) => {
+  const lang = useContext(GlassLanguageContext);
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const {rendered, closing} = usePresence(open, 190);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useDialogA11y({open, onClose, containerRef: panelRef});
 
   if (!rendered) return null;
 
@@ -385,9 +529,11 @@ export const GlassBottomSheet: React.FC<{
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={`w-full max-w-lg max-h-[90dvh] flex flex-col rounded-t-[28px] sm:rounded-[24px] glass-elevated pb-safe ${
           closing ? 'animate-sheet-down' : 'animate-sheet-up'
         }`}
@@ -395,8 +541,10 @@ export const GlassBottomSheet: React.FC<{
       >
         <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--lg-border-strong)] mx-auto mt-3 mb-1 shrink-0" />
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[var(--lg-border)] shrink-0">
-          <h3 className="text-base font-semibold text-[var(--lg-text)] truncate">{title}</h3>
-          <GlassIconButton label="Yopish" size="sm" onClick={onClose}>
+          <h3 id={titleId} className="text-base font-semibold text-[var(--lg-text)] truncate">
+            {title}
+          </h3>
+          <GlassIconButton label={copy[lang].close} size="sm" onClick={onClose}>
             <X className="w-4 h-4" />
           </GlassIconButton>
         </div>
@@ -427,16 +575,12 @@ export const GlassDialog: React.FC<{
   onCancel,
   children,
 }) => {
+  const titleId = useId();
+  const descId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const {rendered, closing} = usePresence(open, 170);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+  useDialogA11y({open, onClose: onCancel, containerRef: panelRef});
 
   if (!rendered) return null;
 
@@ -448,18 +592,25 @@ export const GlassDialog: React.FC<{
       onClick={onCancel}
       role="alertdialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={`w-full max-w-sm rounded-[24px] glass-elevated p-5 space-y-4 ${
           closing ? 'animate-dialog-out' : 'animate-dialog-in'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1.5">
-          <h3 className="text-base font-semibold text-[var(--lg-text)]">{title}</h3>
+          <h3 id={titleId} className="text-base font-semibold text-[var(--lg-text)]">
+            {title}
+          </h3>
           {description && (
-            <p className="text-sm text-[var(--lg-text-secondary)] leading-relaxed">{description}</p>
+            <p id={descId} className="text-sm text-[var(--lg-text-secondary)] leading-relaxed">
+              {description}
+            </p>
           )}
         </div>
         {children}
@@ -513,29 +664,36 @@ export const GlassSearchBar: React.FC<{
   onClear?: () => void;
   className?: string;
   autoFocus?: boolean;
-}> = ({value, onChange, placeholder = 'Qidirish...', onClear, className = '', autoFocus}) => (
-  <div className={`relative w-full ${className}`}>
-    <Search className="w-4 h-4 text-[var(--lg-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-    <input
-      type="search"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      autoFocus={autoFocus}
-      className="w-full min-h-[44px] pl-10 pr-9 rounded-[14px] glass-input text-sm"
-    />
-    {value && (
-      <button
-        type="button"
-        onClick={() => (onClear ? onClear() : onChange(''))}
-        aria-label="Qidiruvni tozalash"
-        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--lg-text-muted)] hover:text-[var(--lg-text)] absolute right-2 top-1/2 -translate-y-1/2 animate-pop-in cursor-pointer"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-    )}
-  </div>
-);
+}> = ({value, onChange, placeholder, onClear, className = '', autoFocus}) => {
+  const lang = useContext(GlassLanguageContext);
+  const t = copy[lang];
+  const resolvedPlaceholder = placeholder ?? t.search;
+
+  return (
+    <div className={`relative w-full ${className}`}>
+      <Search className="w-4 h-4 text-[var(--lg-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={resolvedPlaceholder}
+        aria-label={resolvedPlaceholder}
+        autoFocus={autoFocus}
+        className="w-full min-h-[44px] pl-10 pr-9 rounded-[14px] glass-input text-sm"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => (onClear ? onClear() : onChange(''))}
+          aria-label={t.clearSearch}
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--lg-text-muted)] hover:text-[var(--lg-text)] absolute right-2 top-1/2 -translate-y-1/2 animate-pop-in cursor-pointer"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </div>
+  );
+};
 
 export interface GlassDropdownOption {
   value: string;
@@ -751,11 +909,13 @@ export const GlassProgressRing: React.FC<{
   size?: number;
   stroke?: number;
   label?: string;
-}> = ({percent, size = 84, stroke = 7, label}) => {
+  tone?: 'default' | 'onDark';
+}> = ({percent, size = 84, stroke = 7, label, tone = 'default'}) => {
   const clamped = Math.max(0, Math.min(100, percent));
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - clamped / 100);
+  const isOnDark = tone === 'onDark';
   return (
     <div
       className="relative inline-flex items-center justify-center shrink-0"
@@ -772,7 +932,7 @@ export const GlassProgressRing: React.FC<{
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--lg-surface-hover)"
+          stroke={isOnDark ? 'rgba(255, 255, 255, 0.22)' : 'var(--lg-surface-hover)'}
           strokeWidth={stroke}
         />
         <circle
@@ -780,7 +940,7 @@ export const GlassProgressRing: React.FC<{
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--lg-accent)"
+          stroke={isOnDark ? 'var(--color-os-accent-secondary-dark)' : 'var(--lg-accent)'}
           strokeWidth={stroke}
           strokeDasharray={circ}
           strokeDashoffset={offset}
@@ -791,7 +951,9 @@ export const GlassProgressRing: React.FC<{
       <GlassAnimatedNumber
         value={clamped}
         format={(v) => `${Math.round(v)}%`}
-        className="absolute text-sm font-semibold text-[var(--lg-text)]"
+        className={`absolute text-sm font-semibold ${
+          isOnDark ? 'text-[#F5F7F5]' : 'text-[var(--lg-text)]'
+        }`}
       />
     </div>
   );
@@ -838,7 +1000,7 @@ export const GlassToast: React.FC<{
     <div
       role="status"
       aria-live="polite"
-      className={`fixed top-16 lg:top-5 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-[60] px-4 py-3 rounded-[16px] glass-elevated text-xs font-medium flex items-center gap-2.5 ${toneCls} ${className}`}
+      className={`fixed top-[calc(var(--os-header-offset)+0.5rem)] lg:top-[calc(var(--os-safe-top)+1.25rem)] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-[60] px-4 py-3 rounded-[16px] glass-elevated text-xs font-medium flex items-center gap-2.5 ${toneCls} ${className}`}
     >
       <span
         className="w-2 h-2 rounded-full shrink-0"
@@ -880,6 +1042,7 @@ export interface GlassMenuItem {
   label: string;
   icon?: React.ComponentType<{className?: string}>;
   destructive?: boolean;
+  disabled?: boolean;
   onSelect: () => void;
 }
 
@@ -887,33 +1050,146 @@ export const GlassMenu: React.FC<{
   trigger: React.ReactNode;
   items: GlassMenuItem[];
   align?: 'left' | 'right';
-}> = ({trigger, items, align = 'right'}) => {
+  ariaLabel?: string;
+}> = ({trigger, items, align = 'right', ariaLabel}) => {
   const [open, setOpen] = useState(false);
   const {rendered, closing} = usePresence(open, 140);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const focusEdgeRef = useRef<'first' | 'last'>('first');
+  const menuId = useId();
+
+  const restoreTriggerFocus = () => {
+    const triggerEl = wrapRef.current?.querySelector<HTMLElement>(
+      'button, [role="button"], a[href], [tabindex="0"]',
+    );
+    triggerEl?.focus();
+  };
+
+  const getEnabledItems = (): HTMLButtonElement[] =>
+    menuRef.current
+      ? Array.from(menuRef.current.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])'))
+      : [];
 
   useEffect(() => {
     if (!open) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const enabled = getEnabledItems();
+      if (enabled.length === 0) return;
+      if (focusEdgeRef.current === 'last') enabled[enabled.length - 1].focus();
+      else enabled[0].focus();
+    });
+
     const onDocClick = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        restoreTriggerFocus();
+      }
     };
     document.addEventListener('mousedown', onDocClick);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.removeEventListener('mousedown', onDocClick);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [open]);
 
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const enabled = getEnabledItems();
+    if (enabled.length === 0) return;
+    const curIdx = enabled.indexOf(document.activeElement as HTMLButtonElement);
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = curIdx >= 0 ? (curIdx + 1) % enabled.length : 0;
+      enabled[next].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = curIdx >= 0 ? (curIdx - 1 + enabled.length) % enabled.length : enabled.length - 1;
+      enabled[prev].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      enabled[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      enabled[enabled.length - 1].focus();
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+
+  const openMenu = (edge: 'first' | 'last' = 'first') => {
+    focusEdgeRef.current = edge;
+    setOpen(true);
+  };
+
+  const triggerNode = React.isValidElement(trigger)
+    ? React.cloneElement(trigger as React.ReactElement<Record<string, unknown>>, {
+        'aria-haspopup': 'menu',
+        'aria-expanded': open,
+        'aria-controls': rendered ? menuId : undefined,
+        onClick: (e: React.MouseEvent) => {
+          const orig = (trigger.props as {onClick?: (ev: React.MouseEvent) => void}).onClick;
+          orig?.(e);
+          if (!e.defaultPrevented) {
+            focusEdgeRef.current = 'first';
+            setOpen((o) => !o);
+          }
+        },
+        onKeyDown: (e: React.KeyboardEvent) => {
+          const orig = (trigger.props as {onKeyDown?: (ev: React.KeyboardEvent) => void}).onKeyDown;
+          orig?.(e);
+          if (e.defaultPrevented) return;
+          if (!open && e.key === 'ArrowDown') {
+            e.preventDefault();
+            openMenu('first');
+          } else if (!open && e.key === 'ArrowUp') {
+            e.preventDefault();
+            openMenu('last');
+          }
+        },
+      })
+    : (
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={rendered ? menuId : undefined}
+          onClick={() => {
+            focusEdgeRef.current = 'first';
+            setOpen((o) => !o);
+          }}
+          onKeyDown={(e) => {
+            if (!open && e.key === 'ArrowDown') {
+              e.preventDefault();
+              openMenu('first');
+            } else if (!open && e.key === 'ArrowUp') {
+              e.preventDefault();
+              openMenu('last');
+            }
+          }}
+          className="inline-flex items-center cursor-pointer"
+        >
+          {trigger}
+        </button>
+      );
+
   return (
     <div ref={wrapRef} className="relative inline-flex">
-      <div onClick={() => setOpen((o) => !o)}>{trigger}</div>
+      {triggerNode}
       {rendered && (
         <div
+          ref={menuRef}
+          id={menuId}
           role="menu"
+          aria-label={ariaLabel}
+          onKeyDown={handleMenuKeyDown}
           className={`absolute top-full mt-2 min-w-[180px] p-1.5 rounded-[18px] glass-elevated z-50 ${
             closing ? 'animate-menu-out' : 'animate-menu-in'
           } ${align === 'right' ? 'right-0' : 'left-0'}`}
@@ -925,14 +1201,19 @@ export const GlassMenu: React.FC<{
                 key={item.id}
                 role="menuitem"
                 type="button"
+                disabled={item.disabled}
                 onClick={() => {
+                  if (item.disabled) return;
                   setOpen(false);
+                  restoreTriggerFocus();
                   item.onSelect();
                 }}
-                className={`w-full min-h-[40px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-left transition-colors cursor-pointer ${
-                  item.destructive
-                    ? 'text-[var(--lg-danger)] hover:bg-[var(--lg-danger-soft)]'
-                    : 'text-[var(--lg-text)] hover:bg-[var(--lg-surface-hover)]'
+                className={`w-full min-h-[40px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-left transition-colors ${
+                  item.disabled
+                    ? 'opacity-45 cursor-not-allowed'
+                    : item.destructive
+                    ? 'text-[var(--lg-danger)] hover:bg-[var(--lg-danger-soft)] cursor-pointer'
+                    : 'text-[var(--lg-text)] hover:bg-[var(--lg-surface-hover)] cursor-pointer'
                 }`}
               >
                 {Icon && <Icon className="w-4 h-4 shrink-0" />}

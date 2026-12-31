@@ -537,7 +537,11 @@ export const IlmCoursePlayer: React.FC<Props> = ({
                     placeholder={lang === 'uz' ? 'Muhim xulosa yoki savol yozing...' : 'Add a note for this lesson...'}
                     className={`${inputCls} flex-1 min-h-[40px] text-xs`}
                   />
-                  <button type="submit" className={`${secondaryBtnCls} min-h-[40px] text-xs`}>
+                  <button
+                    type="submit"
+                    aria-label={lang === 'uz' ? 'Izoh qoʻshish' : 'Add lesson note'}
+                    className={`${secondaryBtnCls} min-h-[40px] text-xs`}
+                  >
                     <Plus className="w-4 h-4" />
                   </button>
                 </form>
@@ -555,6 +559,7 @@ export const IlmCoursePlayer: React.FC<Props> = ({
                           },
                         }))
                       }
+                      aria-label={lang === 'uz' ? 'Qaydni oʻchirish' : 'Delete note'}
                       className="text-slate-400 hover:text-red-500 cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -773,7 +773,7 @@ export const FitnessWorkoutMode: React.FC<Props> = ({state, onUpdate, onFinished
             className={`${inputCls} pl-10`}
           />
         </div>
-        <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-[55vh] overflow-y-auto">
+        <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-dvh-55 overflow-y-auto">
           {filteredExercises.map((ex) => (
             <button
               key={ex.id}

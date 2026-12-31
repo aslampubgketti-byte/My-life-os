@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   AlertCircle,
   BookOpen,
@@ -24,6 +24,7 @@ import {playbackService} from '../../lib/playback/playbackService';
 import {usePlayback} from '../../lib/playback/usePlayback';
 import {VISUAL_ASSETS} from '../../lib/visualAssets';
 import {IslamicPatternOverlay, SmartImage} from '../visuals';
+import {useDialogA11y} from '../ui';
 
 interface ExpandedPlayerModalProps {
   lang: 'uz' | 'en';
@@ -40,6 +41,13 @@ export const ExpandedPlayerModal: React.FC<ExpandedPlayerModalProps> = ({
 }) => {
   const pb = usePlayback();
   const [showQueue, setShowQueue] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y({
+    open: Boolean(pb.expandedOpen && pb.activeType),
+    onClose: () => playbackService.setExpandedOpen(false),
+    containerRef: panelRef,
+  });
 
   if (!pb.expandedOpen || !pb.activeType) return null;
 
@@ -109,8 +117,10 @@ export const ExpandedPlayerModal: React.FC<ExpandedPlayerModalProps> = ({
       onClick={() => playbackService.setExpandedOpen(false)}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] glass-elevated border border-[var(--lg-border-strong)] shadow-2xl"
+        className="relative w-full sm:max-w-md max-h-dvh-92 overflow-y-auto rounded-t-[28px] sm:rounded-[28px] glass-elevated border border-[var(--lg-border-strong)] shadow-2xl"
       >
         {/* Top atmospheric visual header */}
         <div className="relative overflow-hidden h-56 bg-[#080B0A]">
@@ -238,7 +248,7 @@ export const ExpandedPlayerModal: React.FC<ExpandedPlayerModalProps> = ({
 
             {isQuran && pb.quran.isChapterMode && (
               <div className="space-y-1 pt-0.5">
-                <div className="flex justify-between text-[10px] text-emerald-400/90 tabular-nums">
+                <div className="flex justify-between text-[10px] text-[var(--lg-accent-text)] tabular-nums">
                   <span>
                     {pb.quran.ayahNumber}-{lang === 'uz' ? 'oyat' : 'ayah'} · {Math.round(pb.quran.ayahPct)}%
                   </span>
@@ -246,9 +256,9 @@ export const ExpandedPlayerModal: React.FC<ExpandedPlayerModalProps> = ({
                     {formatMediaClock(pb.quran.ayahCurrentSec)} / {formatMediaClock(pb.quran.ayahDurationSec)}
                   </span>
                 </div>
-                <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                <div className="w-full h-1 rounded-full bg-[var(--lg-surface-hover)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-400 transition-[width] duration-150 ease-linear"
+                    className="h-full rounded-full bg-[var(--lg-accent)] transition-[width] duration-150 ease-linear"
                     style={{width: `${pb.quran.ayahPct}%`}}
                   />
                 </div>

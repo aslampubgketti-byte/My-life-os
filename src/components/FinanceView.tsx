@@ -278,7 +278,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                     <span className={`text-sm font-semibold tabular-nums ${x.type === 'income' ? 'text-[var(--lg-accent)]' : x.type === 'expense' || x.type === 'withdrawal' ? 'text-red-700 dark:text-red-400' : 'text-slate-700 dark:text-slate-300'}`}>
                       {x.type === 'income' ? '+' : x.type === 'expense' || x.type === 'withdrawal' ? '-' : ''}{formatMoney(x.amount, x.currency ?? 'UZS')}
                     </span>
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, transactions: prev.transactions.filter((i) => i.id !== x.id)}))} className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, transactions: prev.transactions.filter((i) => i.id !== x.id)}))} aria-label={t.delete} className="min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </li>
               ))}
@@ -301,7 +301,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-sm font-semibold tabular-nums">{formatMoney(a.estimatedValue, a.currency)}</span>
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, assets: prev.assets.filter((x) => x.id !== a.id)}))} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, assets: prev.assets.filter((x) => x.id !== a.id)}))} aria-label={t.delete} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </li>
               ))}
@@ -326,7 +326,7 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                       <p className="text-xs text-slate-500 tabular-nums mt-0.5">{formatMoney(g.currentAmount, cur)} / {formatMoney(g.targetAmount, cur)} ({pct}%)</p>
                       {g.purpose && <p className="text-[11px] text-slate-400 mt-0.5">{g.purpose}</p>}
                     </div>
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, financialGoals: prev.financialGoals.filter((x) => x.id !== g.id)}))} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, financialGoals: prev.financialGoals.filter((x) => x.id !== g.id)}))} aria-label={t.delete} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
                     <div className="h-full rounded-full bg-[var(--lg-accent)]" style={{width: `${pct}%`}} />
@@ -370,12 +370,14 @@ export const FinanceView: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => onUpdate((prev) => ({...prev, workSkillLogs: prev.workSkillLogs.map((x) => (x.id === w.id ? {...x, completed: !x.completed} : x))}))}
+                        aria-label={w.completed ? (lang === 'uz' ? `${w.title} — bajarilmagan deb belgilash` : `Mark ${w.title} incomplete`) : (lang === 'uz' ? `${w.title} — bajarildi deb belgilash` : `Mark ${w.title} complete`)}
+                        aria-pressed={Boolean(w.completed)}
                         className={`min-w-[32px] min-h-[32px] rounded-lg border flex items-center justify-center cursor-pointer ${w.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300'}`}
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, workSkillLogs: prev.workSkillLogs.filter((x) => x.id !== w.id)}))} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, workSkillLogs: prev.workSkillLogs.filter((x) => x.id !== w.id)}))} aria-label={t.delete} className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </li>
               ))}

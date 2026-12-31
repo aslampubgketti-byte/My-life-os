@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useId, useMemo, useRef, useState} from 'react';
 import {AlertTriangle, CheckCircle2, Pencil, Plus, Shield, ShieldAlert, Trash2, X} from 'lucide-react';
 import {AppDataState, NavSection, SafeKeyword, SafeModeEvent, SafeSensitivity} from '../types';
 import {detectSafeModeMatch} from '../lib/safeModeEngine';
@@ -13,6 +13,7 @@ import {
   labelCls,
   primaryBtnCls,
   secondaryBtnCls,
+  useDialogA11y,
 } from './ui';
 
 interface Props {
@@ -21,8 +22,14 @@ interface Props {
   onNavigate: (section: NavSection) => void;
 }
 
+const noop = () => {};
+
 export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => {
   const lang = state.settings.language;
+  const warningRef = useRef<HTMLDivElement | null>(null);
+  const warningTitleId = useId();
+  const warningDescId = useId();
+  const warningRuleId = useId();
   const t = copy[lang];
   const sm = state.safeMode;
   const today = todayISO();
@@ -43,6 +50,13 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
   const [warningEventId, setWarningEventId] = useState<string | null>(null);
   const [warningRuleLabel, setWarningRuleLabel] = useState<string>('');
   const [clearEventsOpen, setClearEventsOpen] = useState(false);
+
+  useDialogA11y({
+    open: Boolean(warningEventId),
+    onClose: noop,
+    allowEscape: false,
+    containerRef: warningRef,
+  });
 
   const todayCount = useMemo(() => sm.events.filter((e) => e.date === today && !e.falsePositive).length, [sm.events, today]);
   const weekCount = useMemo(() => sm.events.filter((e) => e.date >= weekCutoff && !e.falsePositive).length, [sm.events, weekCutoff]);
@@ -282,7 +296,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                 }`}
               >
                 <p className="text-xs font-semibold">{lang === 'uz' ? opt.uz : opt.en}</p>
-                <p className={`text-[10px] mt-0.5 ${sm.sensitivity === opt.id ? 'text-emerald-100' : 'text-slate-400'}`}>
+                <p className={`text-[11px] mt-0.5 ${sm.sensitivity === opt.id ? 'text-emerald-100' : 'text-slate-400'}`}>
                   {lang === 'uz' ? opt.descUz : opt.descEn}
                 </p>
               </button>
@@ -340,7 +354,11 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
               onChange={(e) => setNewKeyword(e.target.value)}
               placeholder={lang === 'uz' ? 'Yangi soʻz...' : 'Add keyword...'}
             />
-            <button type="submit" className={`${primaryBtnCls} min-h-[40px] px-3`}>
+            <button
+              type="submit"
+              aria-label={lang === 'uz' ? 'Kalit soʻz qoʻshish' : 'Add keyword'}
+              className={`${primaryBtnCls} min-h-[40px] px-3`}
+            >
               <Plus className="w-4 h-4" />
             </button>
           </form>
@@ -357,6 +375,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                   type="button"
                   role="switch"
                   aria-checked={kw.enabled}
+                  aria-label={kw.term}
                   onClick={() =>
                     onUpdate((prev) => ({
                       ...prev,
@@ -416,6 +435,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                   {ex}
                   <button
                     type="button"
+                    aria-label={lang === 'uz' ? `${ex} istisnosini olib tashlash` : `Remove excluded keyword ${ex}`}
                     onClick={() =>
                       onUpdate((prev) => ({
                         ...prev,
@@ -449,6 +469,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
                   {app}
                   <button
                     type="button"
+                    aria-label={lang === 'uz' ? `${app} ilovasini istisnodan olib tashlash` : `Remove excluded app ${app}`}
                     onClick={() =>
                       onUpdate((prev) => ({
                         ...prev,
@@ -520,21 +541,27 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
           className="fixed inset-0 z-50 bg-[#080B0A]/95 text-[#F5F7F5] flex items-center justify-center p-6"
           role="alertdialog"
           aria-modal="true"
+          aria-labelledby={warningTitleId}
+          aria-describedby={`${warningDescId} ${warningRuleId}`}
         >
-          <div className="max-w-md w-full rounded-2xl glass-elevated border border-slate-700 p-6 space-y-5 text-center">
+          <div
+            ref={warningRef}
+            tabIndex={-1}
+            className="max-w-md w-full rounded-2xl bg-[var(--color-os-surface-dark)] border border-white/15 shadow-[0_24px_52px_-20px_rgba(0,0,0,0.88)] p-6 space-y-5 text-center"
+          >
             <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 flex items-center justify-center">
-              <ShieldAlert className="w-7 h-7 text-amber-400" />
+              <ShieldAlert className="w-7 h-7 text-amber-400" aria-hidden="true" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-bold">
+              <h2 id={warningTitleId} className="text-xl font-bold">
                 {lang === 'uz' ? 'Diqqat — Xavfsiz rejim' : 'Protected — Safe Mode'}
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p id={warningDescId} className="text-sm text-slate-300 leading-relaxed">
                 {lang === 'uz'
                   ? 'Siz belgilagan cheklov qoidasiga mos kontent aniqlandi. Xotirjam nafas oling va maqsadlaringizga qayting.'
                   : 'Content matched one of your configured protection rules. Pause briefly and return to your goals.'}
               </p>
-              <p className="text-xs text-slate-400 tabular-nums">
+              <p id={warningRuleId} className="text-xs text-slate-400 tabular-nums">
                 {lang === 'uz' ? `Faollashgan qoida: ${warningRuleLabel}` : `Matched rule: ${warningRuleLabel}`}
               </p>
             </div>
@@ -551,6 +578,7 @@ export const SafeModeView: React.FC<Props> = ({state, onUpdate, onNavigate}) => 
               </button>
               <button
                 type="button"
+                autoFocus
                 onClick={() => {
                   setWarningEventId(null);
                   onNavigate('dashboard');

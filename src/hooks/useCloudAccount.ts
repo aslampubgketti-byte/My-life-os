@@ -20,9 +20,8 @@ import {
 } from '../lib/accountLogic';
 import {
   ensureUserProfile,
-  fetchPrivateAccount,
-  fetchUserProfile,
   refreshAuthUser,
+  syncPrivateAccountDoc,
 } from '../lib/authService';
 import {auth, formatSyncError, isOfflineError, testConnection} from '../lib/firebase';
 import {
@@ -190,14 +189,15 @@ export function useCloudAccount({
     };
   }, []);
 
-  // Startup connectivity probe
+  // Startup connectivity probe (skips while offline; retries automatically on reconnect)
   useEffect(() => {
+    if (!isOnline) return;
     void testConnection().then((res) => {
       if (res.status === 'offline') {
         console.info(res.message);
       }
     });
-  }, []);
+  }, [isOnline]);
 
   const loadAccountDocs = useCallback(async (firebaseUser: User, guard: SyncSessionGuard) => {
     if (!guard.isActive()) return;
@@ -210,9 +210,15 @@ export function useCloudAccount({
       themePreference: s?.settings.theme || 'light',
     };
     try {
-      const [prof, priv, meta] = await Promise.all([
-        ensureUserProfile(firebaseUser, defaults),
-        fetchPrivateAccount(firebaseUser.uid),
+      const conn = await testConnection();
+      if (!guard.isActive()) return;
+      if (conn.status === 'offline') {
+        setSyncStatus('offline');
+        return;
+      }
+      const [priv, prof, meta] = await Promise.all([
+        syncPrivateAccountDoc(firebaseUser),
+        ensureUserProfile(firebaseUser, defaults, {skipPrivateSync: true}),
         fetchSyncMeta(firebaseUser.uid),
       ]);
       if (!guard.isActive()) return;
@@ -693,13 +699,10 @@ export function useCloudAccount({
     const refreshed = await refreshAuthUser(auth.currentUser);
     if (!guard.isActive() || refreshed.uid !== expectedUid) return;
     setUser(refreshed);
-    const [prof, priv] = await Promise.all([
-      fetchUserProfile(refreshed.uid),
-      fetchPrivateAccount(refreshed.uid),
-    ]);
-    if (!guard.isActive()) return;
-    if (prof) setProfile(prof);
-    if (priv) setPrivateAccount(priv);
+    if (!isOnlineRef.current) {
+      setSyncStatus('offline');
+      return;
+    }
     await loadAccountDocs(refreshed, guard);
   }, [loadAccountDocs, makeSessionGuard]);
 

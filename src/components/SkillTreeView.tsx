@@ -287,6 +287,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   type="button"
                   onClick={() => setDeleteId(selected.id)}
+                  aria-label={t.delete}
                   className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -339,6 +340,8 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                         <button
                           type="button"
                           onClick={() => toggleStage(selected.id, st.id)}
+                          aria-label={st.completed ? (lang === 'uz' ? `${st.title} — bajarilmagan deb belgilash` : `Mark ${st.title} incomplete`) : (lang === 'uz' ? `${st.title} — bajarildi deb belgilash` : `Mark ${st.title} complete`)}
+                          aria-pressed={st.completed}
                           className={`mt-0.5 min-w-[26px] min-h-[26px] w-[26px] h-[26px] rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
                             st.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'
                           }`}
@@ -363,6 +366,7 @@ export const SkillTreeView: React.FC<Props> = ({state, onUpdate}) => {
                               ),
                             }))
                           }
+                          aria-label={t.delete}
                           className="text-slate-400 hover:text-red-700 p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

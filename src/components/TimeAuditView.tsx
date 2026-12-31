@@ -270,7 +270,7 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
               </button>
             ) : (
               <>
-                <button type="button" onClick={pauseTimer} className={secondaryBtnCls}>
+                <button type="button" onClick={pauseTimer} aria-label={timerPaused ? (lang === 'uz' ? 'Davom ettirish' : 'Resume timer') : (lang === 'uz' ? 'Pauza' : 'Pause timer')} className={secondaryBtnCls}>
                   {timerPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                 </button>
                 <button type="button" onClick={stopTimer} className={primaryBtnCls}>
@@ -328,7 +328,13 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
           </div>
           <form onSubmit={addCustomCategory} className="flex gap-2 pt-2">
             <input className={`${inputCls} h-[36px] text-xs`} value={customCat} onChange={(e) => setCustomCat(e.target.value)} placeholder={lang === 'uz' ? 'Yangi kategoriya...' : 'New category...'} />
-            <button type="submit" className={secondaryBtnCls}><Plus className="w-4 h-4" /></button>
+            <button
+              type="submit"
+              aria-label={lang === 'uz' ? 'Kategoriya qoʻshish' : 'Add category'}
+              className={secondaryBtnCls}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </form>
         </Card>
 
@@ -350,8 +356,8 @@ export const TimeAuditView: React.FC<Props> = ({state, onUpdate}) => {
                     </p>
                   </div>
                   <div className="flex items-center shrink-0">
-                    <button type="button" onClick={() => openEdit(r)} className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, timeRecords: prev.timeRecords.filter((x) => x.id !== r.id)}))} className="p-1.5 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openEdit(r)} aria-label={t.edit} className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => onUpdate((prev) => ({...prev, timeRecords: prev.timeRecords.filter((x) => x.id !== r.id)}))} aria-label={t.delete} className="p-1.5 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 </li>
               ))}

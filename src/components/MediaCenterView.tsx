@@ -585,6 +585,7 @@ export const MediaCenterView: React.FC<MediaCenterViewProps> = ({state, onUpdate
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(item)}
+                    aria-label={lang === 'uz' ? 'Oʻchirish' : 'Delete'}
                     className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-400"
                   >
                     <Trash2 className="w-4 h-4" />

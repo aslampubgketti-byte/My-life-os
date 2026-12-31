@@ -225,6 +225,8 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   type="button"
                   onClick={() => toggleWorship(w.id)}
+                  aria-label={done ? (lang === 'uz' ? `${w.label} — bajarilmagan deb belgilash` : `Mark ${w.labelEn} incomplete`) : (lang === 'uz' ? `${w.label} — bajarildi deb belgilash` : `Mark ${w.labelEn} complete`)}
+                  aria-pressed={done}
                   className={`min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     done
                       ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] dark:border-emerald-600'
@@ -256,7 +258,11 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
             onChange={(e) => setNewWorshipLabel(e.target.value)}
             placeholder={lang === 'uz' ? 'Yangi amal qoʻshish (masalan: Duha namozi)' : 'Add worship item...'}
           />
-          <button type="submit" className={secondaryBtnCls}>
+          <button
+            type="submit"
+            aria-label={lang === 'uz' ? 'Amal qoʻshish' : 'Add worship item'}
+            className={secondaryBtnCls}
+          >
             <Plus className="w-4 h-4" />
           </button>
         </form>
@@ -328,6 +334,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                     <button
                       type="button"
                       onClick={() => openEditNote(n)}
+                      aria-label={t.edit}
                       className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                     >
                       <Pencil className="w-4 h-4" />
@@ -335,6 +342,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget({kind: 'note', id: n.id})}
+                      aria-label={t.delete}
                       className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -396,6 +404,7 @@ export const IslamicSection: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({kind: 'book', id: b.id})}
+                        aria-label={t.delete}
                         className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />

@@ -405,6 +405,7 @@ export const ArabicReading: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => setHighlightDraft(selectedWord.ar)}
+                aria-label={lang === 'uz' ? 'Iborani belgilash' : 'Highlight word'}
                 className={secondaryBtnCls}
               >
                 <Highlighter className="w-4 h-4" />
@@ -498,6 +499,7 @@ export const ArabicReading: React.FC<Props> = ({state, onUpdate}) => {
                   <button
                     type="button"
                     onClick={() => removeHighlight(h.id)}
+                    aria-label={lang === 'uz' ? 'Belgilashni oʻchirish' : 'Delete highlight'}
                     className="min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-red-600 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />

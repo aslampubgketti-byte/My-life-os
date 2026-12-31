@@ -295,10 +295,10 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
 
   return (
     <div
-      className={`fixed left-0 right-0 z-40 transition-all duration-250 ease-[var(--lg-ease)] ${
+      className={`fixed transition-all duration-250 ease-[var(--lg-ease)] ${
         expanded
-          ? 'inset-0 glass-elevated rounded-none flex flex-col p-5 pt-safe pb-safe animate-sheet-up'
-          : 'bottom-20 lg:bottom-4 mx-3 lg:mx-auto lg:max-w-2xl animate-sheet-up'
+          ? 'inset-0 z-[65] glass-elevated rounded-none flex flex-col px-5 pt-[calc(var(--os-safe-top)+1.25rem)] pb-[calc(var(--os-safe-bottom)+1.25rem)] animate-sheet-up'
+          : 'bottom-[calc(var(--os-dock-bottom)+var(--os-fab-size)+var(--os-chrome-gap))] left-3 right-3 lg:bottom-[calc(var(--os-desktop-dock-bottom)+var(--os-fab-size)+var(--os-chrome-gap))] lg:left-auto lg:right-6 lg:w-[420px] z-[38] animate-sheet-up'
       }`}
     >
       {/* Hidden/persistent audio engine */}
@@ -578,7 +578,7 @@ export const AudioPlayerDock: React.FC<AudioPlayerDockProps> = ({
               </div>
             </GlassCollapsible>
 
-            <p className="text-[10px] text-center text-[var(--lg-text-muted)]">
+            <p className="text-[11px] text-center text-[var(--lg-text-muted)]">
               {lang === 'uz'
                 ? 'Qulf ekranida boshqaruv (MediaSession) faol · Pozitsiya avtomatik saqlanadi'
                 : 'Lock-screen controls active (MediaSession) · Position auto-saved'}

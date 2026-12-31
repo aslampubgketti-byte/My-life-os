@@ -128,7 +128,12 @@ export function MemoryManager({
               }
               className={`${inputCls} flex-1`}
             />
-            <button type="submit" disabled={!newContent.trim()} className={`${primaryBtnCls} shrink-0 px-3`}>
+            <button
+              type="submit"
+              disabled={!newContent.trim()}
+              aria-label={lang === 'uz' ? 'Xotira qoʻshish' : 'Add memory'}
+              className={`${primaryBtnCls} shrink-0 px-3`}
+            >
               <Plus className="w-4 h-4" />
             </button>
           </div>

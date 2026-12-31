@@ -240,6 +240,7 @@ export const ReviewView: React.FC<Props> = ({state, onUpdate}) => {
                   <button
                     type="button"
                     onClick={() => onUpdate((prev) => ({...prev, weeklyReviews: prev.weeklyReviews.filter((x) => x.id !== r.id)}))}
+                    aria-label={lang === 'uz' ? 'Oʻchirish' : 'Delete'}
                     className="p-1.5 text-slate-400 hover:text-red-700 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -395,30 +395,45 @@ export async function fetchPrivateAccount(uid: string): Promise<UserPrivateAccou
   }
 }
 
-export async function syncPrivateAccountDoc(user: User): Promise<void> {
+export async function syncPrivateAccountDoc(user: User): Promise<UserPrivateAccountDoc> {
   const ref = doc(db, 'users', user.uid, 'private', 'account');
   const path = `users/${user.uid}/private/account`;
   try {
     const existing = await getDoc(ref);
     const email = (user.email || '').slice(0, 254);
+    const emailVerified = Boolean(user.emailVerified);
     const providerIds = getProviderIds(user).slice(0, 10);
+    const nowIso = new Date().toISOString();
+    let createdAt: string | undefined = nowIso;
     if (!existing.exists()) {
       await setDoc(ref, {
         uid: user.uid,
         email,
-        emailVerified: Boolean(user.emailVerified),
+        emailVerified,
         providerIds,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
     } else {
+      const existingData = existing.data();
+      createdAt = existingData.createdAt?.toDate
+        ? existingData.createdAt.toDate().toISOString()
+        : undefined;
       await updateDoc(ref, {
         email,
-        emailVerified: Boolean(user.emailVerified),
+        emailVerified,
         providerIds,
         updatedAt: serverTimestamp(),
       });
     }
+    return {
+      uid: user.uid,
+      email,
+      emailVerified,
+      providerIds,
+      createdAt,
+      updatedAt: nowIso,
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -427,8 +442,11 @@ export async function syncPrivateAccountDoc(user: User): Promise<void> {
 export async function ensureUserProfile(
   user: User,
   defaults: {preferredLanguage: Language; themePreference: ThemeMode},
+  options?: {skipPrivateSync?: boolean},
 ): Promise<UserProfileDoc> {
-  await syncPrivateAccountDoc(user);
+  if (!options?.skipPrivateSync) {
+    await syncPrivateAccountDoc(user);
+  }
   const existing = await fetchUserProfile(user.uid);
   if (existing) return existing;
 

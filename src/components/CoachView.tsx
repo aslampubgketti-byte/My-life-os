@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {
   AlertTriangle,
   BookOpen,
@@ -55,6 +56,7 @@ import {
   extractToolProposals,
   runReadTool,
 } from '../lib/aiTools';
+import {auth} from '../lib/firebase';
 import {useOnlineStatus} from '../hooks/usePWA';
 import {GeminiStatusBadge} from './GeminiStatusBadge';
 import {Card, ConfirmDialog, Sheet, inputCls, labelCls, primaryBtnCls, secondaryBtnCls} from './ui';
@@ -219,6 +221,12 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
 
   useEffect(() => {
     void refreshStatus();
+  }, [refreshStatus]);
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, () => {
+      void refreshStatus();
+    });
   }, [refreshStatus]);
 
   useEffect(() => {
@@ -1054,7 +1062,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
         <div className="flex gap-4 items-stretch min-h-[540px] lg:h-[calc(100dvh-270px)] lg:min-h-[520px]">
           {/* Desktop collapsible history sidebar */}
           {desktopHistoryOpen && (
-            <aside className="hidden lg:flex flex-col w-72 shrink-0 rounded-3xl bg-white/75 dark:bg-[#11161F]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 p-3.5 min-h-0">
+            <aside className="hidden lg:flex flex-col w-72 shrink-0 rounded-3xl bg-white/75 dark:bg-[var(--lg-surface-chrome)] backdrop-blur-xl border border-slate-200/80 dark:border-white/10 p-3.5 min-h-0">
               <ChatHistoryPanel
                 conversations={ai.conversations}
                 activeConversationId={activeConversation?.id ?? null}
@@ -1069,7 +1077,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
           )}
 
           {/* Main chat column */}
-          <div className="flex-1 min-w-0 flex flex-col rounded-3xl bg-white/80 dark:bg-[#0E131B]/85 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 overflow-hidden shadow-sm">
+          <div className="flex-1 min-w-0 flex flex-col rounded-3xl bg-white/80 dark:bg-[var(--lg-surface-chrome-scrolled)] backdrop-blur-xl border border-slate-200/80 dark:border-white/10 overflow-hidden shadow-sm">
             {/* Active chat sub-bar */}
             <div className="px-4 py-2.5 border-b border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between gap-2 bg-slate-50/60 dark:bg-white/[0.02]">
               <div className="min-w-0 flex items-center gap-2">
@@ -1187,6 +1195,8 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                         <button
                           type="button"
                           onClick={() => toggleSelectMsg(msg.id)}
+                          aria-label={isSelected ? (lang === 'uz' ? 'Tanlovni bekor qilish' : 'Deselect message') : (lang === 'uz' ? 'Xabarni tanlash' : 'Select message')}
+                          aria-pressed={isSelected}
                           className={`mt-2 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                             isSelected
                               ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
@@ -1329,7 +1339,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
               {voice.voiceError && (
                 <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-200 text-[11px]">
                   <span>{voice.voiceError}</span>
-                  <button type="button" onClick={voice.clearVoiceError}>
+                  <button type="button" onClick={voice.clearVoiceError} aria-label={lang === 'uz' ? 'Ovoz xatosini yopish' : 'Dismiss voice error'}>
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1338,7 +1348,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
               {attachError && (
                 <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-200 text-[11px]">
                   <span>{attachError}</span>
-                  <button type="button" onClick={() => setAttachError(null)}>
+                  <button type="button" onClick={() => setAttachError(null)} aria-label={lang === 'uz' ? 'Biriktirma xatosini yopish' : 'Dismiss attachment error'}>
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1356,6 +1366,7 @@ export const CoachView: React.FC<Props> = ({state, onUpdate}) => {
                       <button
                         type="button"
                         onClick={() => setAttachments((prev) => prev.filter((x) => x.id !== att.id))}
+                        aria-label={lang === 'uz' ? `${att.name} biriktirmasini olib tashlash` : `Remove attachment ${att.name}`}
                         className="hover:text-rose-500"
                       >
                         <X className="w-3 h-3" />

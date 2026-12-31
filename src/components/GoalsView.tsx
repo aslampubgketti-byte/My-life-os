@@ -149,8 +149,8 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                     </p>
                   </div>
                   <div className="flex items-center shrink-0">
-                    <button type="button" onClick={() => openEdit(g)} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
-                    <button type="button" onClick={() => setDeleteId(g.id)} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => openEdit(g)} aria-label={t.edit} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => setDeleteId(g.id)} aria-label={t.delete} className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
 
@@ -185,6 +185,8 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                             ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]'
                             : 'border-slate-300 dark:border-slate-600'
                         }`}
+                        aria-label={m.completed ? (lang === 'uz' ? `${m.title} — bajarilmagan deb belgilash` : `Mark ${m.title} incomplete`) : (lang === 'uz' ? `${m.title} — bajarildi deb belgilash` : `Mark ${m.title} complete`)}
+                        aria-pressed={m.completed}
                       >
                         {m.completed && <Check className="w-3.5 h-3.5" />}
                       </button>
@@ -203,6 +205,7 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                             ),
                           }))
                         }
+                        aria-label={t.delete}
                         className="text-slate-400 hover:text-red-700 cursor-pointer p-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -218,7 +221,13 @@ export const GoalsView: React.FC<Props> = ({state, onUpdate}) => {
                     onChange={(e) => setMilestoneInputs((p) => ({...p, [g.id]: e.target.value}))}
                     placeholder={lang === 'uz' ? 'Yangi kichik bosqich...' : 'Add milestone...'}
                   />
-                  <button type="submit" className={secondaryBtnCls}><Plus className="w-4 h-4" /></button>
+                  <button
+                    type="submit"
+                    aria-label={lang === 'uz' ? 'Bosqich qoʻshish' : 'Add milestone'}
+                    className={secondaryBtnCls}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
                 </form>
                 </div>
               </Card>

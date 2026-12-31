@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {AlertTriangle, Loader2, RotateCw, Send, ShieldCheck, Sparkles, Trash2} from 'lucide-react';
 import {AppDataState, FitnessCoachMessage} from '../../types';
 import {
@@ -9,6 +10,7 @@ import {
   sendGeminiRequest,
 } from '../../lib/aiClient';
 import {genId} from '../../lib/utils';
+import {auth} from '../../lib/firebase';
 import {GeminiStatusBadge} from '../GeminiStatusBadge';
 import {ConfirmDialog, inputCls, primaryBtnCls} from '../ui';
 
@@ -51,12 +53,15 @@ export const FitnessCoach: React.FC<Props> = ({state, onUpdate}) => {
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    fetchGeminiStatus().then(setStatus);
+    const unsubAuth = onAuthStateChanged(auth, () => {
+      void fetchGeminiStatus().then(setStatus);
+    });
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => {
+      unsubAuth();
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
@@ -203,7 +208,7 @@ export const FitnessCoach: React.FC<Props> = ({state, onUpdate}) => {
 
       {/* Chat Area */}
       <div className="glass-surface rounded-3xl p-4 sm:p-5 flex flex-col gap-4 min-h-[340px]">
-        <div className="flex-1 space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+        <div className="flex-1 space-y-3 max-h-dvh-50 overflow-y-auto pr-1">
           {messages.length === 0 ? (
             <div className="space-y-3 py-4">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -282,7 +287,12 @@ export const FitnessCoach: React.FC<Props> = ({state, onUpdate}) => {
             className={inputCls}
             disabled={loading}
           />
-          <button type="submit" disabled={loading || !input.trim()} className={primaryBtnCls}>
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
+            aria-label={lang === 'uz' ? 'Xabar yuborish' : 'Send message'}
+            className={primaryBtnCls}
+          >
             <Send className="w-4 h-4" />
           </button>
         </form>

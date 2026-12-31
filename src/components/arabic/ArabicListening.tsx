@@ -390,6 +390,7 @@ export const ArabicListening: React.FC<Props> = ({state, onUpdate}) => {
                 <button
                   type="button"
                   onClick={() => saveVocab(v)}
+                  aria-label={lang === 'uz' ? `${v.ar} soʻzini lugʻatga saqlash` : `Save ${v.ar} to vocabulary`}
                   className="min-w-[34px] min-h-[34px] rounded-lg border border-slate-200 dark:border-white/[0.09] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-emerald-500/10 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />

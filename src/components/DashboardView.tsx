@@ -454,7 +454,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                   {phoneToday}/{state.digitalWellbeing.dailyPhoneLimitMin} {t.minutesShort}
                 </p>
                 {limitedApps.length > 0 && (
-                  <p className="text-[10px] text-[var(--lg-text-muted)] tabular-nums mt-0.5">
+                  <p className="text-[11px] text-[var(--lg-text-muted)] tabular-nums mt-0.5">
                     {lang === 'uz' ? `Limit: ${remainingLimitApps}/${limitedApps.length} qolgan` : `${remainingLimitApps}/${limitedApps.length} limits left`}
                   </p>
                 )}
@@ -841,9 +841,9 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                       {lang === 'uz' ? WIDGET_LABELS[wid].uz : WIDGET_LABELS[wid].en}
                     </span>
                     <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => moveWidget(wid, -1)} disabled={idx === 0} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-30 cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={() => moveWidget(wid, 1)} disabled={idx === prefs.widgetOrder.length - 1} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-30 cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={() => toggleWidgetHidden(wid)} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] cursor-pointer">
+                      <button type="button" onClick={() => moveWidget(wid, -1)} disabled={idx === 0} aria-label={lang === 'uz' ? `${WIDGET_LABELS[wid].uz} — yuqoriga koʻchirish` : `Move ${WIDGET_LABELS[wid].en} up`} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-30 cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => moveWidget(wid, 1)} disabled={idx === prefs.widgetOrder.length - 1} aria-label={lang === 'uz' ? `${WIDGET_LABELS[wid].uz} — pastga koʻchirish` : `Move ${WIDGET_LABELS[wid].en} down`} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] disabled:opacity-30 cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => toggleWidgetHidden(wid)} aria-label={hidden ? (lang === 'uz' ? `${WIDGET_LABELS[wid].uz} — koʻrsatish` : `Show ${WIDGET_LABELS[wid].en}`) : (lang === 'uz' ? `${WIDGET_LABELS[wid].uz} — yashirish` : `Hide ${WIDGET_LABELS[wid].en}`)} aria-pressed={!hidden} className="p-1.5 text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] cursor-pointer">
                         {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
                     </div>

@@ -40,6 +40,7 @@ import {MediaCenterView} from './components/MediaCenterView';
 import {GlobalMiniPlayer} from './components/media/GlobalMiniPlayer';
 import {ExpandedPlayerModal} from './components/media/ExpandedPlayerModal';
 import {playbackService} from './lib/playback/playbackService';
+import {useHasActivePlayback} from './lib/playback/usePlayback';
 import {SURAH_INDEX} from './data/surahIndex';
 import {SkillTreeView} from './components/SkillTreeView';
 import {ProjectManagerView} from './components/ProjectManagerView';
@@ -71,6 +72,7 @@ import {Card} from './components/ui';
 import {
   GlassBackBar,
   GlassIconButton,
+  GlassLanguageContext,
   GlassLoadingIndicator,
   GlassNavigationBar,
   GlassPageHeader,
@@ -98,6 +100,7 @@ export default function App() {
   const saveTimerRef = useRef<number | null>(null);
 
   const isOnline = useOnlineStatus();
+  const hasMiniPlayer = useHasActivePlayback();
   const {isInstallable, isInstalled, install} = usePWAInstall();
 
   const notify = useCallback((msg: string) => {
@@ -652,6 +655,7 @@ export default function App() {
   const isPrimaryTab = PRIMARY_TAB_SECTIONS.includes(section);
   const moreActive = !isPrimaryTab || section === 'more';
   const activeGroup = findNavGroupForSection(section);
+  const showQuickCapture = section !== 'focus' && section !== 'coach';
   const isLearningSub = ['ilmAcademy', 'englishAcademy', 'arabicAcademy', 'reading', 'media'].includes(section);
   const backTarget: NavSection = isLearningSub ? 'learning' : 'more';
   const backLabel =
@@ -664,7 +668,11 @@ export default function App() {
       : labels.more;
 
   return (
-    <div className="min-h-[100dvh] lg-canvas text-[var(--lg-text)] flex">
+    <GlassLanguageContext.Provider value={lang}>
+    <div
+      data-mini-player={hasMiniPlayer ? 'true' : 'false'}
+      className="min-h-[100dvh] lg-canvas text-[var(--lg-text)] flex"
+    >
       {/* Desktop Liquid Glass Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 glass-chrome border-r border-[var(--lg-border)] border-y-0 border-l-0 rounded-none sticky top-0 h-[100dvh]">
         <div className="px-5 h-16 flex items-center justify-between border-b border-[var(--lg-border)]">
@@ -679,7 +687,7 @@ export default function App() {
             <Search className="w-4 h-4" />
           </GlassIconButton>
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+        <nav aria-label={t.primaryNav} className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
           {NAV_GROUPS.map((group) => (
             <div key={group.id} className="space-y-1">
               <p className="os-eyebrow px-3 pb-1 opacity-80">
@@ -746,16 +754,16 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Floating Glass Mobile Header with scroll-aware elevation */}
-        <header className="lg:hidden sticky top-0 z-30 px-3 pt-2 pt-safe">
+        <header className="lg:hidden sticky top-0 z-30 px-2.5 sm:px-3 pt-[var(--os-header-pad-top)]">
           <div
-            className={`h-[52px] px-3.5 rounded-[18px] glass-chrome flex items-center justify-between gap-2 ${
+            className={`h-[52px] px-2.5 sm:px-3.5 rounded-[18px] glass-chrome flex items-center justify-between gap-1.5 sm:gap-2 ${
               scrolled ? 'glass-toolbar-scrolled border-[var(--lg-border-strong)]' : ''
             }`}
           >
-            <span className="text-[15px] font-bold tracking-tight text-[var(--lg-text)] whitespace-nowrap shrink-0">
+            <span className="min-w-0 truncate text-[14px] sm:text-[15px] font-bold tracking-tight text-[var(--lg-text)]">
               MY LIFE OS
             </span>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <GlassIconButton
                 size="sm"
                 label={lang === 'uz' ? 'Qidiruv' : 'Search'}
@@ -767,7 +775,7 @@ export default function App() {
                 type="button"
                 onClick={() => navigate('coach')}
                 aria-label={labels.coach}
-                className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
+                className={`min-h-[36px] px-2 sm:px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
                   section === 'coach'
                     ? 'glass-btn-primary'
                     : 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)] hover:brightness-110'
@@ -796,7 +804,7 @@ export default function App() {
         </header>
 
         {/* Scrollable Content with safe clearance above floating bottom nav & persistent mini-player */}
-        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-40 lg:pb-24 animate-view-enter space-y-4">
+        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-[calc(var(--os-dock-bottom)+1.25rem)] lg:pb-[calc(var(--os-desktop-dock-bottom)+3.5rem)] animate-view-enter space-y-4">
           {!isPrimaryTab && (
             <GlassBackBar
               backLabel={backLabel}
@@ -974,7 +982,7 @@ export default function App() {
       </div>
 
       {/* Quick Capture FAB on main screens */}
-      {section !== 'focus' && section !== 'coach' && (
+      {showQuickCapture && (
         <QuickCaptureFAB state={state} onUpdate={updateState} />
       )}
 
@@ -988,9 +996,10 @@ export default function App() {
       />
 
       {/* Floating Liquid Glass Mobile Bottom Nav (Home, Tasks, Habits, Learning, More) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-2.5 pb-safe pointer-events-none">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[var(--os-nav-pad-bottom)] pointer-events-none">
         <div className="max-w-md mx-auto pointer-events-auto">
           <GlassNavigationBar
+            ariaLabel={t.mobileNav}
             items={mobileTabs.map((item) => ({
               id: item.id,
               label: item.label,
@@ -1011,10 +1020,18 @@ export default function App() {
 
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="fixed bottom-[158px] lg:bottom-5 left-4 z-30 px-3.5 py-2 rounded-[14px] glass-elevated border border-amber-500/40 text-amber-500 dark:text-amber-300 text-xs font-medium">
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className={`fixed bottom-[var(--os-dock-bottom)] lg:bottom-[var(--os-desktop-dock-bottom)] left-4 lg:left-[calc(16rem+1.5rem)] lg:right-auto lg:max-w-sm z-30 px-3.5 py-2 rounded-[14px] glass-elevated border border-amber-500/40 text-[var(--lg-warning)] text-xs font-medium leading-snug transition-[bottom] duration-200 ${
+            showQuickCapture ? 'right-[calc(1rem+var(--os-fab-size)+var(--os-chrome-gap))]' : 'right-4'
+          }`}
+        >
           {t.offlineBanner}
         </div>
       )}
     </div>
+    </GlassLanguageContext.Provider>
   );
 }

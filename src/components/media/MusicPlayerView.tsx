@@ -773,6 +773,8 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleFavorite(t.id)}
+                        aria-label={t.favorite ? (lang === 'uz' ? 'Sevimlilardan olib tashlash' : 'Remove from favorites') : (lang === 'uz' ? 'Sevimlilarga qoʻshish' : 'Add to favorites')}
+                        aria-pressed={Boolean(t.favorite)}
                         className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center ${
                           t.favorite ? 'text-rose-400' : 'text-slate-400'
                         }`}
@@ -782,6 +784,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setDeleteTarget({type: 'track', id: t.id, label: t.title})}
+                        aria-label={lang === 'uz' ? `${t.title} trekini oʻchirish` : `Delete ${t.title}`}
                         className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-400"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -802,13 +805,13 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                     <p className="text-sm font-medium truncate">{t.title}</p>
                     <p className="text-xs text-slate-500 truncate">{t.artist || formatMediaClock(t.durationSec)}</p>
                   </button>
-                  <button type="button" onClick={() => moveQueueItem(idx, -1)} disabled={idx === 0} className="p-2 text-slate-400 disabled:opacity-30">
+                  <button type="button" onClick={() => moveQueueItem(idx, -1)} disabled={idx === 0} aria-label={lang === 'uz' ? `${t.title} — navbatda yuqoriga` : `Move ${t.title} up in queue`} className="p-2 text-slate-400 disabled:opacity-30">
                     <ArrowUp className="w-4 h-4" />
                   </button>
-                  <button type="button" onClick={() => moveQueueItem(idx, 1)} disabled={idx === queueItems.length - 1} className="p-2 text-slate-400 disabled:opacity-30">
+                  <button type="button" onClick={() => moveQueueItem(idx, 1)} disabled={idx === queueItems.length - 1} aria-label={lang === 'uz' ? `${t.title} — navbatda pastga` : `Move ${t.title} down in queue`} className="p-2 text-slate-400 disabled:opacity-30">
                     <ArrowDown className="w-4 h-4" />
                   </button>
-                  <button type="button" onClick={() => removeFromQueue(t.id)} className="p-2 text-slate-400 hover:text-rose-400">
+                  <button type="button" onClick={() => removeFromQueue(t.id)} aria-label={lang === 'uz' ? `${t.title} — navbatdan olib tashlash` : `Remove ${t.title} from queue`} className="p-2 text-slate-400 hover:text-rose-400">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -906,6 +909,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                             const first = tracks.find((tr) => tr.id === pl.itemIds[0]);
                             if (first) handlePlayTrack(first, true);
                           }}
+                          aria-label={lang === 'uz' ? `${pl.name} pleylistini ijro etish` : `Play playlist ${pl.name}`}
                           className={secondaryBtnCls}
                         >
                           <Play className="w-3.5 h-3.5" />
@@ -923,6 +927,7 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget({type: 'playlist', id: pl.id, label: pl.name})}
+                          aria-label={lang === 'uz' ? `${pl.name} pleylistini oʻchirish` : `Delete playlist ${pl.name}`}
                           className="p-2 text-slate-400 hover:text-rose-400"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1030,7 +1035,12 @@ export const MusicPlayerView: React.FC<MusicPlayerViewProps> = ({
               placeholder={lang === 'uz' ? 'Yangi pleylist nomi' : 'New playlist name'}
               className={inputCls}
             />
-            <button type="button" onClick={createPlaylist} className={primaryBtnCls}>
+            <button
+              type="button"
+              onClick={createPlaylist}
+              aria-label={lang === 'uz' ? 'Pleylist yaratish' : 'Create playlist'}
+              className={primaryBtnCls}
+            >
               <Plus className="w-4 h-4" />
             </button>
           </div>

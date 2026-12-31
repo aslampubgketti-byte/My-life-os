@@ -12,7 +12,7 @@ interface BookCoverProps {
 
 const SIZE_CLASSES: Record<NonNullable<BookCoverProps['size']>, string> = {
   xs: 'w-10 h-14 rounded-lg text-[8px]',
-  sm: 'w-14 h-20 rounded-xl text-[9px]',
+  sm: 'w-14 h-20 rounded-xl text-[10px]',
   md: 'w-20 h-28 rounded-xl text-[10px]',
   lg: 'w-28 h-40 rounded-2xl text-xs',
 };
@@ -49,7 +49,13 @@ export const BookCover: React.FC<BookCoverProps> = ({book, size = 'sm', classNam
           <div className="space-y-0.5 min-w-0 pl-0.5">
             <p className="font-semibold leading-tight line-clamp-3 break-words">{book.title}</p>
             {size !== 'xs' && book.author && (
-              <p className="opacity-75 truncate text-[8px]">{book.author}</p>
+              <p
+                className={`opacity-75 truncate ${
+                  size === 'lg' ? 'text-[11px]' : size === 'md' ? 'text-[10px]' : 'text-[9px]'
+                }`}
+              >
+                {book.author}
+              </p>
             )}
           </div>
         </div>

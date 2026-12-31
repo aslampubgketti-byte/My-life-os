@@ -209,7 +209,7 @@ export const DecisionJournalView: React.FC<Props> = ({state, onUpdate}) => {
                     {selected.reviewDate ? ` · ${lang === 'uz' ? 'Koʻrib chiqish' : 'Review'}: ${selected.reviewDate}` : ''}
                   </p>
                 </div>
-                <button type="button" onClick={() => setDeleteId(selected.id)} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setDeleteId(selected.id)} aria-label={t.delete} className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
               </div>
               <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
                 {selected.problem && <p><strong>{lang === 'uz' ? 'Muammo:' : 'Problem:'}</strong> {selected.problem}</p>}

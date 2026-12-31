@@ -469,6 +469,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
                     onClick={() =>
                       mutateActive((c) => ({...c, modules: c.modules.filter((m) => m.id !== mod.id)}))
                     }
+                    aria-label={lang === 'uz' ? `${mod.title} modulini oʻchirish` : `Delete module ${mod.title}`}
                     className="text-slate-400 hover:text-red-600 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -512,7 +513,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
                                   if (e.target.value) attachBookToLesson(mod.id, unit.id, l.id, e.target.value);
                                   e.target.value = '';
                                 }}
-                                className="min-h-[30px] px-2 rounded-lg border border-slate-200 dark:border-white/[0.09] glass-surface text-[11px]"
+                                className="min-h-[30px] px-2 rounded-lg border border-slate-200 dark:border-white/[0.09] glass-surface text-xs"
                               >
                                 <option value="">+ {lang === 'uz' ? 'Kitob' : 'Book'}</option>
                                 {state.books.map((b) => (
@@ -528,7 +529,7 @@ export const IlmCourseBuilder: React.FC<Props> = ({
                             <button type="button" onClick={() => moveLesson(mod.id, unit.id, li, 1)} className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer" title="Down">
                               <ArrowDown className="w-3.5 h-3.5" />
                             </button>
-                            <button type="button" onClick={() => deleteLesson(mod.id, unit.id, l.id)} className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer">
+                            <button type="button" onClick={() => deleteLesson(mod.id, unit.id, l.id)} aria-label={lang === 'uz' ? `${l.title} darsini oʻchirish` : `Delete lesson ${l.title}`} className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>

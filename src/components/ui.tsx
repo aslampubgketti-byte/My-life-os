@@ -38,6 +38,8 @@ export {
   GlassPageHeader,
   GlassSectionHeader,
   GlassStatTile,
+  GlassLanguageContext,
+  useDialogA11y,
   usePresence,
 } from './glass';
 
@@ -100,12 +102,14 @@ export function ProgressRing({
   percent,
   size = 80,
   stroke = 7,
+  tone,
 }: {
   percent: number;
   size?: number;
   stroke?: number;
+  tone?: 'default' | 'onDark';
 }) {
-  return <GlassProgressRing percent={percent} size={size} stroke={stroke} />;
+  return <GlassProgressRing percent={percent} size={size} stroke={stroke} tone={tone} />;
 }
 
 export function Card({

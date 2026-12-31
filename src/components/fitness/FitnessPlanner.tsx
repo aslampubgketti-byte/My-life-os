@@ -277,7 +277,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                     <button
                       type="button"
                       onClick={() => setMoveTarget({plan, fromDay: selectedDay})}
-                      className="min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 cursor-pointer"
                     >
                       {lang === 'uz' ? 'Koʻchirish' : 'Move'}
                     </button>
@@ -473,6 +473,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                     },
                   ]);
                 }}
+                aria-label={lang === 'uz' ? 'Mashq qoʻshish' : 'Add exercise'}
                 className={secondaryBtnCls}
               >
                 <Plus className="w-4 h-4" />
@@ -523,7 +524,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 text-xs">
                     <div>
-                      <label className="text-[10px] text-slate-500 block">Sets</label>
+                      <label className="text-[11px] text-slate-500 block">Sets</label>
                       <input
                         type="number"
                         min={1}
@@ -538,7 +539,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500 block">Reps</label>
+                      <label className="text-[11px] text-slate-500 block">Reps</label>
                       <input
                         className={`${inputCls} min-h-[36px] py-1 px-2 text-xs`}
                         value={pe.reps}
@@ -548,7 +549,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500 block">{unit}</label>
+                      <label className="text-[11px] text-slate-500 block">{unit}</label>
                       <input
                         type="number"
                         min={0}
@@ -568,7 +569,7 @@ export const FitnessPlanner: React.FC<Props> = ({state, onUpdate, onStartPlan}) 
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500 block">Rest (s)</label>
+                      <label className="text-[11px] text-slate-500 block">Rest (s)</label>
                       <input
                         type="number"
                         min={0}

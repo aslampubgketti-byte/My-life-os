@@ -5,13 +5,14 @@ import {
   GeminiAIState,
   GeminiUsageLogEntry,
 } from '../types';
+import {auth} from './firebase';
 import {computeDailyProgress, computeOverallStreak, genId, todayISO} from './utils';
 
 export interface GeminiStatusResponse {
   provider: 'gemini';
   configured: boolean;
   model: string;
-  envVar: string;
+  envVar?: string;
   limits: {
     timeoutMs: number;
     maxPerMinute: number;
@@ -42,9 +43,109 @@ export function getTodayUsageCount(geminiAI: GeminiAIState, today: string = toda
   return geminiAI.usageLog.filter((entry) => entry.date === today).length;
 }
 
-export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> {
+function getAIAuthErrorMessage(code: string | undefined, lang: 'uz' | 'en'): string | null {
+  switch (code) {
+    case 'AUTH_REQUIRED':
+      return lang === 'uz'
+        ? 'AI funksiyalaridan foydalanish uchun tizimga kiring (Email tasdiqlangan hisob kerak). Barcha oflayn boʻlimlar Mehmon rejimida ishlayveradi.'
+        : 'Sign in with a verified email account to use AI features. All offline modules continue working in Guest Mode.';
+    case 'EMAIL_NOT_VERIFIED':
+      return lang === 'uz'
+        ? 'AI funksiyalaridan foydalanish uchun avval email manzilingizni tasdiqlang.'
+        : 'Please verify your email address before using AI features.';
+    case 'AUTH_TOKEN_EXPIRED':
+    case 'AUTH_TOKEN_REVOKED':
+    case 'AUTH_TOKEN_INVALID':
+    case 'AUTH_TOKEN_MALFORMED':
+      return lang === 'uz'
+        ? 'Sessiya yaroqsiz yoki muddati tugagan. Iltimos, qayta tizimga kiring.'
+        : 'Your session is invalid or expired. Please sign in again.';
+    case 'AUTH_USER_DISABLED':
+      return lang === 'uz'
+        ? 'Ushbu hisob vaqtincha bloklangan.'
+        : 'This account has been disabled.';
+    case 'OWNER_ACCESS_DENIED':
+      return lang === 'uz'
+        ? 'AI funksiyalaridan faqat ilova egasi foydalanishi mumkin. Barcha oflayn boʻlimlar ishlashda davom etadi.'
+        : 'AI features are restricted to the application owner. All offline modules remain available.';
+    case 'OWNER_CONFIG_UNAVAILABLE':
+      return lang === 'uz'
+        ? 'AI xizmati hozircha sozlanmagan. Barcha oflayn boʻlimlar ishlashda davom etadi.'
+        : 'The AI service is not currently configured. All offline modules remain available.';
+    case 'AUTH_VERIFICATION_UNAVAILABLE':
+      return lang === 'uz'
+        ? 'Autentifikatsiya tekshiruvi vaqtincha mavjud emas. Keyinroq qayta urinib koʻring.'
+        : 'Authentication verification is temporarily unavailable. Please try again later.';
+    default:
+      return null;
+  }
+}
+
+async function getVerifiedAuthHeaders(
+  lang: 'uz' | 'en',
+): Promise<
+  | {ok: true; headers: Record<string, string>}
+  | {ok: false; status: number; data: GeminiChatResponse}
+> {
+  const user = auth.currentUser;
+  if (!user) {
+    return {
+      ok: false,
+      status: 401,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'AUTH_REQUIRED',
+        retryable: false,
+        message: getAIAuthErrorMessage('AUTH_REQUIRED', lang) ?? '',
+      },
+    };
+  }
+  if (!user.emailVerified) {
+    return {
+      ok: false,
+      status: 403,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'EMAIL_NOT_VERIFIED',
+        retryable: false,
+        message: getAIAuthErrorMessage('EMAIL_NOT_VERIFIED', lang) ?? '',
+      },
+    };
+  }
   try {
-    const res = await fetch('/api/ai/status');
+    // Kept strictly in memory for this single request; never persisted to localStorage or IndexedDB.
+    const idToken = await user.getIdToken();
+    return {
+      ok: true,
+      headers: {Authorization: `Bearer ${idToken}`},
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 401,
+      data: {
+        provider: 'gemini',
+        ok: false,
+        error: 'AUTH_TOKEN_INVALID',
+        retryable: false,
+        message: getAIAuthErrorMessage('AUTH_TOKEN_INVALID', lang) ?? '',
+      },
+    };
+  }
+}
+
+export async function fetchGeminiStatus(): Promise<GeminiStatusResponse | null> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    return null;
+  }
+  try {
+    const idToken = await user.getIdToken();
+    const res = await fetch('/api/ai/status', {
+      headers: {Authorization: `Bearer ${idToken}`},
+    });
     if (!res.ok) return null;
     const data = await res.json();
     if (data?.provider !== 'gemini') return null;
@@ -277,13 +378,18 @@ export async function sendGeminiRequest(params: {
     };
   }
 
+  const authHeaders = await getVerifiedAuthHeaders(lang);
+  if (!authHeaders.ok) {
+    return {ok: false, status: authHeaders.status, data: authHeaders.data};
+  }
+
   const contextSummary = skipContext ? '' : buildMinimizedContext(state, taskType);
   const memoriesSummary = skipContext ? '' : buildMemoriesSummary(state);
 
   try {
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...authHeaders.headers},
       signal,
       body: JSON.stringify({
         taskType,
@@ -299,6 +405,14 @@ export async function sendGeminiRequest(params: {
       }),
     });
     const json = (await res.json()) as GeminiChatResponse;
+    const localizedAuthMsg = getAIAuthErrorMessage(json.error, lang);
+    if (localizedAuthMsg) {
+      return {
+        ok: false,
+        status: res.status,
+        data: {...json, ok: false, retryable: false, message: localizedAuthMsg},
+      };
+    }
     return {ok: res.ok && Boolean(json.ok), status: res.status, data: json};
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
@@ -378,13 +492,18 @@ export async function streamGeminiRequest(params: {
     };
   }
 
+  const authHeaders = await getVerifiedAuthHeaders(lang);
+  if (!authHeaders.ok) {
+    return {ok: false, data: authHeaders.data};
+  }
+
   const contextSummary = buildMinimizedContext(state, taskType);
   const memoriesSummary = buildMemoriesSummary(state);
 
   try {
     const res = await fetch('/api/ai/stream', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...authHeaders.headers},
       signal,
       body: JSON.stringify({
         taskType,
@@ -402,14 +521,16 @@ export async function streamGeminiRequest(params: {
 
     if (!res.ok || !res.body) {
       const json = (await res.json().catch(() => ({}))) as GeminiChatResponse;
+      const localizedAuthMsg = getAIAuthErrorMessage(json.error, lang);
       return {
         ok: false,
         data: {
           provider: 'gemini',
           ok: false,
           error: json.error || `HTTP_${res.status}`,
-          retryable: json.retryable ?? res.status >= 500,
+          retryable: localizedAuthMsg ? false : (json.retryable ?? res.status >= 500),
           message:
+            localizedAuthMsg ||
             json.message ||
             (lang === 'uz'
               ? 'Serverdan javob olib boʻlmadi.'

@@ -118,6 +118,7 @@ export const ArabicDashboard: React.FC<Props> = ({state, onNavigate}) => {
           asset="education"
           pattern
           lang={lang}
+          headingLevel="h2"
           className="lg:col-span-2 flex flex-col justify-between"
           eyebrow={
             <span>

@@ -50,8 +50,9 @@ export const firebaseApp: FirebaseApp =
   existingApps.length > 0 ? existingApps[0] : initializeApp(firebaseConfig);
 
 // CRITICAL: Always pass the explicit Enterprise database ID from firebase-applet-config.json.
-// Force long-polling in browser environments so proxies/iframes/firewalls that buffer
-// WebChannel streams never stall until Firestore's 10-second offline timeout.
+// Auto-detect long-polling is enabled by default in modern Firebase SDKs; use a 25s
+// hanging-GET timeout (within the valid 5-30s range) to tolerate buffering proxies
+// without prematurely cycling active long-polling connections.
 function createFirestoreInstance(app: FirebaseApp): Firestore {
   const databaseId = firebaseConfig.firestoreDatabaseId;
   if (typeof window === 'undefined') {
@@ -61,7 +62,10 @@ function createFirestoreInstance(app: FirebaseApp): Firestore {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: {
+          timeoutSeconds: 25,
+        },
       },
       databaseId,
     );
@@ -512,15 +516,22 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  // Log redacted internal diagnostics without dumping emails, UIDs, tokens, passwords, or provider metadata
-  console.error('Firestore Error:', {
+  // Log redacted internal diagnostics without dumping emails, UIDs, tokens, passwords, or provider metadata.
+  // Downgrade expected offline/unavailable states to console.warn so graceful offline fallback does not spam errors.
+  const redactedPath = path ? path.replace(/^(users\/)[^/]+/, '$1[uid]') : path;
+  const logPayload = {
     code,
     operationType,
-    path,
+    path: redactedPath,
     error: redactSensitiveText(rawMessage),
     isAuthenticated: Boolean(auth.currentUser),
     emailVerified: Boolean(auth.currentUser?.emailVerified),
-  });
+  };
+  if (code === 'unavailable' || isOfflineError(error)) {
+    console.warn('Firestore unavailable (operating offline):', logPayload);
+  } else {
+    console.error('Firestore Error:', logPayload);
+  }
   throw new FirestoreOperationError(
     `Firestore ${operationType} failed (${code})`,
     code,
@@ -611,6 +622,12 @@ export function testConnection(options?: {
 
   if (useCache) {
     connectionCheckPromise = task;
+    // Do not permanently cache transient offline/error states so later reconnects can retry.
+    void task.then((res) => {
+      if (res.status !== 'online' && connectionCheckPromise === task) {
+        connectionCheckPromise = null;
+      }
+    });
   }
   return task;
 }

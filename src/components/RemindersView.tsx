@@ -405,6 +405,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                       type="button"
                       role="switch"
                       aria-checked={r.enabled}
+                      aria-label={r.title}
                       onClick={() =>
                         onUpdate((prev) => ({
                           ...prev,
@@ -417,10 +418,11 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                     >
                       <span className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
-                    <button type="button" onClick={() => openEdit(r)} className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                    <button type="button" onClick={() => openEdit(r)} aria-label={t.edit} className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
                     <button
                       type="button"
                       onClick={() => onUpdate((prev) => ({...prev, reminders: prev.reminders.filter((x) => x.id !== r.id)}))}
+                      aria-label={t.delete}
                       className="p-2 text-slate-400 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -492,6 +494,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
                     type="button"
                     role="switch"
                     aria-checked={setting.enabled}
+                    aria-label={lang === 'uz' ? CAT_META[cat].uz : CAT_META[cat].en}
                     onClick={() =>
                       onUpdate((prev) => ({
                         ...prev,
@@ -594,6 +597,7 @@ export const RemindersView: React.FC<Props> = ({state, onUpdate}) => {
               type="button"
               role="switch"
               aria-checked={nc.quietHoursEnabled}
+              aria-label={lang === 'uz' ? 'Sokin soatlar' : 'Quiet Hours'}
               onClick={() =>
                 onUpdate((prev) => ({
                   ...prev,

@@ -316,7 +316,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
               onClick={() => setRangeMode('day')}
               className={`min-h-[32px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
                 rangeMode === 'day'
-                  ? 'bg-white dark:bg-[#1C222B] text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-[var(--lg-surface-elevated-base)] text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -327,7 +327,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
               onClick={() => setRangeMode('week')}
               className={`min-h-[32px] px-3 rounded-lg text-xs font-medium cursor-pointer ${
                 rangeMode === 'week'
-                  ? 'bg-white dark:bg-[#1C222B] text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-[var(--lg-surface-elevated-base)] text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -560,7 +560,7 @@ export const FitnessNutrition: React.FC<Props> = ({state, onUpdate}) => {
                   key={food.id}
                   type="button"
                   onClick={() => addCommonFood(food)}
-                  className="min-h-[32px] px-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[11px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
                 >
                   + {lang === 'uz' ? food.nameUz : food.nameEn}
                 </button>

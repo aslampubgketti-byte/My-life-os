@@ -501,6 +501,7 @@ export const DigitalWellbeingView: React.FC<Props> = ({state, onUpdate}) => {
                     <button
                       type="button"
                       onClick={() => openLogFor(app.id)}
+                      aria-label={lang === 'uz' ? `${app.appName} foydalanish vaqtini qoʻshish` : `Log usage for ${app.appName}`}
                       className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] text-xs font-medium cursor-pointer"
                     >
                       +

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
   BookOpen,
   ChevronUp,
@@ -22,6 +22,32 @@ interface GlobalMiniPlayerProps {
 
 export const GlobalMiniPlayer: React.FC<GlobalMiniPlayerProps> = ({lang}) => {
   const pb = usePlayback();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!pb.activeType) return;
+    const el = rootRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        root.style.setProperty('--os-mini-player-height', `${h}px`);
+      }
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        root.style.removeProperty('--os-mini-player-height');
+      };
+    }
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--os-mini-player-height');
+    };
+  }, [pb.activeType]);
 
   if (!pb.activeType) return null;
 
@@ -38,9 +64,10 @@ export const GlobalMiniPlayer: React.FC<GlobalMiniPlayerProps> = ({lang}) => {
 
   return (
     <div
+      ref={rootRef}
       role="region"
       aria-label={lang === 'uz' ? 'Doimiy audio pleyer' : 'Persistent audio player'}
-      className="fixed bottom-[82px] lg:bottom-4 left-3 right-3 lg:left-auto lg:right-5 lg:w-[392px] z-[42] pointer-events-auto animate-view-enter"
+      className="fixed bottom-[var(--os-mini-player-bottom)] lg:bottom-[var(--os-desktop-mini-player-bottom)] left-3 right-3 lg:left-auto lg:right-5 lg:w-[392px] z-[42] pointer-events-auto animate-view-enter"
     >
       <div className="relative overflow-hidden rounded-[20px] glass-elevated border border-[var(--lg-border-strong)] shadow-[0_14px_38px_-14px_rgba(0,0,0,0.45)]">
         {/* Hairline live progress indicator along top edge */}

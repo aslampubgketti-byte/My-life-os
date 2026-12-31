@@ -327,7 +327,7 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                 <button type="button" onClick={saveAsTemplate} className={secondaryBtnCls} title="Save as template">
                   <Copy className="w-4 h-4" />
                 </button>
-                <button type="button" onClick={() => setDeleteId(selected.id)} className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] text-slate-400 hover:text-red-700 cursor-pointer">
+                <button type="button" onClick={() => setDeleteId(selected.id)} aria-label={t.delete} className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] text-slate-400 hover:text-red-700 cursor-pointer">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -399,13 +399,14 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                             <button
                               type="button"
                               onClick={() => sendToPlanner(tk)}
-                              className="px-2 py-1 rounded-lg text-[10px] font-medium glass-card cursor-pointer"
+                              className="px-2 py-1 rounded-lg text-[11px] font-medium glass-card cursor-pointer"
                             >
                               + {lang === 'uz' ? 'Kunlik' : 'Plan'}
                             </button>
                             <button
                               type="button"
                               onClick={() => onUpdate((prev) => ({...prev, projectTasks: prev.projectTasks.filter((x) => x.id !== tk.id)}))}
+                              aria-label={t.delete}
                               className="p-1 text-slate-400 hover:text-red-700 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -438,6 +439,8 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
                         ),
                       }))
                     }
+                    aria-label={m.completed ? (lang === 'uz' ? `${m.title} — bajarilmagan deb belgilash` : `Mark ${m.title} incomplete`) : (lang === 'uz' ? `${m.title} — bajarildi deb belgilash` : `Mark ${m.title} complete`)}
+                    aria-pressed={m.completed}
                     className={`min-w-[24px] min-h-[24px] w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer ${
                       m.completed ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)]' : 'border-slate-300 dark:border-slate-600'
                     }`}
@@ -452,7 +455,13 @@ export const ProjectManagerView: React.FC<Props> = ({state, onUpdate}) => {
             <form onSubmit={addMilestone} className="flex flex-wrap gap-2">
               <input className={`${inputCls} flex-1 min-w-[160px]`} value={msTitle} onChange={(e) => setMsTitle(e.target.value)} placeholder={lang === 'uz' ? 'Yangi bosqich...' : 'Add milestone...'} />
               <input type="date" className={`${inputCls} w-auto`} value={msDeadline} onChange={(e) => setMsDeadline(e.target.value)} />
-              <button type="submit" className={secondaryBtnCls}><Plus className="w-4 h-4" /></button>
+              <button
+                type="submit"
+                aria-label={lang === 'uz' ? 'Bosqich qoʻshish' : 'Add milestone'}
+                className={secondaryBtnCls}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
             </form>
           </Card>
         </div>

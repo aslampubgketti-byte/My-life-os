@@ -358,6 +358,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => setMonthOffset((o) => o - 1)}
+                aria-label={lang === 'uz' ? 'Oldingi oy' : 'Previous month'}
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -368,6 +369,7 @@ export const HabitsView: React.FC<Props> = ({state, onUpdate}) => {
               <button
                 type="button"
                 onClick={() => setMonthOffset((o) => o + 1)}
+                aria-label={lang === 'uz' ? 'Keyingi oy' : 'Next month'}
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.09] hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />

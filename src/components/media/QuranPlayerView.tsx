@@ -1643,6 +1643,7 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                           },
                         }))
                       }
+                      aria-label={lang === 'uz' ? 'Xatchoʻpni oʻchirish' : 'Delete bookmark'}
                       className="p-2 text-slate-400 hover:text-rose-400"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1686,6 +1687,7 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                             },
                           }))
                         }
+                        aria-label={lang === 'uz' ? 'Izohni oʻchirish' : 'Delete note'}
                         className="p-1.5 text-slate-400 hover:text-rose-400"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1832,6 +1834,7 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
                           },
                         }))
                       }
+                      aria-label={lang === 'uz' ? 'Yodlash sessiyasini oʻchirish' : 'Delete memorization session'}
                       className="min-w-[36px] min-h-[36px] rounded-lg text-slate-400 hover:text-rose-400 flex items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1846,11 +1849,11 @@ export const QuranPlayerView: React.FC<QuranPlayerViewProps> = ({
 
       {/* Floating Resume Auto-Follow Button (shown only after manual scroll during playback) */}
       {autoFollowPaused && playing && (subTab === 'read' || subTab === 'transcript') && (
-        <div className="fixed bottom-[154px] lg:bottom-24 right-4 z-[41]">
+        <div className="fixed bottom-[calc(var(--os-dock-bottom)+var(--os-fab-size)+var(--os-chrome-gap))] lg:bottom-[calc(var(--os-desktop-dock-bottom)+var(--os-fab-size)+var(--os-chrome-gap))] right-4 lg:right-6 z-[41]">
           <button
             type="button"
             onClick={resumeAutoFollow}
-            className="min-h-[38px] px-3.5 rounded-full glass-elevated border border-emerald-400/40 text-emerald-300 text-xs font-medium shadow-lg flex items-center gap-1.5 cursor-pointer hover:bg-emerald-500/20 transition-colors"
+            className="min-h-[38px] px-3.5 rounded-full glass-elevated border border-emerald-400/40 text-[var(--lg-accent-text)] text-xs font-medium shadow-lg flex items-center gap-1.5 cursor-pointer hover:bg-emerald-500/20 transition-colors"
           >
             <Crosshair className="w-3.5 h-3.5" />
             {lang === 'uz' ? 'Kuzatishni tiklash' : 'Follow active ayah'}

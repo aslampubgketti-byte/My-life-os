@@ -94,7 +94,7 @@ export const ArabicGrammar: React.FC<Props> = ({state, onUpdate}) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        <div className="glass-surface rounded-3xl p-4 space-y-1.5 max-h-[65vh] overflow-y-auto">
+        <div className="glass-surface rounded-3xl p-4 space-y-1.5 max-h-dvh-65 overflow-y-auto">
           {filtered.map((item) => {
             const done = ar.completedGrammarIds.includes(item.id);
             const cur = item.id === active.id;
@@ -117,7 +117,7 @@ export const ArabicGrammar: React.FC<Props> = ({state, onUpdate}) => {
               >
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{item.titleUz}</p>
-                  <p className="text-[10px] opacity-80">
+                  <p className="text-[11px] opacity-80">
                     {item.level} · {item.branch === 'nahw' ? 'النحو' : 'الصرف'}
                   </p>
                 </div>

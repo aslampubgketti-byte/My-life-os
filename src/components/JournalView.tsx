@@ -183,8 +183,8 @@ export const JournalView: React.FC<Props> = ({state, onUpdate}) => {
                   {j.mood && <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'uz' ? 'Holat:' : 'Mood:'} {moodLabel(j.mood)}</p>}
                 </div>
                 <div className="flex items-center">
-                  <button type="button" onClick={() => openEdit(j)} className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
-                  <button type="button" onClick={() => setDeleteId(j.id)} className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => openEdit(j)} aria-label={t.edit} className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => setDeleteId(j.id)} aria-label={t.delete} className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
               {j.accomplished && <p className="text-sm text-slate-700 dark:text-slate-300"><span className="font-medium text-slate-900 dark:text-slate-100">{lang === 'uz' ? 'Yutuqlar:' : 'Accomplished:'}</span> {j.accomplished}</p>}

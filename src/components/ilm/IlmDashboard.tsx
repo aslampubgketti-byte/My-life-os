@@ -107,6 +107,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
       <GlassVisualHero
         asset="education"
         lang={lang}
+        headingLevel="h2"
         eyebrow={
           <>
             <GraduationCap className="w-4 h-4" />
@@ -127,8 +128,8 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
             : 'All courses, lessons, exercises, and progress reflect strictly your real saved data.'
         }
         actions={
-          <div className="p-2 rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/[0.14]">
-            <ProgressRing percent={dailyPct} size={76} stroke={7} />
+          <div className="p-2 rounded-2xl bg-white/[0.12] border border-white/[0.14]">
+            <ProgressRing percent={dailyPct} size={76} stroke={7} tone="onDark" />
           </div>
         }
       >
@@ -150,7 +151,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
 
         {/* Key Real Stats Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+          <div className="p-3 rounded-2xl bg-white/[0.11] border border-white/[0.14]">
             <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
               <Target className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Bugun' : 'Today'}
@@ -159,7 +160,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
               {todayActivity.minutes} / {dailyGoalMin} {lang === 'uz' ? 'daq' : 'm'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+          <div className="p-3 rounded-2xl bg-white/[0.11] border border-white/[0.14]">
             <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 text-amber-400" />
               {lang === 'uz' ? 'Marom (streak)' : 'Streak'}
@@ -168,7 +169,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
               {ilm.streakDays} {lang === 'uz' ? 'kun' : 'd'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+          <div className="p-3 rounded-2xl bg-white/[0.11] border border-white/[0.14]">
             <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Jami vaqt' : 'Total time'}
@@ -177,7 +178,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
               {ilm.totalStudyMin} {lang === 'uz' ? 'daq' : 'm'}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-white/[0.09] backdrop-blur-md border border-white/[0.14]">
+          <div className="p-3 rounded-2xl bg-white/[0.11] border border-white/[0.14]">
             <p className="text-[11px] text-[#DCE5DF]/80 flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
               {lang === 'uz' ? 'Tugagan dars' : 'Completed'}
@@ -217,7 +218,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
           <button
             type="button"
             onClick={() => onNavigateTab('catalog')}
-            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.14] hover:bg-white/[0.22] border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <BookOpen className="w-4 h-4" />
             {lang === 'uz' ? 'Kurslar katalogi' : 'Course Catalog'}
@@ -225,7 +226,7 @@ export const IlmDashboard: React.FC<Props> = ({state, onNavigateTab, onNavigateA
           <button
             type="button"
             onClick={() => onNavigateTab('ai')}
-            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="min-h-[44px] px-4 py-2.5 rounded-[14px] bg-white/[0.14] hover:bg-white/[0.22] border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <Sparkles className="w-4 h-4" />
             {lang === 'uz' ? 'AI Ustoz' : 'AI Teacher'}

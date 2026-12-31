@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {onAuthStateChanged} from 'firebase/auth';
 import {Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Trash2} from 'lucide-react';
 import {AppDataState, IlmCoachMessage} from '../../types';
 import {
@@ -9,6 +10,7 @@ import {
   sendGeminiRequest,
 } from '../../lib/aiClient';
 import {getCourseLessons} from '../../lib/ilmUtils';
+import {auth} from '../../lib/firebase';
 import {useOnlineStatus} from '../../hooks/usePWA';
 import {genId} from '../../lib/utils';
 import {GeminiStatusBadge} from '../GeminiStatusBadge';
@@ -31,7 +33,9 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    void fetchGeminiStatus().then((res) => setStatus(res));
+    return onAuthStateChanged(auth, () => {
+      void fetchGeminiStatus().then((res) => setStatus(res));
+    });
   }, []);
 
   const userCourses = ilm.courses.filter((c) => !c.linkedAcademy);
@@ -308,7 +312,7 @@ export const IlmAITeacher: React.FC<Props> = ({state, onUpdate}) => {
                     type="button"
                     disabled={loading}
                     onClick={() => void askTeacher(lastUserQuestion)}
-                    className={`${secondaryBtnCls} mt-2 min-h-[32px] px-3 text-[11px]`}
+                    className={`${secondaryBtnCls} mt-2 min-h-[32px] px-3 text-xs`}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     {lang === 'uz' ? 'Qayta urinish' : 'Retry'}
