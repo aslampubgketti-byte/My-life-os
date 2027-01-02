@@ -1,0 +1,189 @@
+{
+  "quran320": {
+    "light": {
+      "mediaTabs": [
+        "Ilm",
+        "Asosiy",
+        "Video",
+        "Musiqa",
+        "Qurʼon",
+        "Kutubxona",
+        "Video pleyer0 ta mahalliy videoOchish",
+        "Musiqa pleyer0 ta trek · 0 pleylistOchish",
+        "Qurʼon pleyer114 sura · 0 oflayn1. Al-Faatiha (1)",
+        "Qurʼon · 1. Al-Faatiha1-oyat",
+        "Video qoʻshish",
+        "Video tanlash",
+        "Musiqa qoʻshish",
+        "Fayl tanlash",
+        "Oflayn yuklash",
+        "",
+        "",
+        "",
+        "Takror",
+        "1×"
+      ],
+      "quranButtonsSample": [
+        "Ilm",
+        "Asosiy",
+        "Video",
+        "Musiqa",
+        "Qurʼon",
+        "Kutubxona",
+        "Video qoʻshish",
+        "Video tanlash",
+        "Musiqa qoʻshish",
+        "Fayl tanlash",
+        "Oflayn yuklash",
+        ""
+      ],
+      "clickedSurah": null,
+      "scrollWidth": 320,
+      "overflow": false,
+      "rtlElementCount": 8,
+      "dirMismatches": 0,
+      "fonts": [
+        "Amiri, \"Noto Naskh Arabic\", serif"
+      ],
+      "clippedCount": 0,
+      "clipped": []
+    },
+    "dark": {
+      "mediaTabs": [
+        "Ilm",
+        "Asosiy",
+        "Video",
+        "Musiqa",
+        "Qurʼon",
+        "Kutubxona",
+        "Video pleyer0 ta mahalliy videoOchish",
+        "Musiqa pleyer0 ta trek · 0 pleylistOchish",
+        "Qurʼon pleyer114 sura · 0 oflayn1. Al-Faatiha (1)",
+        "Qurʼon · 1. Al-Faatiha1-oyat",
+        "Video qoʻshish",
+        "Video tanlash",
+        "Musiqa qoʻshish",
+        "Fayl tanlash",
+        "Oflayn yuklash",
+        "",
+        "",
+        "",
+        "Takror",
+        "1×"
+      ],
+      "quranButtonsSample": [
+        "Ilm",
+        "Asosiy",
+        "Video",
+        "Musiqa",
+        "Qurʼon",
+        "Kutubxona",
+        "Video qoʻshish",
+        "Video tanlash",
+        "Musiqa qoʻshish",
+        "Fayl tanlash",
+        "Oflayn yuklash",
+        ""
+      ],
+      "clickedSurah": null,
+      "scrollWidth": 320,
+      "overflow": false,
+      "rtlElementCount": 8,
+      "dirMismatches": 0,
+      "fonts": [
+        "Amiri, \"Noto Naskh Arabic\", serif"
+      ],
+      "clippedCount": 0,
+      "clipped": []
+    }
+  },
+  "l0SubtitleContrast": {
+    "light": [
+      {
+        "text": "Taʼlim va bilim/Arab akademiyasi",
+        "fontSize": "12px",
+        "cssColor": "rgb(42, 52, 71)",
+        "fgHex": "rgb(51,61,79)",
+        "bgMedHex": "rgb(223,225,230)",
+        "bgWorstHex": "rgb(74,83,99)",
+        "contrastVsMedBg": 8.35,
+        "contrastVsWorstAdjBg": 1.41
+      },
+      {
+        "text": "Taʼlim va bilim",
+        "fontSize": "12px",
+        "cssColor": "rgb(42, 52, 71)",
+        "fgHex": "rgb(51,61,79)",
+        "bgMedHex": "rgb(223,225,230)",
+        "bgWorstHex": "rgb(74,83,99)",
+        "contrastVsMedBg": 8.35,
+        "contrastVsWorstAdjBg": 1.41
+      },
+      {
+        "text": "CEFR A1–C2 · Modern Standard Arabic (الفصحى)",
+        "fontSize": "12px",
+        "cssColor": "rgb(58, 70, 92)",
+        "fgHex": "rgb(59,71,93)",
+        "bgMedHex": "rgb(188,193,201)",
+        "bgWorstHex": "rgb(63,75,97)",
+        "contrastVsMedBg": 5.17,
+        "contrastVsWorstAdjBg": 1.06
+      }
+    ],
+    "dark": [
+      {
+        "text": "Taʼlim va bilim/Arab akademiyasi",
+        "fontSize": "12px",
+        "cssColor": "rgb(220, 227, 242)",
+        "fgHex": "rgb(198,205,218)",
+        "bgMedHex": "rgb(11,15,18)",
+        "bgWorstHex": "rgb(180,187,200)",
+        "contrastVsMedBg": 12.05,
+        "contrastVsWorstAdjBg": 1.21
+      },
+      {
+        "text": "Taʼlim va bilim",
+        "fontSize": "12px",
+        "cssColor": "rgb(220, 227, 242)",
+        "fgHex": "rgb(198,205,218)",
+        "bgMedHex": "rgb(11,15,18)",
+        "bgWorstHex": "rgb(180,187,200)",
+        "contrastVsMedBg": 12.05,
+        "contrastVsWorstAdjBg": 1.21
+      },
+      {
+        "text": "CEFR A1–C2 · Modern Standard Arabic (الفصحى)",
+        "fontSize": "12px",
+        "cssColor": "rgb(186, 198, 221)",
+        "fgHex": "rgb(185,196,219)",
+        "bgMedHex": "rgb(25,29,33)",
+        "bgWorstHex": "rgb(178,190,213)",
+        "contrastVsMedBg": 9.67,
+        "contrastVsWorstAdjBg": 1.07
+      }
+    ]
+  },
+  "quickCaptureSheet": {
+    "light": {
+      "fabClicked": "Tezkor kiritish",
+      "backdropFilter": null,
+      "text": null
+    },
+    "dark": {
+      "fabClicked": "Tezkor kiritish",
+      "backdropFilter": null,
+      "text": null
+    }
+  },
+  "unthrottledThemePerf": {
+    "frameStats": {
+      "frames": 47,
+      "avgFrameMs": 36.52,
+      "maxFrameMs": 166.6,
+      "over16_7": 25
+    },
+    "LayoutCountDelta": 2,
+    "RecalcStyleCountDelta": 27,
+    "ScriptDurationMsDelta": 171.59
+  }
+}

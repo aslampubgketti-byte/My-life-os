@@ -1,0 +1,609 @@
+/* Auto-synced verbatim from src/index.css (MLO-CELG-STAGE-01) */
+:root {
+  color-scheme: light;
+
+  /* -----------------------------------------------------------------------
+     A. 14-FAMILY GOVERNED COLOR ECOSYSTEM (Light Calibration)
+     Every text/icon token meets >= 4.5:1 on worst-case L2 glass over ribbons.
+     ----------------------------------------------------------------------- */
+  /* 1. Sapphire — Executive primary action, Dashboard, Focus */
+  --celg-sapphire: #1d4e89;
+  --celg-sapphire-ink: #163f73;
+  --celg-sapphire-soft: rgba(29, 78, 137, 0.12);
+  --celg-sapphire-border: rgba(29, 78, 137, 0.28);
+
+  /* 2. Royal Indigo — AI Intelligence, Strategic Architecture */
+  --celg-indigo: #333a8e;
+  --celg-indigo-ink: #2c337d;
+  --celg-indigo-soft: rgba(51, 58, 142, 0.11);
+  --celg-indigo-border: rgba(51, 58, 142, 0.26);
+
+  /* 3. Amethyst — Deep Reflection, Journal, Wisdom */
+  --celg-amethyst: #5d338f;
+  --celg-amethyst-ink: #512b7d;
+  --celg-amethyst-soft: rgba(93, 51, 143, 0.11);
+  --celg-amethyst-border: rgba(93, 51, 143, 0.25);
+
+  /* 4. Orchid — Expressive Media, Music & Voice Studio */
+  --celg-orchid: #7d2f69;
+  --celg-orchid-ink: #6d285b;
+  --celg-orchid-soft: rgba(125, 47, 105, 0.11);
+  --celg-orchid-border: rgba(125, 47, 105, 0.25);
+
+  /* 5. Lavender — Calm Reading Lounge, Secondary Atmosphere */
+  --celg-lavender: #4a3e75;
+  --celg-lavender-ink: #403566;
+  --celg-lavender-soft: rgba(74, 62, 117, 0.10);
+  --celg-lavender-border: rgba(74, 62, 117, 0.24);
+
+  /* 6. Champagne — Luxury Ledger, Finance, Executive Achievements */
+  --celg-champagne: #6e4f1e;
+  --celg-champagne-ink: #614519;
+  --celg-champagne-soft: rgba(176, 134, 62, 0.14);
+  --celg-champagne-border: rgba(145, 108, 46, 0.30);
+
+  /* 7. Copper — Craft, Projects, Builder Discipline */
+  --celg-copper: #874121;
+  --celg-copper-ink: #76381b;
+  --celg-copper-soft: rgba(168, 88, 48, 0.12);
+  --celg-copper-border: rgba(148, 76, 40, 0.28);
+
+  /* 8. Rose — Personal Care, Habits, Emotional Balance */
+  --celg-rose: #8e2c49;
+  --celg-rose-ink: #7d253f;
+  --celg-rose-soft: rgba(168, 60, 92, 0.12);
+  --celg-rose-border: rgba(142, 44, 73, 0.27);
+
+  /* 9. Coral — Performance, Fitness, Physical Momentum */
+  --celg-coral: #943628;
+  --celg-coral-ink: #822f22;
+  --celg-coral-soft: rgba(182, 78, 62, 0.12);
+  --celg-coral-border: rgba(148, 54, 40, 0.27);
+
+  /* 10. Muted Cyan — Learning Studio, Clarity, Analytical Metrics */
+  --celg-cyan: #12566a;
+  --celg-cyan-ink: #0f4b5d;
+  --celg-cyan-soft: rgba(24, 114, 138, 0.12);
+  --celg-cyan-border: rgba(18, 86, 106, 0.26);
+
+  /* 11. Teal — Serene Spiritual Space (Quran/Qaza), Botanical Nutrition & Semantic Success */
+  --celg-teal: #115850;
+  --celg-teal-ink: #0e4c45;
+  --celg-teal-soft: rgba(22, 118, 108, 0.12);
+  --celg-teal-border: rgba(17, 88, 80, 0.27);
+
+  /* 12. Pearl — Dominant Luminous Light Canvas */
+  --celg-pearl: #f5f6fa;
+  --celg-pearl-soft: rgba(245, 246, 250, 0.88);
+
+  /* 13. Platinum — Structural Metallic Neutral Chrome & Hairlines */
+  --celg-platinum: #cbd2de;
+  --celg-platinum-ink: #455168;
+  --celg-platinum-soft: rgba(203, 210, 222, 0.38);
+
+  /* 14. Graphite & Midnight — Grounding Ink & High-Contrast Anchors */
+  --celg-graphite: #1c2230;
+  --celg-midnight: #121826;
+  --celg-graphite-soft: rgba(20, 26, 40, 0.06);
+
+  /* -----------------------------------------------------------------------
+     B. MODULE ACCENT REGISTRY (Ready for Stage 4–6 migrations)
+     ----------------------------------------------------------------------- */
+  --celg-mod-dashboard: var(--celg-sapphire);
+  --celg-mod-tasks: var(--celg-indigo);
+  --celg-mod-focus: var(--celg-sapphire);
+  --celg-mod-finance: var(--celg-champagne);
+  --celg-mod-fitness: var(--celg-coral);
+  --celg-mod-nutrition: var(--celg-teal);
+  --celg-mod-reading: var(--celg-lavender);
+  --celg-mod-journal: var(--celg-amethyst);
+  --celg-mod-quran: var(--celg-teal);
+  --celg-mod-media: var(--celg-orchid);
+  --celg-mod-coach: var(--celg-indigo);
+  --celg-mod-projects: var(--celg-copper);
+  --celg-mod-habits: var(--celg-rose);
+  --celg-mod-goals: var(--celg-champagne);
+  --celg-mod-english: var(--celg-cyan);
+  --celg-mod-arabic: var(--celg-sapphire);
+  --celg-mod-ilm: var(--celg-teal);
+
+  /* -----------------------------------------------------------------------
+     C. L0 — ATMOSPHERIC BACKGROUND & RESPONSIVE WALLPAPERS
+     Default loads portrait-optimized WebP for mobile-first Android safety;
+     landscape desktop override switches seamlessly via media query below.
+     ----------------------------------------------------------------------- */
+  --lg-bg: #eef1f7;
+  --lg-bg-secondary: rgba(244, 246, 251, 0.84);
+  --lg-bg-recess: rgba(20, 26, 40, 0.065);
+  --lg-wallpaper-portrait: url('../../src/assets/images/celg_light_portrait_bg_1798809033163.webp');
+  --lg-wallpaper-landscape: url('../../src/assets/images/liquid_glass_light_bg_1798802528230.webp');
+  --lg-wallpaper: var(--lg-wallpaper-portrait);
+  --lg-wallpaper-position: center 40%;
+  --lg-wallpaper-veil: linear-gradient(
+    180deg,
+    rgba(246, 247, 251, 0.42) 0%,
+    rgba(243, 245, 250, 0.24) 46%,
+    rgba(238, 241, 247, 0.48) 100%
+  );
+  /* Fallback multi-family ambient mesh (rendered beneath/during wallpaper decode) */
+  --lg-ambient-1: rgba(74, 111, 165, 0.22);   /* Sapphire-Indigo */
+  --lg-ambient-2: rgba(154, 122, 186, 0.16);  /* Amethyst-Orchid */
+  --lg-ambient-3: rgba(196, 152, 92, 0.16);   /* Champagne-Copper */
+
+  /* -----------------------------------------------------------------------
+     D. L1 / L2 / L3 — MATERIAL SURFACE LAYERS (Independent Light Physics)
+     ----------------------------------------------------------------------- */
+  /* L1 — Satin / Matte Content Glass (dense lists, reading, forms) */
+  --celg-l1-bg: rgba(250, 251, 254, 0.86);
+  --celg-l1-border: rgba(20, 26, 40, 0.09);
+  --celg-l1-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 2px 10px -4px rgba(18, 24, 38, 0.07);
+  --celg-l1-blur: 8px;
+
+  /* L2 — Optical Glass (standard cards, chrome, interactive surfaces) */
+  --celg-l2-bg: rgba(248, 250, 254, 0.72);
+  --celg-l2-chrome-bg: rgba(246, 248, 253, 0.74);
+  --celg-l2-chrome-scrolled-bg: rgba(250, 251, 254, 0.88);
+  --celg-l2-border: rgba(255, 255, 255, 0.82);
+  --celg-l2-rim: rgba(20, 26, 40, 0.09);
+  --celg-l2-blur: 18px;
+  --celg-l2-chrome-blur: 24px;
+
+  /* L3 — Hero / Premium Optical Glass (hero panels, modals, sheets) */
+  --celg-l3-bg: rgba(250, 252, 255, 0.82);
+  --celg-l3-border: rgba(255, 255, 255, 0.92);
+  --celg-l3-caustic:
+    radial-gradient(115% 95% at 6% 0%, rgba(29, 78, 137, 0.10) 0%, transparent 56%),
+    radial-gradient(95% 90% at 94% 12%, rgba(93, 51, 143, 0.08) 0%, transparent 58%),
+    radial-gradient(85% 85% at 72% 100%, rgba(176, 134, 62, 0.10) 0%, transparent 62%);
+  --celg-l3-blur: 26px;
+
+  /* Preserved public surface aliases mapped onto L1–L3 */
+  --lg-surface-base: var(--celg-l2-bg);
+  --lg-surface-elevated-base: var(--celg-l3-bg);
+  --lg-surface-solid: #f7f8fc;
+  --lg-surface-subtle: var(--celg-l1-bg);
+  --lg-surface-hover: rgba(255, 255, 255, 0.84);
+  --lg-surface: var(--lg-surface-base);
+  --lg-surface-elevated: var(--celg-l3-bg);
+  --lg-surface-chrome: var(--celg-l2-chrome-bg);
+  --lg-surface-chrome-scrolled: var(--celg-l2-chrome-scrolled-bg);
+  --lg-surface-player: rgba(247, 249, 253, 0.78);
+  --lg-input-bg: rgba(250, 251, 254, 0.84);
+  --lg-input-focus-bg: rgba(255, 255, 255, 0.96);
+
+  /* -----------------------------------------------------------------------
+     E. HIGH-LEGIBILITY OPTICAL INK (Mathematically verified >= 4.5:1)
+     ----------------------------------------------------------------------- */
+  --lg-text: #121826;
+  --lg-text-secondary: #2a3447;
+  --lg-text-muted: #3a465c;
+  --lg-text-subtle: #455168;
+
+  /* -----------------------------------------------------------------------
+     F. PRIMARY INTERACTIVE ACCENT — Deep Executive Sapphire (no Electric Blue)
+     ----------------------------------------------------------------------- */
+  --lg-accent: #1d4e89;
+  --lg-accent-secondary: #4a6fa5;
+  --lg-accent-hover: #173e6e;
+  --lg-accent-pressed: #123057;
+  --lg-accent-text: #163f73;
+  --lg-accent-nav-text: #163f73;
+  --lg-accent-soft-solid: #e4ecf6;
+  --lg-accent-soft: rgba(29, 78, 137, 0.12);
+  --lg-accent-border: rgba(29, 78, 137, 0.30);
+  --lg-accent-border-strong: rgba(255, 255, 255, 0.86);
+  --lg-accent-glow: rgba(29, 78, 137, 0.28);
+  --lg-accent-contrast: #f7f9fc;
+
+  /* -----------------------------------------------------------------------
+     G. BORDERS, DIVIDERS & SPECULAR RIMS
+     ----------------------------------------------------------------------- */
+  --celg-divider: rgba(20, 26, 40, 0.08);
+  --lg-border: rgba(20, 26, 40, 0.11);
+  --lg-border-strong: rgba(20, 26, 40, 0.18);
+  --lg-input-border: rgba(20, 26, 40, 0.20);
+
+  /* Specular highlight & inner refraction physics (preserved aliases) */
+  --lg-glass-surface: var(--celg-l2-bg);
+  --lg-glass-highlight: rgba(255, 255, 255, 0.96);
+  --lg-highlight: rgba(255, 255, 255, 0.88);
+  --lg-specular-top: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.14) 30%,
+    rgba(255, 255, 255, 0) 62%
+  );
+  --lg-lens-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.14) 34%,
+    rgba(245, 246, 250, 0.02) 64%,
+    rgba(196, 178, 146, 0.10) 100%
+  );
+  --lg-droplet-bg: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(244, 246, 252, 0.62) 52%,
+    rgba(229, 234, 246, 0.48) 100%
+  );
+  --lg-droplet-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 1px 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 5px rgba(74, 111, 165, 0.14),
+    0 6px 16px -6px rgba(18, 24, 38, 0.16),
+    0 1px 2px rgba(18, 24, 38, 0.07);
+
+  /* Layered Material Shadows (specular edge + inner ambient + soft elevation) */
+  --lg-shadow-card:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.68),
+    inset 0 -1px 0 rgba(203, 210, 222, 0.36),
+    inset 0 0 18px rgba(255, 255, 255, 0.22),
+    0 10px 28px -14px rgba(18, 24, 38, 0.14),
+    0 2px 5px rgba(18, 24, 38, 0.05);
+  --lg-shadow-card-hover:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 1px 0 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(74, 111, 165, 0.26),
+    inset 0 0 22px rgba(255, 255, 255, 0.30),
+    0 16px 36px -14px rgba(29, 78, 137, 0.18),
+    0 4px 10px rgba(18, 24, 38, 0.07);
+  --lg-shadow-elevated:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 1px 0 0 rgba(255, 255, 255, 0.80),
+    inset 0 -1px 0 rgba(176, 134, 62, 0.20),
+    inset 0 0 28px rgba(255, 255, 255, 0.28),
+    0 24px 56px -18px rgba(18, 24, 38, 0.24),
+    0 4px 12px rgba(18, 24, 38, 0.08);
+  --lg-shadow-float:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.70),
+    inset 0 -1.5px 4px rgba(74, 111, 165, 0.14),
+    0 14px 36px -12px rgba(18, 24, 38, 0.20),
+    0 2px 7px rgba(18, 24, 38, 0.06);
+  --lg-scrim: rgba(18, 24, 38, 0.34);
+
+  /* -----------------------------------------------------------------------
+     H. INTERACTIVE STATES
+     ----------------------------------------------------------------------- */
+  --lg-state-hover: rgba(255, 255, 255, 0.54);
+  --lg-state-pressed: rgba(18, 24, 38, 0.08);
+  --lg-state-selected: rgba(29, 78, 137, 0.12);
+  --lg-state-focus: #1d4e89;
+  --lg-state-disabled: #6d7a90;
+
+  /* -----------------------------------------------------------------------
+     I. SEMANTIC STATUS COLORS (Desaturated Luxury, WCAG AA Verified)
+     ----------------------------------------------------------------------- */
+  --lg-success: #115850;
+  --lg-success-soft: rgba(22, 118, 108, 0.13);
+  --lg-warning: #7a4b0e;
+  --lg-warning-soft: rgba(186, 122, 28, 0.15);
+  --lg-danger: #962238;
+  --lg-danger-soft: rgba(168, 40, 64, 0.13);
+  --lg-danger-fill: #a82840;
+  --lg-danger-fill-hover: #8f2035;
+  --lg-info: #12566a;
+  --lg-info-soft: rgba(24, 114, 138, 0.13);
+
+  /* -----------------------------------------------------------------------
+     J. DATA VISUALIZATION PALETTE (Multi-Family Harmony)
+     ----------------------------------------------------------------------- */
+  --lg-chart-1: #1d4e89; /* Sapphire */
+  --lg-chart-2: #12566a; /* Muted Cyan */
+  --lg-chart-3: #5d338f; /* Amethyst */
+  --lg-chart-4: #9a6c22; /* Champagne Gold */
+  --lg-chart-5: #8e2c49; /* Rose */
+  --lg-chart-grid: rgba(18, 24, 38, 0.10);
+
+  /* -----------------------------------------------------------------------
+     K. TYPOGRAPHY FLOOR, RADII, BLUR & TIMING
+     ----------------------------------------------------------------------- */
+  --os-text-min: 0.6875rem;       /* 11px hard floor for secondary metadata */
+  --lg-radius-card: 1.375rem;     /* 22px soft optical curve */
+  --lg-radius-control: 0.9375rem; /* 15px capsule-friendly */
+  --lg-radius-sheet: 1.75rem;     /* 28px continuous sheet */
+  --lg-blur-chrome: var(--celg-l2-chrome-blur);
+  --lg-blur-overlay: var(--celg-l3-blur);
+  --lg-blur-card: var(--celg-l2-blur);
+  --lg-blur-subtle: var(--celg-l1-blur);
+  --lg-saturate: 160%;
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-ease-spring: cubic-bezier(0.22, 1.18, 0.32, 1);
+  --lg-duration: 180ms;
+  --lg-theme-duration: 180ms;
+
+  /* Floating bottom & top chrome geometry */
+  --os-safe-top: env(safe-area-inset-top, 0px);
+  --os-header-pad-top: calc(var(--os-safe-top) + 0.5rem);
+  --os-header-height: 3.25rem;
+  --os-header-offset: calc(var(--os-header-pad-top) + var(--os-header-height));
+  --os-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --os-nav-pad-bottom: calc(var(--os-safe-bottom) + 0.625rem);
+  --os-nav-height: 4.1rem;
+  --os-mini-player-height: 4.5rem;
+  --os-mini-player-gap: 0.5rem;
+  --os-chrome-gap: 0.75rem;
+  --os-fab-size: 3.35rem;
+  --os-mini-player-bottom: calc(var(--os-nav-pad-bottom) + var(--os-nav-height) + var(--os-mini-player-gap));
+  --os-dock-bottom: calc(var(--os-nav-pad-bottom) + var(--os-nav-height) + var(--os-chrome-gap));
+  --os-desktop-mini-player-bottom: 1rem;
+  --os-desktop-dock-bottom: 1.5rem;
+}
+
+[data-mini-player="true"] {
+  --os-dock-bottom: calc(var(--os-mini-player-bottom) + var(--os-mini-player-height) + var(--os-chrome-gap));
+  --os-desktop-dock-bottom: calc(var(--os-desktop-mini-player-bottom) + var(--os-mini-player-height) + var(--os-chrome-gap));
+}
+
+/* =========================================================================
+   DARK MODE — Obsidian, Graphite, Midnight & Deep Sapphire Cinema
+   Independently engineered (NOT a brightness inversion of Light Mode)
+   ========================================================================= */
+html.dark {
+  color-scheme: dark;
+
+  /* -----------------------------------------------------------------------
+     A. 14-FAMILY GOVERNED COLOR ECOSYSTEM (Dark Calibration)
+     Every text/icon token meets >= 4.5:1 on worst-case L2 glass over streaks.
+     ----------------------------------------------------------------------- */
+  --celg-sapphire: #a8ccf8;
+  --celg-sapphire-ink: #b9d7fa;
+  --celg-sapphire-soft: rgba(126, 178, 240, 0.16);
+  --celg-sapphire-border: rgba(168, 204, 248, 0.34);
+
+  --celg-indigo: #b8c4ff;
+  --celg-indigo-ink: #c8d2ff;
+  --celg-indigo-soft: rgba(148, 162, 242, 0.16);
+  --celg-indigo-border: rgba(184, 196, 255, 0.32);
+
+  --celg-amethyst: #d1c4ff;
+  --celg-amethyst-ink: #dcd2ff;
+  --celg-amethyst-soft: rgba(176, 152, 245, 0.16);
+  --celg-amethyst-border: rgba(209, 196, 255, 0.32);
+
+  --celg-orchid: #ecc0e3;
+  --celg-orchid-ink: #f3cfe9;
+  --celg-orchid-soft: rgba(214, 148, 200, 0.15);
+  --celg-orchid-border: rgba(236, 192, 227, 0.30);
+
+  --celg-lavender: #d5d0f0;
+  --celg-lavender-ink: #e0dcf5;
+  --celg-lavender-soft: rgba(182, 174, 228, 0.14);
+  --celg-lavender-border: rgba(213, 208, 240, 0.28);
+
+  --celg-champagne: #f0d6a0;
+  --celg-champagne-ink: #f5e0b5;
+  --celg-champagne-soft: rgba(230, 196, 132, 0.15);
+  --celg-champagne-border: rgba(240, 214, 160, 0.32);
+
+  --celg-copper: #f0b694;
+  --celg-copper-ink: #f5c6aa;
+  --celg-copper-soft: rgba(224, 154, 114, 0.15);
+  --celg-copper-border: rgba(240, 182, 148, 0.30);
+
+  --celg-rose: #f7b7c9;
+  --celg-rose-ink: #fbc9d7;
+  --celg-rose-soft: rgba(232, 148, 174, 0.15);
+  --celg-rose-border: rgba(247, 183, 201, 0.30);
+
+  --celg-coral: #f7b4a8;
+  --celg-coral-ink: #fbc7bd;
+  --celg-coral-soft: rgba(232, 146, 130, 0.15);
+  --celg-coral-border: rgba(247, 180, 168, 0.30);
+
+  --celg-cyan: #94deec;
+  --celg-cyan-ink: #aee8f2;
+  --celg-cyan-soft: rgba(116, 200, 218, 0.15);
+  --celg-cyan-border: rgba(148, 222, 236, 0.30);
+
+  --celg-teal: #8ce0d3;
+  --celg-teal-ink: #a8e8de;
+  --celg-teal-soft: rgba(108, 204, 190, 0.15);
+  --celg-teal-border: rgba(140, 224, 211, 0.30);
+
+  --celg-pearl: #eef2f8;
+  --celg-pearl-soft: rgba(238, 242, 248, 0.10);
+
+  --celg-platinum: #aab6cb;
+  --celg-platinum-ink: #c6d0e1;
+  --celg-platinum-soft: rgba(170, 182, 203, 0.14);
+
+  --celg-graphite: #141a28;
+  --celg-midnight: #0b0f19;
+  --celg-graphite-soft: rgba(11, 15, 25, 0.68);
+
+  /* -----------------------------------------------------------------------
+     C. L0 — ATMOSPHERIC BACKGROUND & RESPONSIVE WALLPAPERS (Dark)
+     ----------------------------------------------------------------------- */
+  --lg-bg: #0b0f19;
+  --lg-bg-secondary: rgba(18, 24, 38, 0.82);
+  --lg-bg-recess: rgba(255, 255, 255, 0.065);
+  --lg-wallpaper-portrait: url('../../src/assets/images/celg_dark_portrait_bg_1798809032941.webp');
+  --lg-wallpaper-landscape: url('../../src/assets/images/liquid_glass_dark_bg_1798802528604.webp');
+  --lg-wallpaper: var(--lg-wallpaper-portrait);
+  --lg-wallpaper-position: center 46%;
+  --lg-wallpaper-veil: linear-gradient(
+    180deg,
+    rgba(9, 13, 22, 0.44) 0%,
+    rgba(11, 15, 25, 0.24) 48%,
+    rgba(9, 13, 22, 0.50) 100%
+  );
+  --lg-ambient-1: rgba(42, 91, 154, 0.28);   /* Deep Sapphire */
+  --lg-ambient-2: rgba(118, 86, 178, 0.22);  /* Amethyst */
+  --lg-ambient-3: rgba(186, 138, 92, 0.16);  /* Warm Copper-Champagne */
+
+  /* -----------------------------------------------------------------------
+     D. L1 / L2 / L3 — MATERIAL SURFACE LAYERS (Independent Dark Physics)
+     ----------------------------------------------------------------------- */
+  --celg-l1-bg: rgba(18, 24, 38, 0.86);
+  --celg-l1-border: rgba(206, 218, 240, 0.12);
+  --celg-l1-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 4px 16px -6px rgba(0, 0, 0, 0.48);
+  --celg-l1-blur: 8px;
+
+  --celg-l2-bg: rgba(20, 27, 43, 0.72);
+  --celg-l2-chrome-bg: rgba(15, 21, 34, 0.74);
+  --celg-l2-chrome-scrolled-bg: rgba(15, 21, 34, 0.88);
+  --celg-l2-border: rgba(214, 226, 246, 0.18);
+  --celg-l2-rim: rgba(226, 236, 252, 0.26);
+  --celg-l2-blur: 18px;
+  --celg-l2-chrome-blur: 24px;
+
+  --celg-l3-bg: rgba(22, 30, 49, 0.82);
+  --celg-l3-border: rgba(222, 233, 252, 0.28);
+  --celg-l3-caustic:
+    radial-gradient(115% 95% at 6% 0%, rgba(126, 178, 240, 0.13) 0%, transparent 56%),
+    radial-gradient(95% 90% at 94% 12%, rgba(196, 181, 253, 0.10) 0%, transparent 58%),
+    radial-gradient(85% 85% at 72% 100%, rgba(230, 200, 140, 0.08) 0%, transparent 62%);
+  --celg-l3-blur: 26px;
+
+  --lg-surface-base: var(--celg-l2-bg);
+  --lg-surface-elevated-base: var(--celg-l3-bg);
+  --lg-surface-solid: #141a28;
+  --lg-surface-subtle: var(--celg-l1-bg);
+  --lg-surface-hover: rgba(255, 255, 255, 0.11);
+  --lg-surface: var(--lg-surface-base);
+  --lg-surface-elevated: var(--celg-l3-bg);
+  --lg-surface-chrome: var(--celg-l2-chrome-bg);
+  --lg-surface-chrome-scrolled: var(--celg-l2-chrome-scrolled-bg);
+  --lg-surface-player: rgba(18, 25, 41, 0.78);
+  --lg-input-bg: rgba(11, 16, 28, 0.72);
+  --lg-input-focus-bg: rgba(16, 23, 39, 0.88);
+
+  /* -----------------------------------------------------------------------
+     E. CRISP OPTICAL INK (Dark Mode Compensated, >= 5.9:1 on worst streak)
+     ----------------------------------------------------------------------- */
+  --lg-text: #f5f7fc;
+  --lg-text-secondary: #dce3f2;
+  --lg-text-muted: #bac6dd;
+  --lg-text-subtle: #aebcd6;
+
+  /* -----------------------------------------------------------------------
+     F. PRIMARY INTERACTIVE ACCENT — Sculpted Deep Sapphire + Silver-Blue Ink
+     ----------------------------------------------------------------------- */
+  --lg-accent: #2a5b9a;
+  --lg-accent-secondary: #6f8fd1;
+  --lg-accent-hover: #3269b0;
+  --lg-accent-pressed: #224b80;
+  --lg-accent-text: #a8ccf8;
+  --lg-accent-nav-text: #c9e0fc;
+  --lg-accent-soft-solid: #1a2d4c;
+  --lg-accent-soft: rgba(126, 178, 240, 0.18);
+  --lg-accent-border: rgba(168, 204, 248, 0.38);
+  --lg-accent-border-strong: rgba(210, 226, 248, 0.54);
+  --lg-accent-glow: rgba(111, 143, 209, 0.34);
+  --lg-accent-contrast: #f7f9fc;
+
+  /* -----------------------------------------------------------------------
+     G. BORDERS, DIVIDERS & SPECULAR RIMS
+     ----------------------------------------------------------------------- */
+  --celg-divider: rgba(214, 226, 246, 0.10);
+  --lg-border: rgba(214, 226, 246, 0.16);
+  --lg-border-strong: rgba(220, 232, 250, 0.28);
+  --lg-input-border: rgba(214, 226, 246, 0.24);
+
+  --lg-glass-surface: var(--celg-l2-bg);
+  --lg-glass-highlight: rgba(232, 240, 252, 0.34);
+  --lg-highlight: rgba(226, 236, 252, 0.22);
+  --lg-specular-top: linear-gradient(
+    180deg,
+    rgba(232, 240, 252, 0.18) 0%,
+    rgba(184, 196, 255, 0.04) 32%,
+    rgba(255, 255, 255, 0) 62%
+  );
+  --lg-lens-sheen: linear-gradient(
+    135deg,
+    rgba(232, 240, 252, 0.13) 0%,
+    rgba(168, 204, 248, 0.04) 36%,
+    rgba(255, 255, 255, 0) 64%,
+    rgba(230, 200, 140, 0.06) 100%
+  );
+  --lg-droplet-bg: linear-gradient(
+    155deg,
+    rgba(232, 240, 252, 0.20) 0%,
+    rgba(168, 204, 248, 0.08) 48%,
+    rgba(184, 196, 255, 0.10) 100%
+  );
+  --lg-droplet-shadow:
+    inset 0 1.5px 1px rgba(238, 244, 255, 0.42),
+    inset 1px 0 1px rgba(220, 232, 250, 0.18),
+    inset 0 -2px 6px rgba(111, 143, 209, 0.22),
+    0 8px 20px -6px rgba(0, 0, 0, 0.56),
+    0 0 1px rgba(226, 236, 252, 0.30);
+
+  --lg-shadow-card:
+    inset 0 1px 0.5px rgba(232, 240, 252, 0.30),
+    inset 1px 0 0 rgba(214, 226, 246, 0.12),
+    inset 0 -1px 0 rgba(168, 204, 248, 0.12),
+    inset 0 0 22px rgba(168, 204, 248, 0.05),
+    0 14px 36px -16px rgba(0, 0, 0, 0.66),
+    0 0 1px rgba(214, 226, 246, 0.26);
+  --lg-shadow-card-hover:
+    inset 0 1.5px 1px rgba(238, 244, 255, 0.44),
+    inset 1px 0 0 rgba(220, 232, 250, 0.20),
+    inset 0 -1.5px 0 rgba(168, 204, 248, 0.24),
+    inset 0 0 26px rgba(168, 204, 248, 0.09),
+    0 18px 42px -14px rgba(0, 0, 0, 0.76),
+    0 0 16px -6px rgba(111, 143, 209, 0.24);
+  --lg-shadow-elevated:
+    inset 0 1.5px 1px rgba(238, 244, 255, 0.40),
+    inset 1px 0 0 rgba(220, 232, 250, 0.18),
+    inset 0 -1px 0 rgba(240, 214, 160, 0.14),
+    inset 0 0 28px rgba(168, 204, 248, 0.07),
+    0 26px 60px -18px rgba(0, 0, 0, 0.84),
+    0 0 20px -8px rgba(111, 143, 209, 0.20);
+  --lg-shadow-float:
+    inset 0 1.5px 1px rgba(238, 244, 255, 0.36),
+    inset 1px 0 0 rgba(214, 226, 246, 0.16),
+    inset 0 -1.5px 4px rgba(111, 143, 209, 0.16),
+    0 16px 40px -12px rgba(0, 0, 0, 0.74),
+    0 0 1px rgba(220, 232, 250, 0.26);
+  --lg-scrim: rgba(4, 7, 15, 0.62);
+
+  /* -----------------------------------------------------------------------
+     H. INTERACTIVE STATES
+     ----------------------------------------------------------------------- */
+  --lg-state-hover: rgba(255, 255, 255, 0.10);
+  --lg-state-pressed: rgba(255, 255, 255, 0.16);
+  --lg-state-selected: rgba(126, 178, 240, 0.18);
+  --lg-state-focus: #9bc3f5;
+  --lg-state-disabled: #7d8da6;
+
+  /* -----------------------------------------------------------------------
+     I. SEMANTIC STATUS COLORS (Dark Calibration, >= 6.6:1 on worst streak)
+     ----------------------------------------------------------------------- */
+  --lg-success: #8ce0d3;
+  --lg-success-soft: rgba(108, 204, 190, 0.16);
+  --lg-warning: #f2d28b;
+  --lg-warning-soft: rgba(232, 186, 98, 0.16);
+  --lg-danger: #fbb4c0;
+  --lg-danger-soft: rgba(226, 92, 118, 0.18);
+  --lg-danger-fill: #b52641;
+  --lg-danger-fill-hover: #9c1f37;
+  --lg-info: #94deec;
+  --lg-info-soft: rgba(116, 200, 218, 0.16);
+
+  /* -----------------------------------------------------------------------
+     J. DATA VISUALIZATION PALETTE (Multi-Family Harmony)
+     ----------------------------------------------------------------------- */
+  --lg-chart-1: #9bc3f5; /* Sapphire */
+  --lg-chart-2: #94deec; /* Muted Cyan */
+  --lg-chart-3: #d1c4ff; /* Amethyst */
+  --lg-chart-4: #f0d6a0; /* Champagne */
+  --lg-chart-5: #f7b7c9; /* Rose */
+  --lg-chart-grid: rgba(214, 226, 246, 0.13);
+}
+
+/* Switch to landscape 16:9 WebP wallpapers on wider landscape viewports */
+@media (orientation: landscape) and (min-width: 641px) {
+  :root,
+  html.dark {
+    --lg-wallpaper: var(--lg-wallpaper-landscape);
+    --lg-wallpaper-position: center center;
+  }
+}
+

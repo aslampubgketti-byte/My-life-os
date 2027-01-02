@@ -145,10 +145,47 @@ const VERIFIED_CHAPTER_PATHS: Partial<Record<QuranReciterId, string>> = {
   'ar.abdulbasitmurattal': 'abdul_baset/murattal',
 };
 
+const VERIFIED_AYAH_BITRATES: Record<QuranReciterId, number> = {
+  'ar.alafasy': 128,
+  'ar.husary': 128,
+  'ar.abdulbasitmurattal': 192,
+  'ar.abdullahbasfar': 192,
+};
+
 function canUseSameOriginApi(): boolean {
   if (typeof window === 'undefined' || !window.location) return false;
   const proto = window.location.protocol;
   return proto === 'http:' || proto === 'https:';
+}
+
+function normalizeRemoteUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('//')) return `https:${trimmed}`;
+  return trimmed;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = 12_000): Promise<Response> {
+  if (typeof AbortController === 'undefined') {
+    return fetch(url);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, {signal: ctrl.signal});
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function getPerAyahCdnUrl(reciter: QuranReciterId, globalNumber: number): string {
+  const bitrate = VERIFIED_AYAH_BITRATES[reciter] ?? 128;
+  return `https://cdn.islamic.network/quran/audio/${bitrate}/${reciter}/${globalNumber}.mp3`;
+}
+
+export function getSameOriginQuranAyahUrl(reciter: QuranReciterId, globalNumber: number): string | null {
+  if (!canUseSameOriginApi()) return null;
+  if (!Number.isInteger(globalNumber) || globalNumber < 1 || globalNumber > 6236) return null;
+  return `/api/quran/ayah/${encodeURIComponent(reciter)}/${globalNumber}`;
 }
 
 export function getChapterAudioFallbackUrl(
@@ -165,12 +202,14 @@ export function getChapterAudioFallbackUrl(
 export function getSameOriginQuranAudioUrl(
   reciter: QuranReciterId,
   surahNumber: number,
+  streamMode = false,
 ): string | null {
   if (!canUseSameOriginApi()) return null;
   if (!VERIFIED_CHAPTER_PATHS[reciter] || !Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
     return null;
   }
-  return `/api/quran/audio/${encodeURIComponent(reciter)}/${surahNumber}`;
+  const base = `/api/quran/audio/${encodeURIComponent(reciter)}/${surahNumber}`;
+  return streamMode ? `${base}?stream=1` : base;
 }
 
 /**
@@ -276,25 +315,17 @@ export async function fetchSurahVerified(
   const editions = ['quran-uthmani', reciter, 'en.transliteration'];
   if (translation !== 'none') editions.push(translation);
 
-  const url = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/${editions.join(',')}`;
-  let res: Response;
-  try {
-    res = await fetch(url);
-  } catch {
-    // Flaky network fallback: serve cached text + transcript if available
-    const legacyExact = await getQuranCache<LoadedSurah>(`surah_v1:${surahNumber}:${reciter}:${translation}`);
-    if (legacyExact) return {...legacyExact, fromCache: true};
-    const anyAlt = await findAnyCachedSurah(surahNumber);
-    if (anyAlt) return anyAlt;
-    throw new Error('Internet aloqasi yoʻq. Ushbu sura oflayn xotirada topilmadi.');
+  const directFullUrl = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/${editions.join(',')}`;
+  const directMinUrl = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,${reciter}`;
+  const candidateEndpoints: string[] = [];
+  if (canUseSameOriginApi()) {
+    candidateEndpoints.push(
+      `/api/quran/surah/${surahNumber}?reciter=${encodeURIComponent(reciter)}&translation=${encodeURIComponent(translation)}`,
+    );
   }
+  candidateEndpoints.push(directFullUrl, directMinUrl);
 
-  if (!res.ok) {
-    const anyAlt = await findAnyCachedSurah(surahNumber);
-    if (anyAlt) return anyAlt;
-    throw new Error('Quron maʼlumotlarini yuklab boʻlmadi. Internet aloqasini tekshiring.');
-  }
-  const json = (await res.json()) as {
+  type SurahApiResponse = {
     code: number;
     data: Array<{
       number: number;
@@ -315,8 +346,27 @@ export async function fetchSurahVerified(
     }>;
   };
 
-  if (json.code !== 200 || !Array.isArray(json.data) || json.data.length < 2) {
-    throw new Error('Tasdiqlangan Quron manbasidan notoʻgʻri javob keldi.');
+  let json: SurahApiResponse | null = null;
+  for (const endpoint of candidateEndpoints) {
+    try {
+      const res = await fetchWithTimeout(endpoint, 12_000);
+      if (!res.ok) continue;
+      const parsed = (await res.json()) as SurahApiResponse;
+      if (parsed && parsed.code === 200 && Array.isArray(parsed.data) && parsed.data.length >= 2) {
+        json = parsed;
+        break;
+      }
+    } catch {
+      // Try next fallback endpoint
+    }
+  }
+
+  if (!json) {
+    const legacyExact = await getQuranCache<LoadedSurah>(`surah_v1:${surahNumber}:${reciter}:${translation}`);
+    if (legacyExact) return {...legacyExact, fromCache: true};
+    const anyAlt = await findAnyCachedSurah(surahNumber);
+    if (anyAlt) return anyAlt;
+    throw new Error('Quron maʼlumotlarini yuklab boʻlmadi. Internet aloqasini tekshiring.');
   }
 
   const arData = json.data.find((d) => d.edition?.identifier === 'quran-uthmani') ?? json.data[0];
@@ -338,7 +388,7 @@ export async function fetchSurahVerified(
     page: a.page,
     audioUrl:
       audioData.ayahs[idx]?.audio ||
-      `https://cdn.islamic.network/quran/audio/128/${reciter}/${a.number}.mp3`,
+      getPerAyahCdnUrl(reciter, a.number),
   }));
 
   const loaded: LoadedSurah = {
@@ -392,7 +442,7 @@ export async function fetchSurahTimingMetadata(
     let res: Response | null = null;
     if (canUseSameOriginApi()) {
       try {
-        const proxyRes = await fetch(`/api/quran/timings/${encodeURIComponent(reciter)}/${surahNumber}`);
+        const proxyRes = await fetchWithTimeout(`/api/quran/timings/${encodeURIComponent(reciter)}/${surahNumber}`, 10_000);
         if (proxyRes.ok) {
           res = proxyRes;
         }
@@ -401,7 +451,7 @@ export async function fetchSurahTimingMetadata(
       }
     }
     if (!res) {
-      res = await fetch(directUrl);
+      res = await fetchWithTimeout(directUrl, 10_000);
     }
     if (!res.ok) return null;
 
@@ -463,7 +513,7 @@ export async function fetchSurahTimingMetadata(
       reciter,
       quranComReciterId: meta.quranComReciterId,
       source: 'quran_com_v4',
-      chapterAudioUrl: af.audio_url,
+      chapterAudioUrl: normalizeRemoteUrl(af.audio_url),
       // Do NOT trust Quran.com `file_size` for integrity checks: live CDN testing showed
       // Alafasy (839808 vs 793327), Abdul Basit (1132672 vs 1003773), and Husary (371.65 KB).
       // Actual HTTP Content-Length / Content-Range is authoritative.
@@ -484,24 +534,93 @@ export async function fetchSurahTimingMetadata(
 /**
  * Resolves chapter MP3 source, preferring verified offline IndexedDB blob.
  */
-export async function resolveSurahChapterAudioSource(
+export interface ResolvedQuranAudioSource {
+  src: string;
+  isObjectUrl: boolean;
+  isOffline: boolean;
+}
+
+/**
+ * Resolves ordered chapter MP3 candidates:
+ * 1. Verified offline IndexedDB blob
+ * 2. Same-origin streaming proxy (`/api/quran/audio/:reciter/:surahNumber`)
+ * 3. Direct Quran.com / QuranicAudio CDN URL
+ */
+export async function resolveSurahChapterAudioCandidates(
   reciter: QuranReciterId,
   surahNumber: number,
   timingMeta: SurahTimingMetadata | null,
-): Promise<{src: string; isObjectUrl: boolean; isOffline: boolean} | null> {
+): Promise<ResolvedQuranAudioSource[]> {
+  const candidates: ResolvedQuranAudioSource[] = [];
   const key = quranChapterBlobKey(reciter, surahNumber);
   try {
     const stored = await getMediaBlob(key);
     if (stored && stored.sizeBytes > 0) {
-      return {src: URL.createObjectURL(stored.blob), isObjectUrl: true, isOffline: true};
+      candidates.push({src: URL.createObjectURL(stored.blob), isObjectUrl: true, isOffline: true});
     }
   } catch {
-    // Fallback to online chapter URL
+    // Fallback to online sources
   }
-  if (timingMeta?.chapterAudioUrl) {
-    return {src: timingMeta.chapterAudioUrl, isObjectUrl: false, isOffline: false};
+
+  const sameOriginUrl = getSameOriginQuranAudioUrl(reciter, surahNumber, true);
+  if (sameOriginUrl) {
+    candidates.push({src: sameOriginUrl, isObjectUrl: false, isOffline: false});
   }
-  return null;
+
+  const directUrl = timingMeta?.chapterAudioUrl || getChapterAudioFallbackUrl(reciter, surahNumber);
+  if (directUrl && !candidates.some((c) => c.src === directUrl)) {
+    candidates.push({src: normalizeRemoteUrl(directUrl), isObjectUrl: false, isOffline: false});
+  }
+
+  return candidates;
+}
+
+/**
+ * Resolves primary chapter MP3 source, preferring verified offline IndexedDB blob,
+ * then same-origin proxy on web, then direct CDN URL.
+ */
+export async function resolveSurahChapterAudioSource(
+  reciter: QuranReciterId,
+  surahNumber: number,
+  timingMeta: SurahTimingMetadata | null,
+): Promise<ResolvedQuranAudioSource | null> {
+  const candidates = await resolveSurahChapterAudioCandidates(reciter, surahNumber, timingMeta);
+  return candidates[0] ?? null;
+}
+
+/**
+ * Resolves ordered per-ayah audio candidates:
+ * 1. Verified offline IndexedDB blob
+ * 2. Same-origin streaming proxy (`/api/quran/ayah/:reciter/:globalNumber`)
+ * 3. Direct CDN URL (`ayah.audioUrl` / verified per-reciter CDN URL)
+ */
+export async function resolveAyahAudioCandidates(
+  reciter: QuranReciterId,
+  surahNumber: number,
+  ayah: Pick<LoadedAyah, 'numberInSurah' | 'globalNumber' | 'audioUrl'>,
+): Promise<ResolvedQuranAudioSource[]> {
+  const candidates: ResolvedQuranAudioSource[] = [];
+  const key = quranAudioBlobKey(reciter, surahNumber, ayah.numberInSurah);
+  try {
+    const stored = await getMediaBlob(key);
+    if (stored && stored.sizeBytes > 0) {
+      candidates.push({src: URL.createObjectURL(stored.blob), isObjectUrl: true, isOffline: true});
+    }
+  } catch {
+    // Fallback to online stream
+  }
+
+  const sameOriginUrl = getSameOriginQuranAyahUrl(reciter, ayah.globalNumber);
+  if (sameOriginUrl) {
+    candidates.push({src: sameOriginUrl, isObjectUrl: false, isOffline: false});
+  }
+
+  const directCdn = ayah.audioUrl || getPerAyahCdnUrl(reciter, ayah.globalNumber);
+  if (directCdn && !candidates.some((c) => c.src === directCdn)) {
+    candidates.push({src: normalizeRemoteUrl(directCdn), isObjectUrl: false, isOffline: false});
+  }
+
+  return candidates;
 }
 
 /**
@@ -511,17 +630,9 @@ export async function resolveAyahAudioSource(
   reciter: QuranReciterId,
   surahNumber: number,
   ayah: LoadedAyah,
-): Promise<{src: string; isObjectUrl: boolean; isOffline: boolean}> {
-  const key = quranAudioBlobKey(reciter, surahNumber, ayah.numberInSurah);
-  try {
-    const stored = await getMediaBlob(key);
-    if (stored && stored.sizeBytes > 0) {
-      return {src: URL.createObjectURL(stored.blob), isObjectUrl: true, isOffline: true};
-    }
-  } catch {
-    // Fallback to online stream
-  }
-  return {src: ayah.audioUrl, isObjectUrl: false, isOffline: false};
+): Promise<ResolvedQuranAudioSource> {
+  const candidates = await resolveAyahAudioCandidates(reciter, surahNumber, ayah);
+  return candidates[0] ?? {src: getPerAyahCdnUrl(reciter, ayah.globalNumber), isObjectUrl: false, isOffline: false};
 }
 
 /**

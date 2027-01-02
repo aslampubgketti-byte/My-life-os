@@ -40,7 +40,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   alt,
   className = '',
   imgClassName = '',
-  objectPosition = 'center center',
+  objectPosition,
   priority = false,
   cacheExternal = false,
   fallbackLabel,
@@ -93,7 +93,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
             referrerPolicy="no-referrer"
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
-            style={{objectPosition}}
+            style={objectPosition ? {objectPosition} : undefined}
             className={`w-full h-full object-cover transition-opacity duration-500 ease-out ${
               loaded ? 'opacity-100' : 'opacity-0'
             } ${imgClassName}`}
@@ -167,10 +167,13 @@ interface GlassVisualHeroProps {
   headingLevel?: 'h1' | 'h2';
   description?: React.ReactNode;
   actions?: React.ReactNode;
+  aside?: React.ReactNode;
   footer?: React.ReactNode;
   lang?: 'uz' | 'en';
   pattern?: boolean;
   compact?: boolean;
+  variant?: 'default' | 'command';
+  objectPositionClass?: string;
   scrimClassName?: string;
   className?: string;
   children?: React.ReactNode;
@@ -184,10 +187,13 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
   headingLevel = 'h1',
   description,
   actions,
+  aside,
   footer,
   lang = 'uz',
   pattern = false,
   compact = false,
+  variant = 'default',
+  objectPositionClass,
   scrimClassName,
   className = '',
   children,
@@ -195,33 +201,59 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
 }) => {
   const meta = VISUAL_ASSETS[asset];
   const HeadingTag = headingLevel;
+  const isCommand = variant === 'command';
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[26px] border border-white/[0.12] bg-[#0B100E] text-[#F5F7F5] shadow-[0_18px_46px_-22px_rgba(0,0,0,0.65)] ${className}`}
+      className={`relative overflow-hidden ${
+        isCommand
+          ? 'rounded-[24px] sm:rounded-[26px] lg:rounded-[28px] border border-black/10 dark:border-white/[0.12] min-h-[210px] sm:min-h-[236px] lg:min-h-[268px] flex flex-col justify-between'
+          : 'rounded-[26px] border border-white/[0.12]'
+      } bg-[#0B100E] text-[#F5F7F5] shadow-[0_18px_46px_-22px_rgba(0,0,0,0.65)] ${className}`}
     >
       {/* Layer 1: Background photographic layer */}
       <SmartImage
         src={meta.src}
         alt={lang === 'uz' ? meta.altUz : meta.altEn}
-        objectPosition={meta.objectPosition}
+        objectPosition={objectPositionClass ? undefined : meta.objectPosition}
         priority={priority}
         className="!absolute inset-0 w-full h-full"
-        imgClassName="scale-[1.03] saturate-[0.95] contrast-[1.04]"
+        imgClassName={
+          isCommand
+            ? `scale-[1.02] saturate-[0.98] contrast-[1.03] ${objectPositionClass ?? 'object-[68%_42%] sm:object-[78%_46%]'}`
+            : `scale-[1.03] saturate-[0.95] contrast-[1.04] ${objectPositionClass ?? ''}`
+        }
       />
 
-      {/* Layer 2: Measured dual-tone high-contrast gradient scrim (WCAG AA >= 4.5:1) */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
-          scrimClassName ??
-          'from-[#080B0A]/90 via-[#0C1411]/72 to-[#064E3B]/45'
-        }`}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B0A]/85 via-transparent to-[#080B0A]/30"
-      />
+      {/* Layer 2: Measured contrast gradient scrim */}
+      {isCommand ? (
+        <>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${
+              scrimClassName ?? 'from-[#080B0A]/88 via-[#080B0A]/58 to-[#080B0A]/10'
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B0A]/72 via-transparent to-transparent"
+          />
+        </>
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
+              scrimClassName ??
+              'from-[#080B0A]/90 via-[#0C1411]/72 to-[#064E3B]/45'
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B0A]/85 via-transparent to-[#080B0A]/30"
+          />
+        </>
+      )}
 
       {/* Optional subtle geometric texture */}
       {pattern && <IslamicPatternOverlay opacity={0.1} />}
@@ -229,43 +261,91 @@ export const GlassVisualHero: React.FC<GlassVisualHeroProps> = ({
       {/* Layer 3: Subtle Liquid Glass specular rim reflection */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r ${
+          isCommand
+            ? 'from-white/25 via-white/10 to-transparent'
+            : 'from-transparent via-white/35 to-transparent'
+        }`}
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#10B981]/18 blur-3xl"
-      />
+      {!isCommand && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#10B981]/18 blur-3xl"
+        />
+      )}
 
       {/* Layer 4 & 5: Foreground content & interactive glass controls */}
       <div
-        className={`relative z-10 ${
-          compact ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-6 space-y-4'
+        className={`relative z-10 flex-1 flex flex-col justify-between ${
+          isCommand
+            ? compact
+              ? 'p-4 sm:p-6 gap-3.5 sm:gap-4'
+              : 'p-4 sm:p-7 lg:p-8 gap-3.5 sm:gap-5'
+            : compact
+            ? 'p-4 sm:p-5 space-y-3'
+            : 'p-5 sm:p-6 space-y-4'
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5 min-w-0 max-w-2xl">
-            {eyebrow && (
-              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#34D399] flex items-center gap-1.5">
-                {eyebrow}
+        <div
+          className={
+            isCommand
+              ? 'flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 lg:gap-8'
+              : 'flex flex-col sm:flex-row sm:items-end justify-between gap-4'
+          }
+        >
+          <div className={isCommand ? 'space-y-2 min-w-0 max-w-xl flex flex-col justify-between h-full' : 'space-y-1.5 min-w-0 max-w-2xl'}>
+            <div className={isCommand ? 'space-y-1.5' : 'space-y-1.5'}>
+              {eyebrow && (
+                <div
+                  className={
+                    isCommand
+                      ? 'text-[13px] font-medium tracking-[0.01em] text-[#C6DAD0] tabular-nums flex items-center gap-1.5'
+                      : 'text-[11px] font-semibold uppercase tracking-[0.12em] text-[#34D399] flex items-center gap-1.5'
+                  }
+                >
+                  {eyebrow}
+                </div>
+              )}
+              <HeadingTag
+                className={
+                  isCommand
+                    ? `${
+                        compact ? 'text-[clamp(1.65rem,3vw,2.2rem)]' : 'text-[clamp(1.75rem,3.2vw,2.5rem)]'
+                      } font-semibold tracking-[-0.03em] leading-[1.08] text-[#F5F7F5] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.4)]`
+                    : `${
+                        compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
+                      } font-bold tracking-tight leading-tight text-[#F5F7F5] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.45)]`
+                }
+              >
+                {title}
+              </HeadingTag>
+              {description && (
+                <p
+                  className={
+                    isCommand
+                      ? 'text-sm text-[#E4ECE7]/92 leading-relaxed max-w-lg'
+                      : 'text-xs sm:text-[13px] text-[#DCE5DF]/88 leading-relaxed max-w-xl'
+                  }
+                >
+                  {description}
+                </p>
+              )}
+            </div>
+            {isCommand && actions && (
+              <div className="flex items-center gap-2.5 pt-1.5 sm:pt-3.5">
+                {actions}
               </div>
             )}
-            <HeadingTag
-              className={`${
-                compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
-              } font-bold tracking-tight leading-tight text-[#F5F7F5] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.45)]`}
-            >
-              {title}
-            </HeadingTag>
-            {description && (
-              <p className="text-xs sm:text-[13px] text-[#DCE5DF]/88 leading-relaxed max-w-xl">
-                {description}
-              </p>
-            )}
           </div>
-          {actions && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {actions}
-            </div>
+          {isCommand && aside ? (
+            <div className="shrink-0">{aside}</div>
+          ) : (
+            !isCommand &&
+            actions && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {actions}
+              </div>
+            )
           )}
         </div>
         {children}
@@ -356,15 +436,16 @@ const ILLUSTRATION_ICON: Record<IllustrationKind, React.ComponentType<{className
 
 export const EmptyStateIllustration: React.FC<{
   kind: IllustrationKind;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
 }> = ({kind, size = 'md'}) => {
   const Icon = ILLUSTRATION_ICON[kind] ?? Compass;
-  const dim = size === 'sm' ? 'w-16 h-16' : 'w-20 h-20';
+  const dim = size === 'xs' ? 'w-12 h-12' : size === 'sm' ? 'w-16 h-16' : 'w-20 h-20';
+  const iconCls = size === 'xs' ? 'w-5 h-5' : size === 'sm' ? 'w-6 h-6' : 'w-7 h-7';
 
   return (
     <div
       aria-hidden="true"
-      className={`relative mx-auto ${dim} flex items-center justify-center`}
+      className={`relative mx-auto ${dim} flex items-center justify-center shrink-0`}
     >
       <svg viewBox="0 0 96 96" className="w-full h-full">
         <defs>
@@ -396,7 +477,7 @@ export const EmptyStateIllustration: React.FC<{
         <circle cx="29" cy="67" r="2" fill="#10B981" fillOpacity="0.45" />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center text-[var(--lg-accent-text)]">
-        <Icon className={size === 'sm' ? 'w-6 h-6' : 'w-7 h-7'} />
+        <Icon className={iconCls} />
       </div>
     </div>
   );

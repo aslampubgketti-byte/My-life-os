@@ -23,7 +23,14 @@ import {
   refreshAuthUser,
   syncPrivateAccountDoc,
 } from '../lib/authService';
-import {auth, formatSyncError, isOfflineError, testConnection} from '../lib/firebase';
+import {
+  auth,
+  ensureFirestoreNetworkEnabled,
+  formatSyncError,
+  isFirestoreNetworkPaused,
+  isOfflineError,
+  testConnection,
+} from '../lib/firebase';
 import {
   SyncCancelledError,
   SyncLockBusyError,
@@ -391,6 +398,16 @@ export function useCloudAccount({
     }
     if (syncingRef.current) return;
 
+    if (isFirestoreNetworkPaused()) {
+      const conn = await testConnection();
+      if (!guard.isActive()) return;
+      if (conn.status === 'offline') {
+        markSyncPending(user.uid);
+        setSyncStatus('offline');
+        return;
+      }
+    }
+
     syncingRef.current = true;
     setSyncStatus('syncing');
     setSyncError(null);
@@ -493,6 +510,21 @@ export function useCloudAccount({
           'neutral',
         );
         return;
+      }
+
+      if (isFirestoreNetworkPaused()) {
+        const conn = await testConnection();
+        if (!guard.isActive()) return;
+        if (conn.status === 'offline') {
+          setSyncStatus('offline');
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? 'Migratsiya uchun internet aloqasi kerak.'
+              : 'Internet connection is required for migration.',
+            'danger',
+          );
+          return;
+        }
       }
 
       syncingRef.current = true;
@@ -619,6 +651,21 @@ export function useCloudAccount({
         return;
       }
 
+      if (isFirestoreNetworkPaused()) {
+        const conn = await testConnection();
+        if (!guard.isActive()) return;
+        if (conn.status === 'offline') {
+          setSyncStatus('offline');
+          onNotify(
+            currentState.settings.language === 'uz'
+              ? 'Ziddiyatni hal qilish uchun internet aloqasi kerak.'
+              : 'Internet connection is required to resolve conflicts.',
+            'danger',
+          );
+          return;
+        }
+      }
+
       resolvingConflictIdsRef.current.add(conflict.id);
       syncingRef.current = true;
       try {
@@ -679,12 +726,16 @@ export function useCloudAccount({
       setSyncToggles((prev) => {
         const next = {...prev, [key]: enabled};
         if (user && isOnlineRef.current && syncMetaRef.current) {
-          void saveSyncMeta(user.uid, {
-            migrationStatus: syncMetaRef.current.migrationStatus,
-            enabledModules: next,
-          }).catch(() => {
-            // Non-fatal
-          });
+          void ensureFirestoreNetworkEnabled()
+            .then(() =>
+              saveSyncMeta(user.uid, {
+                migrationStatus: syncMetaRef.current!.migrationStatus,
+                enabledModules: next,
+              }),
+            )
+            .catch(() => {
+              // Non-fatal
+            });
         }
         return next;
       });

@@ -313,29 +313,29 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
   if (sorted.length === 0) return null;
 
   return (
-    <div className="glass-card p-4 space-y-2.5">
-      <div className="flex items-center justify-between text-xs">
-        <h2 className="font-semibold text-[var(--lg-text)]">
+    <div className="glass-card rounded-[20px] overflow-hidden">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--lg-border)] flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
           {lang === 'uz' ? 'Tezkor qaydlar va gʻoyalar' : 'Quick Notes & Ideas'}
         </h2>
-        <span className="text-[var(--lg-text-secondary)] tabular-nums">{sorted.length}</span>
+        <span className="text-xs font-medium text-[var(--lg-text-secondary)] tabular-nums">{sorted.length}</span>
       </div>
       <ul className="divide-y divide-[var(--lg-border)]">
         {sorted.slice(0, 5).map((item) => (
-          <li key={item.id} className="py-2 flex items-start justify-between gap-2 text-xs">
-            <div className="min-w-0">
-              <p className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                {item.pinned ? '★ ' : ''}
-                {item.title}
+          <li key={item.id} className="px-4 sm:px-5 py-3 flex items-start justify-between gap-3 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-[var(--lg-text)] truncate flex items-center gap-1.5">
+                {item.pinned && <Pin className="w-3.5 h-3.5 text-[var(--lg-accent-text)] shrink-0" aria-hidden="true" />}
+                <span className="truncate">{item.title}</span>
               </p>
               {item.content && item.content !== item.title && (
-                <p className="text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{item.content}</p>
+                <p className="text-xs text-[var(--lg-text-secondary)] line-clamp-1 mt-0.5">{item.content}</p>
               )}
-              <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                {item.category} · {item.date} {item.time}
+              <p className="text-[11px] text-[var(--lg-text-secondary)] tabular-nums mt-1">
+                {item.category} · {item.date} · {item.time}
               </p>
             </div>
-            <div className="flex items-center shrink-0">
+            <div className="flex items-center shrink-0 -mr-1">
               <button
                 type="button"
                 onClick={() =>
@@ -344,20 +344,20 @@ export const QuickNotesStrip: React.FC<Props> = ({state, onUpdate}) => {
                     quickCaptures: prev.quickCaptures.map((q) => (q.id === item.id ? {...q, pinned: !q.pinned} : q)),
                   }))
                 }
-                className={`p-1.5 rounded-lg cursor-pointer transition-colors ${item.pinned ? 'text-[var(--lg-accent)]' : 'text-[var(--lg-text-muted)] hover:text-[var(--lg-text)]'}`}
+                className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg cursor-pointer transition-colors hover:bg-[var(--lg-surface-hover)] ${item.pinned ? 'text-[var(--lg-accent-text)]' : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'}`}
                 aria-label={lang === 'uz' ? 'Qadash' : 'Pin'}
               >
-                <Pin className="w-3.5 h-3.5" />
+                <Pin className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() =>
                   onUpdate((prev) => ({...prev, quickCaptures: prev.quickCaptures.filter((q) => q.id !== item.id)}))
                 }
-                className="p-1.5 rounded-lg text-[var(--lg-text-muted)] hover:text-[var(--lg-danger)] cursor-pointer transition-colors"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[var(--lg-text-secondary)] hover:text-[var(--lg-danger)] hover:bg-[var(--lg-danger-soft)] cursor-pointer transition-colors"
                 aria-label={lang === 'uz' ? 'Oʻchirish' : 'Delete'}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           </li>

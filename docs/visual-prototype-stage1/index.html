@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY LIFE OS — Stage 1 Cinematic Executive Liquid Glass Prototype</title>
+  <link rel="stylesheet" href="./tokens.generated.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--lg-text);
+      background-color: var(--lg-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    .lg-canvas { position: relative; isolation: isolate; min-height: 100dvh; }
+    .lg-canvas::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: var(--lg-bg);
+      background-image:
+        var(--lg-wallpaper-veil),
+        var(--lg-wallpaper),
+        radial-gradient(62% 48% at 12% 8%, var(--lg-ambient-1), transparent 70%),
+        radial-gradient(56% 46% at 88% 18%, var(--lg-ambient-2), transparent 72%),
+        radial-gradient(54% 46% at 50% 96%, var(--lg-ambient-3), transparent 74%);
+      background-size: cover;
+      background-position: var(--lg-wallpaper-position);
+      background-repeat: no-repeat;
+      transform: translateZ(0);
+    }
+
+    /* Shell */
+    .proto-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 20px;
+      background: var(--celg-l2-chrome-scrolled-bg);
+      border-bottom: 1px solid var(--lg-border);
+      backdrop-filter: blur(var(--lg-blur-chrome)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(170%);
+    }
+    .proto-brand { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--lg-text); }
+    .proto-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .proto-wrap {
+      max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px;
+      display: flex; flex-direction: column; gap: 28px;
+    }
+
+    /* L1 - L3 tiers mirroring src/index.css */
+    .l1 {
+      background-color: var(--celg-l1-bg);
+      background-image: var(--lg-specular-top);
+      border: 1px solid var(--celg-l1-border);
+      box-shadow: var(--celg-l1-shadow);
+      border-radius: 18px;
+      backdrop-filter: blur(var(--celg-l1-blur)) saturate(125%);
+      -webkit-backdrop-filter: blur(var(--celg-l1-blur)) saturate(125%);
+    }
+    .l2 {
+      background-color: var(--lg-surface);
+      background-image: var(--lg-lens-sheen);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-shadow-card);
+      border-radius: var(--lg-radius-card);
+      backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-saturate));
+      -webkit-backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-saturate));
+    }
+    .l3 {
+      background-color: var(--celg-l3-bg);
+      background-image: var(--celg-l3-caustic), var(--lg-lens-sheen);
+      border: 1px solid var(--lg-border-strong);
+      box-shadow: var(--lg-shadow-elevated);
+      border-radius: 24px;
+      backdrop-filter: blur(var(--lg-blur-overlay)) saturate(175%);
+      -webkit-backdrop-filter: blur(var(--lg-blur-overlay)) saturate(175%);
+    }
+    .l3 .l2, .l3 .l1 { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+    /* Typography */
+    h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
+    h2 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.015em; }
+    h3 { margin: 0; font-size: 0.9rem; font-weight: 600; }
+    p { margin: 0; }
+    .meta { font-size: 12px; color: var(--lg-text-secondary); }
+    .muted { font-size: 12px; color: var(--lg-text-muted); }
+    .subtle { font-size: 11px; color: var(--lg-text-subtle); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .arabic { font-family: "Amiri", serif; direction: rtl; font-size: 1.35rem; line-height: 1.9; color: var(--celg-teal-ink); }
+
+    /* Controls */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 0 16px; border-radius: 14px;
+      font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: transform 160ms var(--lg-ease-spring), filter 160ms var(--lg-ease);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:focus-visible { outline: 2px solid var(--lg-state-focus); outline-offset: 2px; }
+    .btn-primary {
+      background: linear-gradient(180deg, #275e9f 0%, var(--lg-accent) 60%, var(--lg-accent-hover) 100%);
+      color: var(--lg-accent-contrast); border: 1px solid rgba(255,255,255,0.34);
+      box-shadow: inset 0 1px 0.5px rgba(255,255,255,0.46), 0 8px 20px -8px rgba(29,78,137,0.48);
+    }
+    html.dark .btn-primary {
+      background: linear-gradient(180deg, var(--lg-accent-hover) 0%, var(--lg-accent) 64%, var(--lg-accent-pressed) 100%);
+      border-color: var(--lg-accent-border-strong);
+    }
+    .btn-secondary {
+      background-color: var(--lg-surface-base); background-image: var(--lg-droplet-bg);
+      color: var(--lg-text); border: 1px solid var(--lg-border-strong); box-shadow: var(--lg-droplet-shadow);
+    }
+    .btn-ghost { background: transparent; color: var(--lg-text-secondary); border: 1px solid transparent; }
+    .btn-ghost:hover { background: var(--celg-l1-bg); border-color: var(--lg-border); color: var(--lg-text); }
+    .btn-danger {
+      background: linear-gradient(180deg, #bf3550 0%, var(--lg-danger-fill) 100%);
+      color: #fff; border: 1px solid rgba(255,255,255,0.34);
+    }
+    .chip {
+      min-height: 36px; padding: 0 14px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; color: var(--lg-text-secondary);
+      background: var(--celg-l1-bg); border: 1px solid var(--lg-border);
+    }
+    .chip.active {
+      color: var(--lg-accent-contrast);
+      background: linear-gradient(180deg, var(--lg-accent-hover) 0%, var(--lg-accent) 100%);
+      border-color: rgba(255,255,255,0.42);
+    }
+
+    /* Grids */
+    .grid-materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .grid-families { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .grid-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .pad { padding: 20px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .divider { height: 1px; background: var(--celg-divider); border: 0; margin: 4px 0; }
+
+    /* Swatch card */
+    .swatch {
+      display: flex; flex-direction: column; gap: 10px; padding: 14px;
+      border-radius: 16px; border: 1px solid var(--celg-l1-border);
+      background: var(--celg-l1-bg);
+    }
+    .swatch-chip {
+      height: 38px; border-radius: 10px; border: 1px solid var(--lg-border);
+    }
+
+    /* Switch */
+    .sw {
+      width: 52px; height: 30px; border-radius: 9999px; border: 1px solid var(--lg-border-strong);
+      background: var(--lg-bg-recess); position: relative; cursor: pointer; padding: 2px;
+    }
+    .sw[aria-checked="true"] { background: linear-gradient(90deg, var(--lg-accent), var(--lg-accent-secondary)); border-color: rgba(255,255,255,0.45); }
+    .sw::after {
+      content: ""; display: block; width: 24px; height: 24px; border-radius: 9999px;
+      background: var(--lg-droplet-bg); border: 1px solid rgba(255,255,255,0.85);
+      box-shadow: var(--lg-droplet-shadow);
+      transition: transform 180ms var(--lg-ease-spring);
+    }
+    .sw[aria-checked="true"]::after { transform: translateX(22px); }
+
+    /* Input */
+    .field {
+      width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px;
+      background: var(--lg-input-bg); border: 1px solid var(--lg-input-border);
+      color: var(--lg-text); font-size: 14px;
+    }
+    .field::placeholder { color: var(--lg-text-subtle); }
+
+    /* Slider */
+    input[type="range"] { width: 100%; accent-color: var(--lg-accent); cursor: pointer; }
+  </style>
+</head>
+<body class="lg-canvas">
+  <header class="proto-bar">
+    <span class="proto-brand">MY LIFE OS · Stage 1 Material &amp; Color Prototype</span>
+    <div class="proto-controls">
+      <button id="themeToggle" class="btn btn-secondary" type="button">Switch to Dark Mode</button>
+      <span id="viewportLabel" class="muted tabular" style="padding: 0 4px;"></span>
+    </div>
+  </header>
+
+  <main class="proto-wrap">
+    <!-- L3 Hero Surface -->
+    <section class="l3 pad stack" aria-label="Stage 1 Hero">
+      <p class="muted">Cinematic Executive Liquid Glass · Stage 1 Foundation</p>
+      <h1>Four optical tiers, fourteen governed color families, independent Light and Dark calibration.</h1>
+      <p class="meta" style="max-width: 68ch;">
+        L0 uses a GPU-composited fixed pseudo-layer serving native 9:16 portrait WebP wallpapers on phones and 16:9 landscape WebP on desktop.
+        Neither Electric Blue nor Emerald dominates the brand identity.
+      </p>
+      <div class="row" style="padding-top: 6px;">
+        <button class="btn btn-primary" type="button">Primary Sapphire Action</button>
+        <button class="btn btn-secondary" type="button">Secondary Optical</button>
+        <button class="btn btn-ghost" type="button">Ghost Action</button>
+        <button class="btn btn-danger" type="button">Destructive Ruby</button>
+      </div>
+      <!-- Nested anti-stacking verification -->
+      <div class="l1 pad" style="margin-top: 6px;">
+        <p class="meta"><strong>Anti-stacking verification:</strong> This L1 Satin panel inside an L3 Hero automatically disables its nested backdrop-filter to preserve Android GPU performance.</p>
+      </div>
+    </section>
+
+    <!-- L0–L3 Material Comparison -->
+    <section class="stack" aria-label="Material Tiers">
+      <h2>L0–L3 Material Hierarchy</h2>
+      <div class="grid-materials">
+        <article class="l1 pad stack" style="background: transparent; border-style: dashed; box-shadow: none; backdrop-filter: none;">
+          <h3>L0 — Atmospheric Canvas</h3>
+          <p class="muted">Responsive WebP wallpaper + ambient multi-family veil on a GPU-composited pseudo-layer. Zero background-attachment: fixed.</p>
+          <p class="subtle tabular">blur: 0px · portrait 9:16 / desktop 16:9</p>
+        </article>
+        <article class="l1 pad stack">
+          <h3>L1 — Satin / Matte Glass</h3>
+          <p class="muted">High opacity (0.86) and gentle frosting for dense lists, forms, tables, and long-form reading surfaces.</p>
+          <p class="subtle tabular">blur: 8px · saturate: 125%</p>
+        </article>
+        <article class="l2 pad stack">
+          <h3>L2 — Optical Glass</h3>
+          <p class="muted">Balanced translucency (0.72), specular top rim, directional inner bounce, diagonal sheen, and soft ambient shadow.</p>
+          <p class="subtle tabular">blur: 18px · saturate: 160%</p>
+        </article>
+        <article class="l3 pad stack">
+          <h3>L3 — Hero / Premium Glass</h3>
+          <p class="muted">Reserved for hero spotlights, dialogs, and sheets. Subtle corner caustics in sapphire, amethyst, and champagne.</p>
+          <p class="subtle tabular">blur: 26px · saturate: 175%</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 14 Governed Color Families -->
+    <section class="l2 pad stack" aria-label="Governed Color Families">
+      <div class="row" style="justify-content: space-between;">
+        <h2>14 Governed Color Families</h2>
+        <span class="subtle">Zero Electric Blue · Zero Emerald Brand Dominance</span>
+      </div>
+      <div id="familyGrid" class="grid-families"></div>
+    </section>
+
+    <!-- Controls, Typography, Semantic & RTL -->
+    <section class="grid-controls" aria-label="Controls and Typography">
+      <div class="l1 pad stack">
+        <h2>Interactive Controls</h2>
+        <div class="row" id="chipRow">
+          <button class="chip active" type="button">All</button>
+          <button class="chip" type="button">Dashboard</button>
+          <button class="chip" type="button">Finance</button>
+          <button class="chip" type="button">Reading</button>
+        </div>
+        <hr class="divider" />
+        <label class="row" style="justify-content: space-between;">
+          <span class="meta">Adaptive Atmosphere</span>
+          <button id="sw1" class="sw" role="switch" aria-checked="true" aria-label="Adaptive Atmosphere" type="button"></button>
+        </label>
+        <div class="stack" style="gap: 6px;">
+          <div class="row" style="justify-content: space-between;">
+            <span class="meta">Focus Depth</span>
+            <span id="sliderVal" class="meta tabular" style="color: var(--lg-accent-text); font-weight: 600;">68%</span>
+          </div>
+          <input id="slider" type="range" min="0" max="100" value="68" aria-label="Focus Depth" />
+        </div>
+        <input class="field" type="text" placeholder="Search tasks, books, notes…" aria-label="Search sample" />
+      </div>
+
+      <div class="l2 pad stack">
+        <h2>Typography &amp; Semantic Roles</h2>
+        <p style="font-size: 15px; line-height: 1.55;">Primary optical ink keeps calm contrast over luminous Pearl or deep Obsidian glass surfaces.</p>
+        <p class="meta">Secondary body prose and supporting descriptions.</p>
+        <p class="muted">Muted metadata · <span class="tabular">1,284,500 UZS · 08:45 · 94.2%</span></p>
+        <p class="subtle">Subtle floor (11px minimum for metadata labels).</p>
+        <hr class="divider" />
+        <div class="row" style="gap: 16px;">
+          <span style="font-size: 13px; font-weight: 600; color: var(--lg-success);">Success · Verified</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--lg-warning);">Warning · Pending</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--lg-danger);">Danger · Overdue</span>
+          <span style="font-size: 13px; font-weight: 600; color: var(--lg-info);">Info · Note</span>
+        </div>
+        <hr class="divider" />
+        <p class="arabic" lang="ar">إِنَّ مَعَ الْعُسْرِ يُسْرًا</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const families = [
+      ['Sapphire', '--celg-sapphire', '--celg-sapphire-soft', 'Executive CTA · Dashboard'],
+      ['Royal Indigo', '--celg-indigo', '--celg-indigo-soft', 'AI Coach · Tasks'],
+      ['Amethyst', '--celg-amethyst', '--celg-amethyst-soft', 'Journal · Wisdom'],
+      ['Orchid', '--celg-orchid', '--celg-orchid-soft', 'Media · Music Studio'],
+      ['Lavender', '--celg-lavender', '--celg-lavender-soft', 'Reading · Evening'],
+      ['Champagne', '--celg-champagne', '--celg-champagne-soft', 'Finance · Milestones'],
+      ['Copper', '--celg-copper', '--celg-copper-soft', 'Projects · Craft'],
+      ['Rose', '--celg-rose', '--celg-rose-soft', 'Habits · Care'],
+      ['Coral', '--celg-coral', '--celg-coral-soft', 'Fitness · Energy'],
+      ['Muted Cyan', '--celg-cyan', '--celg-cyan-soft', 'English · Analytics'],
+      ['Teal', '--celg-teal', '--celg-teal-soft', 'Quran · Nutrition · Success'],
+      ['Pearl', '--celg-pearl', '--celg-pearl-soft', 'Light Canvas · Frost'],
+      ['Platinum', '--celg-platinum', '--celg-platinum-soft', 'Hairlines · Chrome'],
+      ['Graphite', '--celg-graphite', '--celg-graphite-soft', 'Dark Depth · Light Ink'],
+    ];
+    const grid = document.getElementById('familyGrid');
+    for (const [name, tok, soft, role] of families) {
+      const card = document.createElement('div');
+      card.className = 'swatch';
+      card.innerHTML =
+        '<div class="swatch-chip" style="background: var(' + tok + ');"></div>' +
+        '<div style="display:flex;flex-direction:column;gap:2px;">' +
+        '<strong style="font-size:13px;color:var(--lg-text);">' + name + '</strong>' +
+        '<span class="subtle">' + role + '</span>' +
+        '</div>';
+      grid.appendChild(card);
+    }
+
+    const params = new URLSearchParams(location.search);
+    const root = document.documentElement;
+    const toggle = document.getElementById('themeToggle');
+    const applyTheme = (dark) => {
+      root.classList.toggle('dark', dark);
+      toggle.textContent = dark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    };
+    applyTheme(params.get('theme') === 'dark');
+    toggle.addEventListener('click', () => applyTheme(!root.classList.contains('dark')));
+
+    const sw = document.getElementById('sw1');
+    sw.addEventListener('click', () => sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true'));
+    const slider = document.getElementById('slider');
+    const sliderVal = document.getElementById('sliderVal');
+    slider.addEventListener('input', () => { sliderVal.textContent = slider.value + '%'; });
+    document.querySelectorAll('#chipRow .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#chipRow .chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const vp = document.getElementById('viewportLabel');
+    const updateVp = () => {
+      const ori = window.matchMedia('(orientation: landscape) and (min-width: 641px)').matches ? '16:9 landscape' : '9:16 portrait';
+      vp.textContent = window.innerWidth + 'px · ' + ori;
+    };
+    updateVp();
+    window.addEventListener('resize', updateVp);
+  </script>
+</body>
+</html>

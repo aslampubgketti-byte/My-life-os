@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MY LIFE OS — Modern Executive Luxury Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./prototype.css" />
+  <script>
+    // Apply initial query params before paint so screenshots render cleanly
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var theme = p.get('theme');
+      if (theme === 'light') {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      }
+      if (p.get('bar') === '0') {
+        document.documentElement.classList.add('clean-shot');
+      }
+    })();
+  </script>
+</head>
+<body data-screen="dashboard">
+
+  <!-- Isolated Prototype Switcher Bar (hidden when ?bar=0) -->
+  <div class="proto-bar" role="region" aria-label="Prototype Controls">
+    <div class="proto-brand">
+      <strong>MY LIFE OS</strong>
+      <span>· Phase 1.5 Visual Prototype · Modern Executive Luxury</span>
+    </div>
+    <div class="proto-controls">
+      <div class="proto-group" role="group" aria-label="Screen switcher">
+        <button type="button" class="proto-btn active" data-set-screen="dashboard">Dashboard</button>
+        <button type="button" class="proto-btn" data-set-screen="planner">Planner</button>
+      </div>
+      <div class="proto-group" role="group" aria-label="Theme switcher">
+        <button type="button" class="proto-btn active" data-set-theme="dark">Dark · Graphite</button>
+        <button type="button" class="proto-btn" data-set-theme="light">Light · Soft White</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Desktop Selective Liquid Glass Sidebar (L2) -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-head">
+        <span class="wordmark">MY LIFE OS</span>
+        <button type="button" class="icon-btn icon-btn-sm" aria-label="Global search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <span class="nav-group-label">Core</span>
+          <button type="button" class="nav-item active" data-set-screen="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-item" data-set-screen="planner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            <span>Tasks &amp; Planner</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+            <span>Habits</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+            <span>Deep Focus</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 14h2M14 14h2M8 17h2"/></svg>
+            <span>Weekly Review</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label">Learning &amp; Knowledge</span>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 1 2.5 2Z"/></svg>
+            <span>Knowledge Hub</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+            <span>English Academy</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>Reading Tracker</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5a3.5 3.5 0 0 0-3.5 3.5c0 1.3.7 2.4 1.7 3A3.5 3.5 0 0 0 6 14.5 3.5 3.5 0 0 0 9.5 18H12V5Z"/><path d="M14.5 5a3.5 3.5 0 0 1 3.5 3.5c0 1.3-.7 2.4-1.7 3A3.5 3.5 0 0 1 18 14.5 3.5 3.5 0 0 1 14.5 18H12"/></svg>
+            <span>Second Brain</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label">Planning &amp; Growth</span>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+            <span>Goals</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg>
+            <span>Projects</span>
+          </button>
+          <button type="button" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M16 15h2"/></svg>
+            <span>Finance</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="lang-toggle">EN / UZ</button>
+        <button type="button" class="icon-btn icon-btn-sm" id="sidebar-theme-btn" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Mobile Floating Header (L2 Glass) -->
+      <header class="mobile-header">
+        <div class="mobile-header-inner">
+          <span class="wordmark">MY LIFE OS</span>
+          <div class="mobile-header-actions">
+            <button type="button" class="icon-btn icon-btn-sm" aria-label="Search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <button type="button" class="ai-btn" aria-label="Coach">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"/></svg>
+              <span>AI</span>
+            </button>
+            <button type="button" class="icon-btn icon-btn-sm" id="mobile-theme-btn" aria-label="Toggle theme">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================================================================
+           SCREEN A: DASHBOARD — EXECUTIVE COMMAND CENTER
+           ================================================================ -->
+      <main class="content" data-view="dashboard">
+        <!-- Command Hero (reuses real bundled asset) -->
+        <section class="cmd-hero" aria-label="Daily overview">
+          <img
+            src="../../src/assets/images/hero_dashboard_calm_1798277561864.jpg"
+            alt="Architectural concrete study desk with evening slate lighting"
+            class="cmd-hero-img"
+          />
+          <div class="cmd-hero-scrim" aria-hidden="true"></div>
+          <div class="cmd-hero-rim" aria-hidden="true"></div>
+
+          <div class="cmd-hero-body">
+            <div class="cmd-hero-copy">
+              <span class="cmd-eyebrow tabular-nums">Thursday, 31 December 2026</span>
+              <h1 class="cmd-title">Good morning</h1>
+              <p class="cmd-sub" id="hero-subtitle">3 tasks remaining today · Quiet momentum on track</p>
+              <div class="cmd-actions">
+                <button type="button" class="btn-primary" data-open-modal>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Add task</span>
+                </button>
+                <button type="button" class="btn-hero-ghost" data-set-screen="planner">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+                  <span>Open planner</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-stat-box">
+              <div class="ring-wrap" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Daily completion">
+                <svg width="72" height="72" viewBox="0 0 72 72">
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(243,244,246,0.18)" stroke-width="6" />
+                  <circle id="hero-ring-arc" cx="36" cy="36" r="30" fill="none" stroke="#93ADCF" stroke-width="6" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="52.8" />
+                </svg>
+                <span class="ring-val tabular-nums" id="hero-ring-pct">72%</span>
+              </div>
+              <div class="hero-stat-meta">
+                <p class="hero-stat-big tabular-nums"><strong id="hero-done">3</strong><span>/6</span></p>
+                <p class="hero-stat-label" id="hero-left">3 remaining</p>
+                <p class="hero-streak tabular-nums">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                  <span>12 day streak</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Unified 1-Bar Horizontal Week Selector -->
+        <div class="week-strip" role="group" aria-label="Week navigation" id="dash-week"></div>
+
+        <!-- 4-Column Editorial Metric Ledger -->
+        <section class="card metric-ledger" aria-label="Daily metrics">
+          <button type="button" class="metric-cell">
+            <span class="metric-label">Habits</span>
+            <div style="width:100%">
+              <div class="metric-val-row">
+                <p class="metric-val tabular-nums">5<span class="unit">/6</span></p>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:83%"></div></div>
+            </div>
+          </button>
+
+          <button type="button" class="metric-cell">
+            <span class="metric-label">Workout</span>
+            <div>
+              <div class="metric-val-row">
+                <p class="metric-val" style="font-size:20px">Done</p>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--lg-success)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+              </div>
+              <p class="metric-foot">Strength · 42 min</p>
+            </div>
+          </button>
+
+          <button type="button" class="metric-cell">
+            <span class="metric-label">Learning</span>
+            <div>
+              <div class="metric-val-row">
+                <p class="metric-val tabular-nums">45<span class="unit">min</span></p>
+              </div>
+              <p class="metric-foot">Logged today</p>
+            </div>
+          </button>
+
+          <button type="button" class="metric-cell">
+            <span class="metric-label">Streak</span>
+            <div>
+              <div class="metric-val-row">
+                <p class="metric-val accent tabular-nums">12<span class="unit">d</span></p>
+              </div>
+              <p class="metric-foot">Consistent rhythm</p>
+            </div>
+          </button>
+        </section>
+
+        <!-- 12-Col Bento Workspace -->
+        <div class="bento">
+          <!-- Left: Daily Checklist -->
+          <section class="card" aria-label="Daily checklist">
+            <div class="card-head" style="flex-direction:column;align-items:stretch;gap:12px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+                <div>
+                  <h2 class="card-title">Daily checklist</h2>
+                  <p class="card-meta tabular-nums" style="margin:3px 0 0" id="dash-check-meta">3/6 completed · Water 1,400/2,500 ml</p>
+                </div>
+                <button type="button" class="btn-secondary" data-open-modal>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Task</span>
+                </button>
+              </div>
+              <div class="chips-scroller on-card" data-scroller>
+                <div class="chips-row" id="dash-chips" role="group" aria-label="Filter checklist by category">
+                  <button type="button" class="chip active" data-dcat="all">All</button>
+                  <button type="button" class="chip" data-dcat="discipline">Discipline</button>
+                  <button type="button" class="chip" data-dcat="education">Education</button>
+                  <button type="button" class="chip" data-dcat="fitness">Fitness</button>
+                  <button type="button" class="chip" data-dcat="finance">Finance</button>
+                  <button type="button" class="chip" data-dcat="worship">Worship</button>
+                </div>
+              </div>
+              <p class="chip-scroll-hint" aria-hidden="true">Swipe categories →</p>
+            </div>
+            <ul class="task-list" id="dash-task-list"></ul>
+          </section>
+
+          <!-- Right Rail: Weekly Momentum + Priority Focus + Smart Insights -->
+          <div class="rail">
+            <section class="card" aria-label="Weekly momentum">
+              <div class="card-head">
+                <h2 class="card-title">Weekly momentum</h2>
+                <span class="card-meta tabular-nums"><strong style="color:var(--lg-text)">74%</strong> avg</span>
+              </div>
+              <div class="chart-body">
+                <div class="chart-grid" id="momentum-bars"></div>
+              </div>
+            </section>
+
+            <section class="card" aria-label="Priority focus">
+              <div class="card-head" style="flex-direction:column;align-items:stretch;gap:12px">
+                <h2 class="card-title">Priority focus</h2>
+                <div class="prio-tabs" role="tablist">
+                  <button type="button" class="prio-tab active" role="tab" data-ptab="attention">Attention <span class="tabular-nums">2</span></button>
+                  <button type="button" class="prio-tab" role="tab" data-ptab="upcoming">Upcoming <span class="tabular-nums">3</span></button>
+                  <button type="button" class="prio-tab" role="tab" data-ptab="done">Done <span class="tabular-nums">4</span></button>
+                </div>
+              </div>
+              <ul class="rail-list" id="prio-rail-list"></ul>
+            </section>
+
+            <section class="card" aria-label="Smart insights">
+              <div class="card-head">
+                <h2 class="card-title">Smart insights</h2>
+              </div>
+              <ul class="insights-list">
+                <li><span class="dot-sep" aria-hidden="true">·</span><span>Annual savings milestone is 8% ahead of Q4 target pace.</span></li>
+                <li><span class="dot-sep" aria-hidden="true">·</span><span>1 earlier task from Tuesday remains unscheduled.</span></li>
+                <li><span class="dot-sep" aria-hidden="true">·</span><span>Deep focus average rose to 48 min per session this week.</span></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <!-- Life-Area Navigation Portals -->
+        <div class="section-header-row">
+          <h2 class="section-heading">Life areas</h2>
+          <span class="card-meta tabular-nums">6 core modules</span>
+        </div>
+        <section class="portal-grid" aria-label="Life area shortcuts">
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_arabic_education_1798277564735.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5a3.5 3.5 0 0 0-3.5 3.5c0 1.3.7 2.4 1.7 3A3.5 3.5 0 0 0 6 14.5 3.5 3.5 0 0 0 9.5 18H12V5Z"/><path d="M14.5 5a3.5 3.5 0 0 1 3.5 3.5c0 1.3-.7 2.4-1.7 3A3.5 3.5 0 0 1 18 14.5 3.5 3.5 0 0 1 14.5 18H12"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Second Brain</p>
+              <p class="portal-sub tabular-nums">42 structured notes</p>
+            </div>
+          </button>
+
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_dashboard_calm_1798277561864.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Projects</p>
+              <p class="portal-sub tabular-nums">3 active initiatives</p>
+            </div>
+          </button>
+
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_library_reading_1798277563214.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Reading Tracker</p>
+              <p class="portal-sub tabular-nums">2 reading · 14 completed</p>
+            </div>
+          </button>
+
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_goals_horizon_1798277563481.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Strategic Goals</p>
+              <p class="portal-sub tabular-nums">6 annual objectives</p>
+            </div>
+          </button>
+
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_dashboard_calm_1798277561864.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Time Audit</p>
+              <p class="portal-sub">Daily hour allocation</p>
+            </div>
+          </button>
+
+          <button type="button" class="portal-card card-interactive">
+            <img src="../../src/assets/images/hero_goals_horizon_1798277563481.jpg" alt="" class="portal-img" />
+            <div class="portal-scrim"></div>
+            <div class="portal-top">
+              <span class="portal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+              <svg class="portal-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            </div>
+            <div class="portal-copy">
+              <p class="portal-title">Start Mode</p>
+              <p class="portal-sub">Smallest next action</p>
+            </div>
+          </button>
+        </section>
+      </main>
+
+      <!-- ================================================================
+           SCREEN B: PLANNER — PRECISION SCHEDULING WORKSPACE
+           (Distinct composition: NO hero banner image, operational stack)
+           ================================================================ -->
+      <main class="content planner-width" data-view="planner">
+        <header class="page-header">
+          <div>
+            <p class="page-eyebrow">Smart daily planner</p>
+            <h1 class="page-title">Tasks &amp; Planner</h1>
+          </div>
+          <button type="button" class="btn-primary" data-open-modal>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add task</span>
+          </button>
+        </header>
+
+        <!-- Unified 1-Bar Week Selector (supports empty day Tue 29) -->
+        <div class="week-strip" role="group" aria-label="Planner week navigation" id="plan-week"></div>
+
+        <!-- 3-Column Editorial Time-Budget Ledger -->
+        <section class="card" aria-label="Daily time budget">
+          <div class="card-head stack-mobile">
+            <h2 class="card-title">Daily time budget</h2>
+            <span class="card-meta tabular-nums" id="budget-date-meta">Thursday, 31 Dec 2026 · 1/4 done</span>
+          </div>
+          <div class="budget-grid">
+            <div class="budget-cell">
+              <p class="budget-label">Scheduled</p>
+              <p class="budget-num tabular-nums"><span id="budget-sched">140</span><span class="unit">m</span></p>
+            </div>
+            <div class="budget-cell">
+              <p class="budget-label">Available</p>
+              <p class="budget-num tabular-nums">360<span class="unit">m</span></p>
+            </div>
+            <div class="budget-cell">
+              <p class="budget-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--lg-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                <span>Free</span>
+              </p>
+              <p class="budget-num ok tabular-nums"><span id="budget-free">220</span><span class="unit">m</span></p>
+            </div>
+          </div>
+          <div class="budget-bar-wrap">
+            <div class="progress-track" style="margin-top:0">
+              <div class="progress-fill" id="budget-bar" style="width:39%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Refined Scheduling Controls -->
+        <div class="planner-controls">
+          <div class="segmented" role="tablist" aria-label="Planner view mode">
+            <button type="button" class="seg-btn active" role="tab" data-pmode="priority">By Priority</button>
+            <button type="button" class="seg-btn" role="tab" data-pmode="timeline">Timeline</button>
+          </div>
+          <div class="planner-filter-wrap">
+            <div class="chips-scroller" data-scroller>
+              <div class="chips-row" id="plan-chips" role="group" aria-label="Filter planner by category">
+                <button type="button" class="chip active" data-pcat="all">All</button>
+                <button type="button" class="chip" data-pcat="worship">Worship</button>
+                <button type="button" class="chip" data-pcat="education">Education</button>
+                <button type="button" class="chip" data-pcat="fitness">Fitness</button>
+                <button type="button" class="chip" data-pcat="discipline">Discipline</button>
+              </div>
+            </div>
+            <p class="chip-scroll-hint" aria-hidden="true">Swipe categories →</p>
+          </div>
+        </div>
+
+        <!-- Priority Tier Cards / Chronological Timeline / Empty State -->
+        <div id="planner-body" class="tier-stack"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Floating Bottom Navigation (L2 Selective Glass) -->
+  <div class="mobile-nav-wrap">
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mob-tab active" data-set-screen="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="mob-tab" data-set-screen="planner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span>Tasks</span>
+      </button>
+      <button type="button" class="mob-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        <span>Habits</span>
+      </button>
+      <button type="button" class="mob-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 0 2 22Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 1 2.5 2Z"/></svg>
+        <span>Learn</span>
+      </button>
+      <button type="button" class="mob-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Elevated Task Modal (L3 Selective Glass) -->
+  <div class="modal-backdrop" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modal-title">New task</h3>
+        <button type="button" class="icon-btn icon-btn-sm" id="close-modal" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form class="modal-body" id="task-form">
+        <div class="field">
+          <label for="f-title">Task title</label>
+          <input id="f-title" type="text" placeholder="e.g., Prepare Q1 strategic brief" required />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-time">Time</label>
+            <input id="f-time" type="time" value="14:00" />
+          </div>
+          <div class="field">
+            <label for="f-min">Duration (min)</label>
+            <input id="f-min" type="number" min="5" step="5" value="30" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-tier">Priority tier</label>
+            <select id="f-tier">
+              <option value="critical">Critical</option>
+              <option value="important" selected>Important</option>
+              <option value="normal">Normal</option>
+              <option value="optional">Optional</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-cat">Category</label>
+            <select id="f-cat">
+              <option value="discipline">Discipline</option>
+              <option value="education">Education</option>
+              <option value="fitness">Fitness</option>
+              <option value="finance">Finance</option>
+              <option value="worship">Worship</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-secondary" id="cancel-modal">Cancel</button>
+          <button type="submit" class="btn-primary">Save task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const WEEK = [
+      { iso: '2026-12-28', label: 'Mon', num: 28, pct: 68, readable: 'Monday, 28 Dec 2026' },
+      { iso: '2026-12-29', label: 'Tue', num: 29, pct: 0,  readable: 'Tuesday, 29 Dec 2026' },
+      { iso: '2026-12-30', label: 'Wed', num: 30, pct: 86, readable: 'Wednesday, 30 Dec 2026' },
+      { iso: '2026-12-31', label: 'Thu', num: 31, pct: 72, readable: 'Thursday, 31 Dec 2026', isToday: true },
+      { iso: '2027-01-01', label: 'Fri', num: 1,  pct: 80, readable: 'Friday, 1 Jan 2027' },
+      { iso: '2027-01-02', label: 'Sat', num: 2,  pct: 55, readable: 'Saturday, 2 Jan 2027' },
+      { iso: '2027-01-03', label: 'Sun', num: 3,  pct: 64, readable: 'Sunday, 3 Jan 2027' },
+    ];
+
+    const DASH_TASKS = [
+      { id: 'd1', title: 'Review quarterly finance allocation', cat: 'finance', prio: 'high', time: '09:00', done: false, note: 'Confirm December savings transfer and Q1 reserve.' },
+      { id: 'd2', title: 'English reading & vocabulary session', cat: 'education', prio: 'high', time: '10:30', done: false, note: 'Cambridge Unit 4 · 25 new collocations.' },
+      { id: 'd3', title: 'Strength session & mobility cooldown', cat: 'fitness', prio: 'medium', time: '18:00', done: true },
+      { id: 'd4', title: 'Qur’an reading and reflection', cat: 'worship', prio: 'high', time: '06:30', done: true },
+      { id: 'd5', title: 'Draft executive weekly review', cat: 'discipline', prio: 'medium', time: '20:30', done: false },
+      { id: 'd6', title: 'Morning planning & hydration', cat: 'discipline', prio: 'low', time: '07:15', done: true },
+    ];
+
+    const PLAN_TASKS = [
+      { id: 'p1', date: '2026-12-31', title: 'Qur’an reading & reflection', tier: 'critical', cat: 'worship', time: '06:30', min: 45, done: false, note: 'Surah Yasin 1–20 with concise reflection notes.' },
+      { id: 'p2', date: '2026-12-31', title: 'English grammar & reading block', tier: 'important', cat: 'education', time: '10:00', min: 60, done: false, note: 'Cambridge Unit 4 timed comprehension drill.' },
+      { id: 'p3', date: '2026-12-31', title: '30-minute run & mobility stretch', tier: 'normal', cat: 'fitness', time: '18:30', min: 35, done: false },
+      { id: 'p4', date: '2026-12-31', title: 'Daily plan & hydration reset', tier: 'optional', cat: 'discipline', time: '07:15', min: 15, done: true },
+    ];
+
+    const PRIO_RAIL = {
+      attention: [
+        { lbl: 'Review Q4 budget report', sub: '2026-12-29' },
+        { lbl: 'Archive stale project drafts', sub: 'Overdue' },
+      ],
+      upcoming: [
+        { lbl: 'Annual strategy review', sub: 'Jan 2' },
+        { lbl: 'Arabic reading milestone', sub: 'Jan 4' },
+        { lbl: 'Tax prep checklist', sub: 'Jan 6' },
+      ],
+      done: [
+        { lbl: 'Strength session completed', sub: 'Today' },
+        { lbl: 'Qur’an morning reflection', sub: 'Today' },
+        { lbl: 'December savings logged', sub: 'Yesterday' },
+        { lbl: 'Library book finished', sub: 'Dec 28' },
+      ],
+    };
+
+    const TIER_META = [
+      { id: 'critical', label: 'Critical', cls: 'critical', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></svg>' },
+      { id: 'important', label: 'Important', cls: 'important', icon: '' },
+      { id: 'normal', label: 'Normal', cls: '', icon: '' },
+      { id: 'optional', label: 'Optional', cls: 'optional', icon: '' },
+    ];
+
+    const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
+    const TARGET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>';
+    const EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+
+    const state = {
+      screen: 'dashboard',
+      theme: 'dark',
+      selectedDate: '2026-12-31',
+      dashCat: 'all',
+      planCat: 'all',
+      planMode: 'priority',
+      prioTab: 'attention',
+    };
+
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    function applyParams() {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get('screen') === 'planner') state.screen = 'planner';
+      if (p.get('theme') === 'light') state.theme = 'light';
+      if (p.get('mode') === 'timeline') state.planMode = 'timeline';
+      if (p.get('day')) state.selectedDate = p.get('day');
+      if (p.get('stress') === '1') {
+        DASH_TASKS.push(
+          { id: 'd7', title: 'Consolidate cross-departmental annual operational KPIs and executive board briefing pack', cat: 'finance', prio: 'high', time: '14:00', done: false, note: 'Cross-check Q4 cashflow projections, capital reserve thresholds, and next-quarter hiring cadence.' },
+          { id: 'd8', title: 'Evening language fluency review — idiomatic expressions and listening comprehension', cat: 'education', prio: 'medium', time: '21:15', done: false }
+        );
+        PLAN_TASKS.push(
+          { id: 'p5', date: '2026-12-31', title: 'Consolidate cross-departmental annual operational KPIs and executive board briefing pack', tier: 'critical', cat: 'discipline', time: '11:30', min: 75, done: false, note: 'Verify year-end revenue variance notes and board appendix tables before Friday review.' },
+          { id: 'p6', date: '2026-12-31', title: 'Evening reading synthesis & structured Second Brain notes update', tier: 'important', cat: 'education', time: '20:00', min: 45, done: false },
+          { id: 'p7', date: '2026-12-31', title: 'Nightly wind-down, next-day top three selection and sleep preparation', tier: 'optional', cat: 'discipline', time: '22:00', min: 20, done: false }
+        );
+      }
+    }
+
+    function updateChipScrollers() {
+      document.querySelectorAll('[data-scroller]').forEach((wrap) => {
+        const row = wrap.querySelector('.chips-row');
+        if (!row) return;
+        const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
+        const canLeft = row.scrollLeft > 2;
+        const canRight = maxScroll - row.scrollLeft > 2;
+        wrap.setAttribute('data-can-scroll-left', String(canLeft));
+        wrap.setAttribute('data-can-scroll-right', String(canRight));
+      });
+    }
+
+    function setScreen(sc) {
+      state.screen = sc;
+      document.body.setAttribute('data-screen', sc);
+      document.querySelectorAll('[data-set-screen]').forEach((el) => {
+        el.classList.toggle('active', el.getAttribute('data-set-screen') === sc);
+      });
+      requestAnimationFrame(updateChipScrollers);
+    }
+
+    function setTheme(mode) {
+      state.theme = mode;
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.classList.toggle('light', !isDark);
+      document.querySelectorAll('[data-set-theme]').forEach((el) => {
+        el.classList.toggle('active', el.getAttribute('data-set-theme') === mode);
+      });
+      document.querySelectorAll('.icon-sun').forEach((el) => (el.style.display = isDark ? 'block' : 'none'));
+      document.querySelectorAll('.icon-moon').forEach((el) => (el.style.display = isDark ? 'none' : 'block'));
+    }
+
+    function renderWeekStrips() {
+      ['dash-week', 'plan-week'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = WEEK.map((d) => {
+          const active = d.iso === state.selectedDate ? ' active' : '';
+          const today = d.isToday && d.iso !== state.selectedDate ? ' today' : '';
+          return `<button type="button" class="week-day${active}${today}" data-iso="${d.iso}" aria-pressed="${d.iso === state.selectedDate}">
+            <span class="wd-name">${d.label}</span>
+            <span class="wd-num tabular-nums">${d.num}</span>
+          </button>`;
+        }).join('');
+        el.querySelectorAll('.week-day').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedDate = btn.getAttribute('data-iso');
+            renderAll();
+          });
+        });
+      });
+    }
+
+    function renderDashboard() {
+      const done = DASH_TASKS.filter((t) => t.done).length;
+      const total = DASH_TASKS.length;
+      const left = total - done;
+      const pct = Math.round((done / total) * 100);
+      const circ = 2 * Math.PI * 30;
+      document.getElementById('hero-ring-arc').setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(1));
+      document.getElementById('hero-ring-pct').textContent = `${pct}%`;
+      document.getElementById('hero-done').textContent = done;
+      document.getElementById('hero-left').textContent = left > 0 ? `${left} remaining` : 'All complete';
+      document.getElementById('hero-subtitle').textContent = left > 0
+        ? `${left} task${left === 1 ? '' : 's'} remaining today · Quiet momentum on track`
+        : 'All priority tasks completed for today';
+      document.getElementById('dash-check-meta').textContent = `${done}/${total} completed · Water 1,400/2,500 ml`;
+
+      const list = DASH_TASKS.filter((t) => state.dashCat === 'all' || t.cat === state.dashCat);
+      const ul = document.getElementById('dash-task-list');
+      ul.innerHTML = list.map((t) => `
+        <li class="task-row">
+          <button type="button" class="check-btn" data-toggle-dash="${t.id}" aria-pressed="${t.done}" aria-label="Toggle ${t.title}">
+            <span class="check-box">${CHECK_SVG}</span>
+          </button>
+          <div class="task-main with-actions">
+            <div class="task-copy">
+              <p class="task-title${t.done ? ' done' : ''}">${t.title}</p>
+              <p class="task-meta tabular-nums">
+                <span>${cap(t.cat)}</span>
+                <span class="sep">·</span>
+                <span class="${t.prio === 'high' && !t.done ? 'crit' : ''}">${cap(t.prio)}</span>
+                <span class="sep">·</span>
+                <span>${t.time}</span>
+              </p>
+              ${t.note ? `<p class="task-note">${t.note}</p>` : ''}
+            </div>
+            <div class="task-actions">
+              <button type="button" class="icon-btn icon-btn-sm" aria-label="Edit">${EDIT_SVG}</button>
+              <button type="button" class="icon-btn icon-btn-sm danger" aria-label="Delete">${TRASH_SVG}</button>
+            </div>
+          </div>
+        </li>
+      `).join('');
+
+      ul.querySelectorAll('[data-toggle-dash]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const item = DASH_TASKS.find((x) => x.id === b.getAttribute('data-toggle-dash'));
+          if (item) { item.done = !item.done; renderDashboard(); }
+        });
+      });
+
+      // Momentum bars
+      const bars = document.getElementById('momentum-bars');
+      bars.innerHTML = WEEK.map((d) => `
+        <button type="button" class="bar-col${d.iso === state.selectedDate ? ' active' : ''}" data-iso="${d.iso}" aria-label="${d.label}: ${d.pct}%">
+          <span class="bar-pct tabular-nums">${d.pct}%</span>
+          <div class="bar-well"><div class="bar-fill" style="height:${Math.max(4, d.pct)}%"></div></div>
+          <span class="bar-day">${d.label}</span>
+        </button>
+      `).join('');
+      bars.querySelectorAll('.bar-col').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.selectedDate = b.getAttribute('data-iso');
+          renderAll();
+        });
+      });
+
+      // Priority rail
+      const rail = document.getElementById('prio-rail-list');
+      rail.innerHTML = PRIO_RAIL[state.prioTab].map((r) => `
+        <li class="rail-row">
+          <span class="lbl">${r.lbl}</span>
+          <span class="sub tabular-nums">${r.sub}</span>
+        </li>
+      `).join('');
+    }
+
+    function renderPlanRow(t) {
+      return `
+        <li class="task-row">
+          <button type="button" class="check-btn" data-toggle-plan="${t.id}" aria-pressed="${t.done}" aria-label="Toggle ${t.title}">
+            <span class="check-box">${CHECK_SVG}</span>
+          </button>
+          <div class="task-main plan-actions">
+            <div class="task-copy">
+              <p class="task-title${t.done ? ' done' : ''}">${t.title}</p>
+              <p class="task-meta tabular-nums">
+                <span class="${t.tier === 'critical' && !t.done ? 'crit' : t.tier === 'important' && !t.done ? 'imp' : ''}">${cap(t.tier)}</span>
+                <span class="sep">·</span>
+                <span>${cap(t.cat)}</span>
+                <span class="sep">·</span>
+                <span>${t.time}</span>
+                <span class="sep">·</span>
+                <span>${t.min} m</span>
+              </p>
+              ${t.note ? `<p class="task-note">${t.note}</p>` : ''}
+            </div>
+            <div class="task-actions">
+              ${!t.done ? `<button type="button" class="focus-btn" aria-label="Start focus">${TARGET_SVG}<span>Focus</span></button>` : ''}
+              <button type="button" class="icon-btn icon-btn-sm" aria-label="Edit">${EDIT_SVG}</button>
+              <button type="button" class="icon-btn icon-btn-sm danger" aria-label="Delete">${TRASH_SVG}</button>
+            </div>
+          </div>
+        </li>
+      `;
+    }
+
+    function renderTimelineRow(t) {
+      const dotCls = t.done ? 'done' : t.tier === 'critical' ? 'critical' : '';
+      return `
+        <li class="timeline-row">
+          <div class="tl-time-col tabular-nums">
+            <p class="tl-time${t.done ? ' done' : ''}">${t.time}</p>
+            <p class="tl-dur">${t.min}m</p>
+          </div>
+          <div class="tl-axis" aria-hidden="true">
+            <span class="tl-dot ${dotCls}"></span>
+          </div>
+          <div class="tl-body">
+            <button type="button" class="check-btn" data-toggle-plan="${t.id}" aria-pressed="${t.done}" aria-label="Toggle ${t.title}">
+              <span class="check-box">${CHECK_SVG}</span>
+            </button>
+            <div class="task-main plan-actions">
+              <div class="task-copy">
+                <p class="task-title${t.done ? ' done' : ''}">${t.title}</p>
+                <p class="task-meta tabular-nums">
+                  <span class="${t.tier === 'critical' && !t.done ? 'crit' : t.tier === 'important' && !t.done ? 'imp' : ''}">${cap(t.tier)}</span>
+                  <span class="sep">·</span>
+                  <span>${cap(t.cat)}</span>
+                </p>
+                ${t.note ? `<p class="task-note">${t.note}</p>` : ''}
+              </div>
+              <div class="task-actions">
+                ${!t.done ? `<button type="button" class="focus-btn" aria-label="Start focus">${TARGET_SVG}<span>Focus</span></button>` : ''}
+                <button type="button" class="icon-btn icon-btn-sm" aria-label="Edit">${EDIT_SVG}</button>
+                <button type="button" class="icon-btn icon-btn-sm danger" aria-label="Delete">${TRASH_SVG}</button>
+              </div>
+            </div>
+          </div>
+        </li>
+      `;
+    }
+
+    function renderPlanner() {
+      const dayMeta = WEEK.find((d) => d.iso === state.selectedDate) || WEEK[3];
+      const dayAll = PLAN_TASKS.filter((t) => t.date === state.selectedDate);
+      const list = dayAll.filter((t) => state.planCat === 'all' || t.cat === state.planCat);
+      const sched = list.filter((t) => !t.done).reduce((s, t) => s + t.min, 0);
+      const avail = 360;
+      const free = avail - sched;
+      const done = dayAll.filter((t) => t.done).length;
+
+      document.getElementById('budget-date-meta').textContent = dayAll.length
+        ? `${dayMeta.readable} · ${done}/${dayAll.length} done`
+        : dayMeta.readable;
+      document.getElementById('budget-sched').textContent = sched;
+      document.getElementById('budget-free').textContent = Math.abs(free);
+      document.getElementById('budget-bar').style.width = `${Math.min(100, Math.round((sched / avail) * 100))}%`;
+
+      document.querySelectorAll('[data-pmode]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-pmode') === state.planMode);
+      });
+
+      const body = document.getElementById('planner-body');
+      if (list.length === 0) {
+        body.innerHTML = `
+          <section class="card empty-state">
+            <div class="empty-left">
+              <div class="empty-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+              </div>
+              <div>
+                <p class="empty-title">No tasks scheduled for this day</p>
+                <p class="empty-sub">Plan less, execute with clarity.</p>
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" data-open-modal>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add task</span>
+            </button>
+          </section>
+        `;
+        body.querySelectorAll('[data-open-modal]').forEach((b) => b.addEventListener('click', openModal));
+        return;
+      }
+
+      if (state.planMode === 'timeline') {
+        const sorted = [...list].sort((a, b) => a.time.localeCompare(b.time));
+        const activeMin = sorted.filter((t) => !t.done).reduce((s, t) => s + t.min, 0);
+        body.innerHTML = `
+          <section class="card" aria-label="Chronological schedule">
+            <div class="card-head stack-mobile">
+              <h3 class="card-title">Chronological timeline</h3>
+              <span class="card-meta tabular-nums">${sorted.length} block${sorted.length === 1 ? '' : 's'} · ${activeMin} m active</span>
+            </div>
+            <ul class="timeline-list">${sorted.map(renderTimelineRow).join('')}</ul>
+          </section>
+        `;
+      } else {
+        body.innerHTML = TIER_META.map((tr) => {
+          const group = list.filter((t) => t.tier === tr.id);
+          if (!group.length) return '';
+          const tMin = group.filter((t) => !t.done).reduce((s, t) => s + t.min, 0);
+          return `
+            <section class="card">
+              <div class="card-head">
+                <h3 class="tier-heading ${tr.cls}">${tr.icon}<span>${tr.label}</span></h3>
+                <span class="card-meta tabular-nums">${tMin > 0 ? `${tMin} m · ` : ''}${group.length}</span>
+              </div>
+              <ul class="task-list">${group.map(renderPlanRow).join('')}</ul>
+            </section>
+          `;
+        }).join('');
+      }
+
+      body.querySelectorAll('[data-toggle-plan]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const item = PLAN_TASKS.find((x) => x.id === b.getAttribute('data-toggle-plan'));
+          if (item) { item.done = !item.done; renderPlanner(); }
+        });
+      });
+    }
+
+    function renderAll() {
+      renderWeekStrips();
+      renderDashboard();
+      renderPlanner();
+    }
+
+    // Modal handlers
+    const modal = document.getElementById('task-modal');
+    function openModal() { modal.classList.add('open'); document.getElementById('f-title').focus(); }
+    function closeModal() { modal.classList.remove('open'); }
+    document.querySelectorAll('[data-open-modal]').forEach((b) => b.addEventListener('click', openModal));
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    document.getElementById('cancel-modal').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.getElementById('task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('f-title').value.trim();
+      if (!title) return;
+      PLAN_TASKS.unshift({
+        id: 'p' + Date.now(),
+        date: state.selectedDate,
+        title,
+        tier: document.getElementById('f-tier').value,
+        cat: document.getElementById('f-cat').value,
+        time: document.getElementById('f-time').value || '14:00',
+        min: Math.max(5, Number(document.getElementById('f-min').value) || 30),
+        done: false,
+      });
+      e.target.reset();
+      closeModal();
+      renderAll();
+    });
+
+    // Global switcher bindings
+    document.querySelectorAll('[data-set-screen]').forEach((b) => {
+      b.addEventListener('click', () => setScreen(b.getAttribute('data-set-screen')));
+    });
+    document.querySelectorAll('[data-set-theme]').forEach((b) => {
+      b.addEventListener('click', () => setTheme(b.getAttribute('data-set-theme')));
+    });
+    document.getElementById('sidebar-theme-btn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+    document.getElementById('mobile-theme-btn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    document.querySelectorAll('[data-dcat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.dashCat = b.getAttribute('data-dcat');
+        document.querySelectorAll('[data-dcat]').forEach((x) => x.classList.toggle('active', x === b));
+        b.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        renderDashboard();
+      });
+    });
+
+    document.querySelectorAll('[data-pcat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.planCat = b.getAttribute('data-pcat');
+        document.querySelectorAll('[data-pcat]').forEach((x) => x.classList.toggle('active', x === b));
+        b.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        renderPlanner();
+      });
+    });
+
+    document.querySelectorAll('[data-scroller] .chips-row').forEach((row) => {
+      row.addEventListener('scroll', updateChipScrollers, { passive: true });
+    });
+    window.addEventListener('resize', updateChipScrollers, { passive: true });
+
+    document.querySelectorAll('[data-pmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.planMode = b.getAttribute('data-pmode');
+        renderPlanner();
+      });
+    });
+
+    document.querySelectorAll('[data-ptab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.prioTab = b.getAttribute('data-ptab');
+        document.querySelectorAll('[data-ptab]').forEach((x) => x.classList.toggle('active', x === b));
+        renderDashboard();
+      });
+    });
+
+    // Boot
+    applyParams();
+    setScreen(state.screen);
+    setTheme(state.theme);
+    renderAll();
+    requestAnimationFrame(updateChipScrollers);
+  </script>
+</body>
+</html>

@@ -651,7 +651,7 @@ async function listModuleSnapshots(
       const raw = d.data();
       if (ALL_SYNC_MODULE_KEYS.includes(d.id as SyncModuleKey)) {
         map.set(d.id as SyncModuleKey, {
-          revision: Number(raw.revision) || 1,
+          revision: Math.max(1, Math.floor(Number(raw.revision) || 1)),
           data: (raw.data || {}) as Record<string, unknown>,
           updatedAtIso: docUpdatedAtIso(raw),
         });
@@ -1519,7 +1519,7 @@ export async function performFullSync(
           revision: nextRev,
           mode: 'set',
           data: {
-            uid,
+            uid: safeUid,
             moduleKey: key,
             revision: nextRev,
             deviceId,

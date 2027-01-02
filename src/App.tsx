@@ -65,6 +65,7 @@ import {DigitalWellbeingView} from './components/DigitalWellbeingView';
 import {QazaTrackerView} from './components/QazaTrackerView';
 import {SettingsView} from './components/SettingsView';
 import {AccountView} from './components/AccountView';
+import {OnboardingWelcomeModal} from './components/OnboardingWelcomeModal';
 import {QuickCaptureFAB} from './components/QuickCapture';
 import {GlobalSearchModal} from './components/GlobalSearchModal';
 import {AppLockGate} from './components/AppLockGate';
@@ -286,8 +287,8 @@ export default function App() {
         mode === 'dark' ||
         (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('dark', isDark);
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#080B0A' : '#F4F7F5');
+      const metas = document.querySelectorAll('meta[name="theme-color"]');
+      metas.forEach((meta) => meta.setAttribute('content', isDark ? '#0B0F19' : '#EEF1F7'));
     };
     apply();
     if (state.settings.theme === 'system') {
@@ -645,7 +646,7 @@ export default function App() {
 
   // Exact 5-tab mobile bottom nav: Home, Tasks, Habits, Learning, More
   const mobileTabs: {id: NavSection; label: string; icon: React.ComponentType<{className?: string}>}[] = [
-    {id: 'dashboard', label: labels.dashboard, icon: Home},
+    {id: 'dashboard', label: lang === 'uz' ? 'Asosiy' : labels.dashboard, icon: Home},
     {id: 'tasks', label: labels.tasks, icon: CheckSquare},
     {id: 'habits', label: labels.habits, icon: CalendarCheck},
     {id: 'learning', label: labels.learning, icon: BookOpen},
@@ -673,8 +674,10 @@ export default function App() {
       data-mini-player={hasMiniPlayer ? 'true' : 'false'}
       className="min-h-[100dvh] lg-canvas text-[var(--lg-text)] flex"
     >
+      {/* Stage 1: Unused SVG #lg-liquid-refract filter removed; CSS edge-sheen replaces GPU-heavy displacement. */}
+
       {/* Desktop Liquid Glass Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 glass-chrome border-r border-[var(--lg-border)] border-y-0 border-l-0 rounded-none sticky top-0 h-[100dvh]">
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 glass-chrome border-r border-[var(--lg-border-strong)] border-y-0 border-l-0 rounded-none sticky top-0 h-[100dvh]">
         <div className="px-5 h-16 flex items-center justify-between border-b border-[var(--lg-border)]">
           <span className="text-base font-bold tracking-tight text-[var(--lg-text)] whitespace-nowrap">
             MY LIFE OS
@@ -702,9 +705,9 @@ export default function App() {
                     type="button"
                     onClick={() => navigate(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`w-full min-h-[38px] px-3 rounded-[12px] flex items-center gap-2.5 text-[13px] font-medium transition-all duration-150 active:scale-[0.985] cursor-pointer whitespace-nowrap ${
+                    className={`w-full min-h-[40px] px-3 rounded-full flex items-center gap-2.5 text-[13px] font-medium transition-all duration-180 active:scale-[0.98] cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] border border-[var(--lg-accent-border)]'
+                        ? 'lg-droplet text-[var(--lg-accent-nav-text)] font-semibold'
                         : 'text-[var(--lg-text-secondary)] hover:bg-[var(--lg-surface-subtle)] hover:text-[var(--lg-text)] border border-transparent'
                     }`}
                   >
@@ -775,10 +778,10 @@ export default function App() {
                 type="button"
                 onClick={() => navigate('coach')}
                 aria-label={labels.coach}
-                className={`min-h-[36px] px-2 sm:px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
+                className={`min-h-[36px] px-2.5 sm:px-3 rounded-full flex items-center gap-1 text-xs font-semibold cursor-pointer whitespace-nowrap transition-all active:scale-95 ${
                   section === 'coach'
                     ? 'glass-btn-primary'
-                    : 'bg-[var(--lg-accent-soft)] text-[var(--lg-accent)] border border-[var(--lg-accent-border)] hover:brightness-110'
+                    : 'lg-droplet text-[var(--lg-accent-nav-text)] hover:brightness-105'
                 }`}
               >
                 <Bot className="w-4 h-4 shrink-0" />
@@ -804,7 +807,12 @@ export default function App() {
         </header>
 
         {/* Scrollable Content with safe clearance above floating bottom nav & persistent mini-player */}
-        <main key={section} className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-[calc(var(--os-dock-bottom)+1.25rem)] lg:pb-[calc(var(--os-desktop-dock-bottom)+3.5rem)] animate-view-enter space-y-4">
+        <main
+          key={section}
+          className={`flex-1 w-full ${
+            section === 'dashboard' ? 'max-w-6xl' : 'max-w-5xl'
+          } mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-[calc(var(--os-dock-bottom)+1.25rem)] lg:pb-[calc(var(--os-desktop-dock-bottom)+3.5rem)] animate-view-enter space-y-4`}
+        >
           {!isPrimaryTab && (
             <GlassBackBar
               backLabel={backLabel}
@@ -961,7 +969,7 @@ export default function App() {
                                 onClick={() => navigate(item.id)}
                                 className="w-full min-h-[60px] px-3.5 py-3 flex items-center gap-3 text-left cursor-pointer"
                               >
-                                <span className="w-9 h-9 rounded-xl bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] text-[var(--lg-accent)] flex items-center justify-center shrink-0">
+                                <span className="w-10 h-10 rounded-[14px] lg-droplet text-[var(--lg-accent-nav-text)] flex items-center justify-center shrink-0">
                                   <Icon className="w-[18px] h-[18px]" />
                                 </span>
                                 <span className="text-[13px] font-semibold text-[var(--lg-text)] leading-tight line-clamp-2">
@@ -1030,6 +1038,23 @@ export default function App() {
         >
           {t.offlineBanner}
         </div>
+      )}
+
+      {cloudAccount.authReady && cloudAccount.user && cloudAccount.profile && !cloudAccount.profile.onboardingCompleted && (
+        <OnboardingWelcomeModal
+          user={cloudAccount.user}
+          profile={cloudAccount.profile}
+          lang={lang}
+          isOnline={isOnline}
+          onProfileSaved={cloudAccount.setProfile}
+          onLanguageChange={(nextLang) =>
+            updateState((prev) => ({...prev, settings: {...prev.settings, language: nextLang}}))
+          }
+          onThemeChange={(nextTheme) =>
+            updateState((prev) => ({...prev, settings: {...prev.settings, theme: nextTheme}}))
+          }
+          onNotify={notify}
+        />
       )}
     </div>
     </GlassLanguageContext.Provider>

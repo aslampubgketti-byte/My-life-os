@@ -6,6 +6,9 @@ import {
   Firestore,
   doc,
   getDocFromServer,
+  disableNetwork,
+  enableNetwork,
+  setLogLevel,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type {Language} from '../types';
@@ -50,9 +53,9 @@ export const firebaseApp: FirebaseApp =
   existingApps.length > 0 ? existingApps[0] : initializeApp(firebaseConfig);
 
 // CRITICAL: Always pass the explicit Enterprise database ID from firebase-applet-config.json.
-// Auto-detect long-polling is enabled by default in modern Firebase SDKs; use a 25s
-// hanging-GET timeout (within the valid 5-30s range) to tolerate buffering proxies
-// without prematurely cycling active long-polling connections.
+// Force long-polling with a 25s hanging-GET timeout (within the valid 5-30s range) so
+// buffering proxies, embedded preview iframes, and mobile carrier NATs do not stall
+// WebChannel streaming handshakes past Firestore's 10s online-state timeout.
 function createFirestoreInstance(app: FirebaseApp): Firestore {
   const databaseId = firebaseConfig.firestoreDatabaseId;
   if (typeof window === 'undefined') {
@@ -62,7 +65,7 @@ function createFirestoreInstance(app: FirebaseApp): Firestore {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
+        experimentalForceLongPolling: true,
         experimentalLongPollingOptions: {
           timeoutSeconds: 25,
         },
@@ -559,10 +562,84 @@ export type ConnectionCheckResult =
   | {status: 'offline'; message: string}
   | {status: 'misconfigured'; message: string};
 
+const DEFAULT_CONNECTION_PROBE_TIMEOUT_MS = 7_500;
+const OFFLINE_CONNECTION_MESSAGE = 'Firestore offline — working with local device storage.';
+
 let connectionCheckPromise: Promise<ConnectionCheckResult> | null = null;
+let networkPausedByOfflineGuard = false;
+let networkTransitionPromise: Promise<void> | null = null;
+let activeConnectionProbes = 0;
 
 export function resetConnectionCheckCache(): void {
   connectionCheckPromise = null;
+}
+
+export function isFirestoreNetworkPaused(): boolean {
+  return networkPausedByOfflineGuard;
+}
+
+function beginProbeLogSilence(): void {
+  activeConnectionProbes += 1;
+  if (activeConnectionProbes === 1) {
+    try {
+      setLogLevel('silent');
+    } catch {
+      // Non-fatal in non-browser/mocked environments
+    }
+  }
+}
+
+function endProbeLogSilence(): void {
+  activeConnectionProbes = Math.max(0, activeConnectionProbes - 1);
+  if (activeConnectionProbes === 0) {
+    try {
+      setLogLevel('error');
+    } catch {
+      // Non-fatal in non-browser/mocked environments
+    }
+  }
+}
+
+async function runSerializedNetworkTransition(
+  shouldPause: boolean,
+  action: () => Promise<void>,
+): Promise<void> {
+  if (networkTransitionPromise) {
+    await networkTransitionPromise.catch(() => {});
+  }
+  let task: Promise<void> | null = null;
+  task = (async () => {
+    try {
+      await action();
+      networkPausedByOfflineGuard = shouldPause;
+    } catch {
+      // Keep best-effort state consistent
+      networkPausedByOfflineGuard = shouldPause;
+    } finally {
+      if (networkTransitionPromise === task) {
+        networkTransitionPromise = null;
+      }
+    }
+  })();
+  networkTransitionPromise = task;
+  await task;
+}
+
+export async function ensureFirestoreNetworkEnabled(): Promise<void> {
+  if (!networkPausedByOfflineGuard && !networkTransitionPromise) return;
+  if (networkTransitionPromise) {
+    await networkTransitionPromise.catch(() => {});
+  }
+  if (!networkPausedByOfflineGuard) return;
+  await runSerializedNetworkTransition(false, async () => {
+    await enableNetwork(db);
+  });
+}
+
+async function pauseFirestoreNetworkForOfflineProbe(): Promise<void> {
+  await runSerializedNetworkTransition(true, async () => {
+    await disableNetwork(db);
+  });
 }
 
 /**
@@ -571,11 +648,17 @@ export function resetConnectionCheckCache(): void {
  * without exposing any public test document.
  * Explicitly distinguishes navigator.onLine === false (offline), true (online),
  * and undefined / missing navigator (unknown — do NOT assume offline).
+ *
+ * Uses a bounded timeout strictly under Firestore's internal 10s OnlineStateTracker
+ * timeout and tears down the hanging watch stream via disableNetwork() so offline
+ * or firewalled clients fall back cleanly without emitting unhandled SDK console.error logs.
  */
 export function testConnection(options?: {
   navigator?: {onLine?: boolean} | undefined;
   probe?: () => Promise<unknown>;
   bypassCache?: boolean;
+  timeoutMs?: number;
+  onTimeout?: () => Promise<void> | void;
 }): Promise<ConnectionCheckResult> {
   const hasExplicitNavigator = Boolean(options && 'navigator' in options);
   const nav = hasExplicitNavigator
@@ -587,19 +670,71 @@ export function testConnection(options?: {
   if (isDefinitelyOffline(nav)) {
     return Promise.resolve({
       status: 'offline',
-      message: 'Firestore offline — working with local device storage.',
+      message: OFFLINE_CONNECTION_MESSAGE,
     });
   }
 
-  const useCache = !options?.bypassCache && !options?.probe && !hasExplicitNavigator;
+  const isCustomProbe = Boolean(options?.probe);
+  const useCache =
+    !options?.bypassCache &&
+    !isCustomProbe &&
+    !hasExplicitNavigator &&
+    options?.timeoutMs === undefined &&
+    !options?.onTimeout;
   if (useCache && connectionCheckPromise) return connectionCheckPromise;
 
-  const runProbe =
-    options?.probe ?? (() => getDocFromServer(doc(db, 'test', 'connection')));
+  const timeoutMs =
+    typeof options?.timeoutMs === 'number' && options.timeoutMs > 0
+      ? options.timeoutMs
+      : isCustomProbe
+      ? 0
+      : DEFAULT_CONNECTION_PROBE_TIMEOUT_MS;
 
   const task = (async (): Promise<ConnectionCheckResult> => {
+    if (!isCustomProbe) {
+      beginProbeLogSilence();
+      await ensureFirestoreNetworkEnabled();
+    }
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
     try {
-      await runProbe();
+      const probePromise = (
+        options?.probe
+          ? Promise.resolve().then(() => options.probe!())
+          : getDocFromServer(doc(db, 'test', 'connection'))
+      );
+      // Prevent dangling unhandled rejections if the timeout branch wins first
+      void probePromise.catch(() => {});
+
+      if (timeoutMs > 0) {
+        let timedOut = false;
+        const timeoutPromise = new Promise<'__probe_timeout__'>((resolve) => {
+          timer = setTimeout(() => {
+            timedOut = true;
+            resolve('__probe_timeout__');
+          }, timeoutMs);
+        });
+
+        const raceOutcome = await Promise.race([
+          probePromise.then(() => 'ok' as const),
+          timeoutPromise,
+        ]);
+
+        if (timedOut || raceOutcome === '__probe_timeout__') {
+          if (options?.onTimeout) {
+            await Promise.resolve(options.onTimeout()).catch(() => {});
+          } else if (!isCustomProbe) {
+            await pauseFirestoreNetworkForOfflineProbe();
+          }
+          return {
+            status: 'offline',
+            message: OFFLINE_CONNECTION_MESSAGE,
+          } as const;
+        }
+      } else {
+        await probePromise;
+      }
+
       return {status: 'online'} as const;
     } catch (error) {
       const code = extractErrorCode(error) ?? '';
@@ -609,7 +744,7 @@ export function testConnection(options?: {
       if (isOfflineError(error)) {
         return {
           status: 'offline',
-          message: 'Firestore offline — working with local device storage.',
+          message: OFFLINE_CONNECTION_MESSAGE,
         } as const;
       }
       console.warn('Firestore connection check warning:', code || 'unknown');
@@ -617,6 +752,13 @@ export function testConnection(options?: {
         status: 'misconfigured',
         message: formatSyncError(error, 'en').message,
       } as const;
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      if (!isCustomProbe) {
+        endProbeLogSilence();
+      }
     }
   })();
 

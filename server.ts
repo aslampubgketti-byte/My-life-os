@@ -18,9 +18,8 @@ async function createServer() {
 
   registerAiRoutes(app);
 
-  // Strict allowlist for public read-only Quran chapter audio & exact Ayah timings.
-  // Eliminates browser CORS preflight failures (download.quranicaudio.com omits
-  // Access-Control-Allow-Methods on OPTIONS for Range requests) and hides zero secrets.
+  // Strict allowlist for public read-only Quran chapter audio, per-ayah audio, surah text & Ayah timings.
+  // Eliminates browser CORS preflight failures and third-party CDN/ISP blocks while hiding zero secrets.
   const QURAN_AUDIO_PATHS: Record<string, string> = Object.freeze({
     'ar.alafasy': 'mishari_al_afasy/murattal',
     'ar.husary': 'khalil_al_husary/murattal',
@@ -30,6 +29,176 @@ async function createServer() {
     'ar.alafasy': 7,
     'ar.husary': 6,
     'ar.abdulbasitmurattal': 2,
+  });
+  const QURAN_AYAH_BITRATES: Record<string, number[]> = Object.freeze({
+    'ar.alafasy': [128, 64],
+    'ar.husary': [128, 64],
+    'ar.abdulbasitmurattal': [192, 64],
+    'ar.abdullahbasfar': [192, 64],
+  });
+  const ALLOWED_TRANSLATIONS = new Set(['uz.sodik', 'en.sahih', 'none']);
+
+  const MAX_STREAM_RANGE_BYTES = 4 * 1024 * 1024; // 4 MiB per Range response (safely below Cloud Run 32 MiB cap)
+
+  const streamRemoteAudio = async (
+    req: Request,
+    res: Response,
+    candidateUrls: string[],
+  ): Promise<void> => {
+    const headers: Record<string, string> = {};
+    const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+    const rangeMatch = rawRange.match(/^bytes=(\d+)-(\d*)$/);
+    const isStreamMode = req.query.stream === '1';
+
+    if (rangeMatch && req.method === 'GET') {
+      const start = Number(rangeMatch[1]);
+      if (isStreamMode) {
+        const requestedEnd = rangeMatch[2] ? Number(rangeMatch[2]) : Number.POSITIVE_INFINITY;
+        const cappedEnd = Math.min(requestedEnd, start + MAX_STREAM_RANGE_BYTES - 1);
+        headers.Range = `bytes=${start}-${cappedEnd}`;
+      } else {
+        headers.Range = rawRange;
+      }
+    } else if (rangeMatch) {
+      headers.Range = rawRange;
+    }
+
+    const controller = new AbortController();
+    let cleaned = false;
+    const onClose = () => {
+      if (!res.writableFinished) controller.abort();
+      cleanup();
+    };
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      res.off('close', onClose);
+      res.off('finish', cleanup);
+    };
+    res.on('close', onClose);
+    res.on('finish', cleanup);
+
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    let upstream: globalThis.Response | null = null;
+
+    try {
+      for (const upstreamUrl of candidateUrls) {
+        try {
+          const attempt = await fetch(upstreamUrl, {
+            method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+            headers,
+            signal: controller.signal,
+          });
+          if (attempt.ok || attempt.status === 206 || attempt.status === 416) {
+            upstream = attempt;
+            break;
+          }
+          // Consume/cancel body before trying next candidate
+          await attempt.body?.cancel().catch(() => {});
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+        }
+      }
+      clearTimeout(timer);
+
+      if (!upstream) {
+        cleanup();
+        if (!res.headersSent) {
+          res.status(502).json({error: 'UPSTREAM_UNAVAILABLE', message: 'Quran audio server unreachable.'});
+        }
+        return;
+      }
+
+      if (upstream.status === 416) {
+        const cr = upstream.headers.get('content-range');
+        if (cr) res.setHeader('Content-Range', cr);
+        res.status(416).end();
+        cleanup();
+        return;
+      }
+
+      const rawCt = upstream.headers.get('content-type') || '';
+      const contentType = rawCt.startsWith('audio/') ? rawCt : 'audio/mpeg';
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      res.status(upstream.status === 206 ? 206 : 200);
+
+      if (req.method === 'HEAD' || !upstream.body) {
+        res.end();
+        cleanup();
+        return;
+      }
+
+      const nodeStream = Readable.fromWeb(upstream.body as never);
+      nodeStream.on('error', () => {
+        cleanup();
+        if (!res.headersSent) {
+          res.status(502).end();
+        } else {
+          res.destroy();
+        }
+      });
+      nodeStream.pipe(res);
+    } catch {
+      clearTimeout(timer);
+      cleanup();
+      if (!res.headersSent) {
+        res.status(502).json({error: 'UPSTREAM_UNAVAILABLE', message: 'Quran audio server unreachable.'});
+      } else {
+        res.destroy();
+      }
+    }
+  };
+
+  app.get('/api/quran/surah/:surahNumber', async (req: Request, res: Response) => {
+    const surahNumber = Number(req.params.surahNumber);
+    const reciter = typeof req.query.reciter === 'string' ? req.query.reciter : 'ar.alafasy';
+    const translation = typeof req.query.translation === 'string' ? req.query.translation : 'uz.sodik';
+
+    if (
+      !Number.isInteger(surahNumber) ||
+      surahNumber < 1 ||
+      surahNumber > 114 ||
+      !Object.prototype.hasOwnProperty.call(QURAN_AYAH_BITRATES, reciter) ||
+      !ALLOWED_TRANSLATIONS.has(translation)
+    ) {
+      res.status(400).json({error: 'INVALID_REQUEST', message: 'Invalid surah, reciter, or translation.'});
+      return;
+    }
+
+    const fullEditions = ['quran-uthmani', reciter, 'en.transliteration'];
+    if (translation !== 'none') fullEditions.push(translation);
+    const minEditions = ['quran-uthmani', reciter];
+
+    for (const editions of [fullEditions, minEditions]) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const upstream = await fetch(
+          `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/${editions.join(',')}`,
+          {signal: controller.signal, headers: {Accept: 'application/json'}},
+        );
+        clearTimeout(timer);
+        if (upstream.ok) {
+          const data = await upstream.json();
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+          res.json(data);
+          return;
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+
+    res.status(502).json({error: 'UPSTREAM_UNAVAILABLE', message: 'Quran surah API unreachable.'});
   });
 
   app.get('/api/quran/timings/:reciter/:surahNumber', async (req: Request, res: Response) => {
@@ -69,7 +238,7 @@ async function createServer() {
     }
   });
 
-  app.get('/api/quran/audio/:reciter/:surahNumber', async (req: Request, res: Response) => {
+  const handleChapterAudio = async (req: Request, res: Response) => {
     const reciter = String(req.params.reciter || '');
     const surahNumber = Number(req.params.surahNumber);
     if (
@@ -84,77 +253,34 @@ async function createServer() {
 
     const audioPath = QURAN_AUDIO_PATHS[reciter];
     const upstreamUrl = `https://download.quranicaudio.com/qdc/${audioPath}/${surahNumber}.mp3`;
-    const headers: Record<string, string> = {};
-    const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
-    if (rawRange && /^bytes=\d+-\d*$/.test(rawRange)) {
-      headers.Range = rawRange;
+    await streamRemoteAudio(req, res, [upstreamUrl]);
+  };
+
+  app.get('/api/quran/audio/:reciter/:surahNumber', handleChapterAudio);
+  app.head('/api/quran/audio/:reciter/:surahNumber', handleChapterAudio);
+
+  const handleAyahAudio = async (req: Request, res: Response) => {
+    const reciter = String(req.params.reciter || '');
+    const globalNumber = Number(req.params.globalNumber);
+    if (
+      !Object.prototype.hasOwnProperty.call(QURAN_AYAH_BITRATES, reciter) ||
+      !Number.isInteger(globalNumber) ||
+      globalNumber < 1 ||
+      globalNumber > 6236
+    ) {
+      res.status(400).json({error: 'INVALID_REQUEST', message: 'Invalid reciter or global ayah number.'});
+      return;
     }
 
-    const controller = new AbortController();
-    const onClose = () => {
-      if (!res.writableEnded) controller.abort();
-    };
-    req.on('close', onClose);
-    const timer = setTimeout(() => controller.abort(), 30_000);
+    const bitrates = QURAN_AYAH_BITRATES[reciter];
+    const candidates = bitrates.map(
+      (br) => `https://cdn.islamic.network/quran/audio/${br}/${reciter}/${globalNumber}.mp3`,
+    );
+    await streamRemoteAudio(req, res, candidates);
+  };
 
-    try {
-      const upstream = await fetch(upstreamUrl, {
-        headers,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-
-      if (upstream.status === 416) {
-        const cr = upstream.headers.get('content-range');
-        if (cr) res.setHeader('Content-Range', cr);
-        res.status(416).end();
-        return;
-      }
-
-      if (!upstream.ok && upstream.status !== 206) {
-        res.status(upstream.status).json({error: 'UPSTREAM_ERROR', status: upstream.status});
-        return;
-      }
-
-      const rawCt = upstream.headers.get('content-type') || '';
-      const contentType = rawCt.startsWith('audio/') ? rawCt : 'audio/mpeg';
-      res.setHeader('Content-Type', contentType);
-      res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'public, max-age=604800');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-
-      const contentLength = upstream.headers.get('content-length');
-      if (contentLength) res.setHeader('Content-Length', contentLength);
-      const contentRange = upstream.headers.get('content-range');
-      if (contentRange) res.setHeader('Content-Range', contentRange);
-
-      res.status(upstream.status === 206 ? 206 : 200);
-
-      if (!upstream.body) {
-        res.end();
-        return;
-      }
-
-      const nodeStream = Readable.fromWeb(upstream.body as never);
-      nodeStream.on('error', () => {
-        if (!res.headersSent) {
-          res.status(502).end();
-        } else {
-          res.destroy();
-        }
-      });
-      nodeStream.pipe(res);
-    } catch {
-      clearTimeout(timer);
-      if (!res.headersSent) {
-        res.status(502).json({error: 'UPSTREAM_UNAVAILABLE', message: 'Quran audio server unreachable.'});
-      } else {
-        res.destroy();
-      }
-    } finally {
-      req.off('close', onClose);
-    }
-  });
+  app.get('/api/quran/ayah/:reciter/:globalNumber', handleAyahAudio);
+  app.head('/api/quran/ayah/:reciter/:globalNumber', handleAyahAudio);
 
   if (!isProd) {
     // Serve a WebSocket-free /@vite/client shim because HMR is disabled behind the proxy

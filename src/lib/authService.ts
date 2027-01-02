@@ -28,6 +28,7 @@ import {
 import {
   auth,
   db,
+  ensureFirestoreNetworkEnabled,
   FIREBASE_CONSOLE_AUTH_URL,
   formatSyncError,
   handleFirestoreError,
@@ -329,6 +330,7 @@ export async function checkUsernameAvailability(
   }
   const path = `usernames/${validation.normalized}`;
   try {
+    await ensureFirestoreNetworkEnabled();
     const snap = await getDoc(doc(db, 'usernames', validation.normalized));
     if (!snap.exists()) {
       return {available: true, normalized: validation.normalized};
@@ -353,6 +355,7 @@ export async function checkUsernameAvailability(
 export async function fetchUserProfile(uid: string): Promise<UserProfileDoc | null> {
   const path = `users/${uid}/profile/main`;
   try {
+    await ensureFirestoreNetworkEnabled();
     const snap = await getDoc(doc(db, 'users', uid, 'profile', 'main'));
     if (!snap.exists()) return null;
     const d = snap.data();
@@ -379,6 +382,7 @@ export async function fetchUserProfile(uid: string): Promise<UserProfileDoc | nu
 export async function fetchPrivateAccount(uid: string): Promise<UserPrivateAccountDoc | null> {
   const path = `users/${uid}/private/account`;
   try {
+    await ensureFirestoreNetworkEnabled();
     const snap = await getDoc(doc(db, 'users', uid, 'private', 'account'));
     if (!snap.exists()) return null;
     const d = snap.data();
@@ -399,6 +403,7 @@ export async function syncPrivateAccountDoc(user: User): Promise<UserPrivateAcco
   const ref = doc(db, 'users', user.uid, 'private', 'account');
   const path = `users/${user.uid}/private/account`;
   try {
+    await ensureFirestoreNetworkEnabled();
     const existing = await getDoc(ref);
     const email = (user.email || '').slice(0, 254);
     const emailVerified = Boolean(user.emailVerified);
@@ -520,6 +525,7 @@ export async function saveUserProfileWithUsername(
     nextUsername = check.normalized;
   }
 
+  await ensureFirestoreNetworkEnabled();
   const profileRef = doc(db, 'users', user.uid, 'profile', 'main');
   const existingProfileSnap = await getDoc(profileRef);
   const safeTz = (input.timeZone || 'Asia/Tashkent').trim().slice(0, 64);

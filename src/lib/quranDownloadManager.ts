@@ -36,8 +36,10 @@ import {
   fetchSurahTimingMetadata,
   fetchSurahVerified,
   getChapterAudioFallbackUrl,
+  getPerAyahCdnUrl,
   getReciterMeta,
   getSameOriginQuranAudioUrl,
+  getSameOriginQuranAyahUrl,
   LoadedSurah,
   quranAudioBlobKey,
   quranChapterBlobKey,
@@ -598,14 +600,32 @@ class QuranDownloadManager {
         completed++;
         totalDownloadedBytes += existing.sizeBytes;
       } else {
-        const res = await fetch(ayah.audioUrl, {signal});
-        if (!res.ok) {
-          throw new Error(`${ayah.numberInSurah}-oyat audiosini yuklab boʻlmadi.`);
+        const sameOriginAyah = getSameOriginQuranAyahUrl(surah.reciter, ayah.globalNumber);
+        const ayahUrls = Array.from(
+          new Set(
+            [
+              sameOriginAyah,
+              ayah.audioUrl,
+              getPerAyahCdnUrl(surah.reciter, ayah.globalNumber),
+            ].filter((u): u is string => Boolean(u)),
+          ),
+        );
+        let blob: Blob | null = null;
+        for (const url of ayahUrls) {
+          try {
+            const res = await fetch(url, {signal});
+            if (!res.ok) continue;
+            const candidateBlob = await res.blob();
+            if (await verifyMp3Blob(candidateBlob)) {
+              blob = candidateBlob;
+              break;
+            }
+          } catch (err) {
+            if (signal.aborted) throw err;
+          }
         }
-        const blob = await res.blob();
-        const valid = await verifyMp3Blob(blob);
-        if (!valid) {
-          throw new Error(`${ayah.numberInSurah}-oyat audio fayli tekshiruvdan oʻtmadi.`);
+        if (!blob) {
+          throw new Error(`${ayah.numberInSurah}-oyat audiosini yuklab boʻlmadi.`);
         }
         await saveMediaBlob({
           id: key,

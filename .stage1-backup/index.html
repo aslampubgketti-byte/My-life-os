@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>MY LIFE OS — Shaxsiy Rivojlanish Tizimi</title>
+    <meta name="description" content="Shaxsiy rivojlanish tizimi: vazifalar, odatlar, sport, ovqatlanish, ingliz va arab tillari, islomiy kundalik, moliya, maqsadlar va AI murabbiy." />
+    <meta property="og:title" content="MY LIFE OS" />
+    <meta property="og:description" content="Shaxsiy rivojlanish tizimi: vazifalar, odatlar, sport, ovqatlanish, ingliz va arab tillari, islomiy kundalik, moliya, maqsadlar va AI murabbiy." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#070B14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#E8F1FF" media="(prefers-color-scheme: light)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MY LIFE OS" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var mode = null;
+          var authUid = null;
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf('firebase:authUser:') === 0) {
+              var u = JSON.parse(localStorage.getItem(k) || 'null');
+              if (u && typeof u.uid === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(u.uid)) {
+                authUid = u.uid;
+                break;
+              }
+            }
+          }
+          var keys = authUid
+            ? ['my_life_os_state_v2:uid:' + authUid]
+            : ['my_life_os_state_v2:guest', 'my_life_os_state_v1'];
+          for (var j = 0; j < keys.length; j++) {
+            var raw = localStorage.getItem(keys[j]);
+            if (!raw) continue;
+            var parsed = JSON.parse(raw);
+            var t = parsed && parsed.settings && parsed.settings.theme;
+            if (t === 'light' || t === 'dark' || t === 'system') {
+              mode = t;
+              break;
+            }
+          }
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', Boolean(isDark));
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var m = 0; m < metas.length; m++) {
+            metas[m].setAttribute('content', isDark ? '#070B14' : '#E8F1FF');
+          }
+        } catch (e) {
+          /* Ignore storage/JSON errors in restricted webviews; React applies authoritative theme on mount. */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

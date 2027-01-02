@@ -3,14 +3,26 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
+  BookOpen,
+  Brain,
   Check,
+  CheckCircle2,
+  Clock,
+  Dumbbell,
   Eye,
   EyeOff,
+  Flame,
+  FolderKanban,
   Pencil,
   Plus,
   RotateCcw,
+  ShieldCheck,
+  ShieldOff,
   SlidersHorizontal,
+  Target,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import {
   AppDataState,
@@ -21,7 +33,6 @@ import {
   TaskPriority,
 } from '../types';
 import {
-  DEFAULT_DASHBOARD_WIDGETS,
   DEFAULT_LIFE_AREAS,
   createDefaultDashboardPrefs,
 } from '../lib/db';
@@ -39,13 +50,12 @@ import {
 } from '../lib/utils';
 import {priorityLabels, taskCategoryLabels, copy} from '../lib/i18n';
 import {getPhoneUsageForDate} from '../lib/safeModeEngine';
+import {VISUAL_ASSETS, VisualAssetKey} from '../lib/visualAssets';
 import {QuickNotesStrip} from './QuickCapture';
 import {
   Card,
   ConfirmDialog,
-  EmptyState,
   GlassAnimatedNumber,
-  GlassSectionHeader,
   ProgressRing,
   Sheet,
   inputCls,
@@ -53,7 +63,7 @@ import {
   primaryBtnCls,
   secondaryBtnCls,
 } from './ui';
-import {GlassVisualHero} from './visuals';
+import {EmptyStateIllustration, GlassVisualHero} from './visuals';
 
 interface Props {
   state: AppDataState;
@@ -61,7 +71,11 @@ interface Props {
   onNavigate: (section: NavSection) => void;
 }
 
+type PriorityTab = 'attention' | 'upcoming' | 'completed';
+
 const CATEGORIES: TaskCategory[] = ['discipline', 'education', 'fitness', 'finance', 'worship', 'personal'];
+
+const RIGHT_RAIL_WIDGETS = new Set<DashboardWidgetId>(['weeklyChart', 'priorityOverview', 'smartInsights']);
 
 const WIDGET_LABELS: Record<DashboardWidgetId, {uz: string; en: string}> = {
   overviewStats: {uz: 'Asosiy koʻrsatkichlar', en: 'Overview Stats'},
@@ -82,6 +96,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
   const thisMonth = today.slice(0, 7);
   const in7Days = dateOffsetISO(7, today);
   const prefs = state.dashboardPrefs ?? createDefaultDashboardPrefs();
+
   const greeting = useMemo(() => {
     const h = new Date().getHours();
     if (lang === 'uz') {
@@ -96,6 +111,8 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
 
   const [selectedDate, setSelectedDate] = useState(today);
   const [categoryFilter, setCategoryFilter] = useState<'all' | TaskCategory>('all');
+  const [priorityTab, setPriorityTab] = useState<PriorityTab>('attention');
+  const [hoveredBarIso, setHoveredBarIso] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
@@ -110,6 +127,7 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
   const [taskDate, setTaskDate] = useState(today);
 
   const dayProgress = useMemo(() => computeDailyProgress(state, selectedDate), [state, selectedDate]);
+  const remainingTasks = Math.max(0, dayProgress.tasksTotal - dayProgress.tasksDone);
   const streak = useMemo(() => computeOverallStreak(state), [state]);
   const weekDates = useMemo(() => getWeekDates(today, state.settings.weekStartDay), [today, state.settings.weekStartDay]);
   const isSunday = useMemo(() => new Date(`${today}T12:00:00`).getDay() === 0, [today]);
@@ -365,63 +383,117 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
     onUpdate((prev) => ({...prev, dashboardPrefs: {...prefs, visibleAreas: list}}));
   };
 
-  const renderWidget = (id: DashboardWidgetId) => {
+  const heroSubtitle = useMemo(() => {
+    if (dayProgress.tasksTotal === 0) {
+      return lang === 'uz' ? 'Bugun uchun hali vazifa rejalashtirilmagan' : 'No tasks scheduled for this day yet';
+    }
+    if (remainingTasks === 0) {
+      return lang === 'uz' ? 'Bugungi barcha vazifalar bajarilgan' : 'All tasks complete for today';
+    }
+    return lang === 'uz'
+      ? `Bugun bajarilishi kerak: ${remainingTasks} ta vazifa`
+      : `${remainingTasks} task${remainingTasks === 1 ? '' : 's'} remaining today`;
+  }, [dayProgress.tasksTotal, remainingTasks, lang]);
+
+  const habitPct = dayProgress.habitsTotal > 0 ? Math.min(100, Math.round((dayProgress.habitsDone / dayProgress.habitsTotal) * 100)) : 0;
+
+  const isCompact = prefs.layout === 'compact';
+
+  const renderWidget = (id: DashboardWidgetId, opts?: {inRail?: boolean}) => {
     if (prefs.hiddenWidgets.includes(id)) return null;
-    const isCompact = prefs.layout === 'compact';
+    const inRail = Boolean(opts?.inRail);
 
     switch (id) {
       case 'overviewStats':
         return (
-          <div key={id} className={`grid grid-cols-1 lg:grid-cols-2 ${isCompact ? 'gap-3' : 'gap-4'} items-stretch`}>
-            <div className={`${isCompact ? 'p-4' : 'p-5'} rounded-[22px] glass-elevated flex items-center gap-5`}>
-              <ProgressRing percent={dayProgress.percent} size={isCompact ? 76 : 92} stroke={8} />
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <p className="text-xs font-medium text-[var(--lg-text-secondary)]">
-                  {lang === 'uz' ? 'Kunlik bajarilish' : 'Daily completion'}
+          <Card
+            key={id}
+            className="rounded-[20px] overflow-hidden grid grid-cols-2 lg:grid-cols-4"
+          >
+            {/* Habits */}
+            <button
+              type="button"
+              onClick={() => onNavigate('habits')}
+              className={`${isCompact ? 'p-4' : 'p-4 sm:p-5'} text-left group cursor-pointer hover:bg-[var(--lg-surface-subtle)] transition-colors border-b border-r lg:border-b-0 border-[var(--lg-border)] flex flex-col justify-between min-h-[88px] sm:min-h-[96px]`}
+            >
+              <span className="text-xs font-medium text-[var(--lg-text-secondary)]">
+                {lang === 'uz' ? 'Odatlar' : 'Habits'}
+              </span>
+              <div className="mt-2 space-y-2">
+                <p className="text-2xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-none tabular-nums text-[var(--lg-text)] group-hover:text-[var(--lg-accent-text)] transition-colors">
+                  <GlassAnimatedNumber value={dayProgress.habitsDone} />
+                  <span className="text-base font-medium text-[var(--lg-text-secondary)]">/{dayProgress.habitsTotal}</span>
                 </p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <div>
-                    <p className="text-lg font-bold tabular-nums text-[var(--lg-text)]">
-                      <GlassAnimatedNumber value={dayProgress.tasksDone} />/{dayProgress.tasksTotal}
-                    </p>
-                    <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Bajarilgan' : 'Tasks done'}</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold tabular-nums text-[var(--lg-text)]">
-                      <GlassAnimatedNumber value={Math.max(0, dayProgress.tasksTotal - dayProgress.tasksDone)} />
-                    </p>
-                    <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Qolgan' : 'Remaining'}</p>
-                  </div>
+                <div className="h-1 w-full rounded-full bg-[var(--lg-surface-hover)] overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-[var(--lg-accent)] transition-[width] duration-300 ease-out"
+                    style={{width: `${habitPct}%`}}
+                  />
                 </div>
               </div>
-            </div>
-            <Card className={`${isCompact ? 'p-4' : 'p-5'} grid grid-cols-2 gap-x-4 gap-y-3`}>
-              <button type="button" onClick={() => onNavigate('habits')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-all active:scale-[0.98]">
-                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Odatlar' : 'Habits'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)] transition-colors">
-                  <GlassAnimatedNumber value={dayProgress.habitsDone} />/{dayProgress.habitsTotal}
+            </button>
+
+            {/* Workout */}
+            <button
+              type="button"
+              onClick={() => onNavigate('fitness')}
+              className={`${isCompact ? 'p-4' : 'p-4 sm:p-5'} text-left group cursor-pointer hover:bg-[var(--lg-surface-subtle)] transition-colors border-b lg:border-b-0 lg:border-r border-[var(--lg-border)] flex flex-col justify-between min-h-[88px] sm:min-h-[96px]`}
+            >
+              <span className="text-xs font-medium text-[var(--lg-text-secondary)]">
+                {lang === 'uz' ? 'Mashgʻulot' : 'Workout'}
+              </span>
+              <div className="mt-2 flex items-center justify-between gap-1.5 min-w-0">
+                <p className="text-[16px] min-[390px]:text-[18px] min-[430px]:text-[22px] lg:text-[17px] xl:text-[24px] font-semibold tracking-[-0.02em] leading-tight text-[var(--lg-text)] group-hover:text-[var(--lg-accent-text)] transition-colors whitespace-nowrap">
+                  {dayProgress.workoutDone ? (lang === 'uz' ? 'Bajarildi' : 'Done') : (lang === 'uz' ? 'Kutilmoqda' : 'Pending')}
                 </p>
-              </button>
-              <button type="button" onClick={() => onNavigate('fitness')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-all active:scale-[0.98]">
-                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Mashgʻulot' : 'Workout'}</p>
-                <p className="text-xl font-bold mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)] transition-colors">
-                  {dayProgress.workoutDone ? (lang === 'uz' ? 'Bajarildi' : 'Done') : lang === 'uz' ? 'Yoʻq' : 'Pending'}
+                {dayProgress.workoutDone ? (
+                  <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--lg-accent-text)] shrink-0" aria-hidden="true" />
+                ) : (
+                  <Dumbbell className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--lg-text-secondary)] shrink-0" aria-hidden="true" />
+                )}
+              </div>
+            </button>
+
+            {/* Learning */}
+            <button
+              type="button"
+              onClick={() => onNavigate('learning')}
+              className={`${isCompact ? 'p-4' : 'p-4 sm:p-5'} text-left group cursor-pointer hover:bg-[var(--lg-surface-subtle)] transition-colors border-r border-[var(--lg-border)] flex flex-col justify-between min-h-[88px] sm:min-h-[96px]`}
+            >
+              <span className="text-xs font-medium text-[var(--lg-text-secondary)]">
+                {lang === 'uz' ? 'Oʻqish' : 'Learning'}
+              </span>
+              <div className="mt-2 space-y-1">
+                <p className="text-2xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-none tabular-nums text-[var(--lg-text)] group-hover:text-[var(--lg-accent-text)] transition-colors">
+                  <GlassAnimatedNumber value={dayProgress.learningMin} />{' '}
+                  <span className="text-sm font-medium text-[var(--lg-text-secondary)]">{t.minutesShort}</span>
                 </p>
-              </button>
-              <button type="button" onClick={() => onNavigate('learning')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-all active:scale-[0.98]">
-                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Oʻqish' : 'Learning'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-text)] group-hover:text-[var(--lg-accent)] transition-colors">
-                  <GlassAnimatedNumber value={dayProgress.learningMin} /> {t.minutesShort}
+                <p className="text-[11px] text-[var(--lg-text-secondary)]">
+                  {lang === 'uz' ? 'Bugungi faol vaqt' : 'Logged today'}
                 </p>
-              </button>
-              <button type="button" onClick={() => onNavigate('focus')} className="text-left group cursor-pointer rounded-xl p-1 -m-1 hover:bg-[var(--lg-surface-subtle)] transition-all active:scale-[0.98]">
-                <p className="text-xs text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'Seriya' : 'Streak'}</p>
-                <p className="text-xl font-bold tabular-nums mt-0.5 text-[var(--lg-accent)]">
-                  <GlassAnimatedNumber value={streak} /> {lang === 'uz' ? 'kun' : 'd'}
+              </div>
+            </button>
+
+            {/* Streak */}
+            <button
+              type="button"
+              onClick={() => onNavigate('focus')}
+              className={`${isCompact ? 'p-4' : 'p-4 sm:p-5'} text-left group cursor-pointer hover:bg-[var(--lg-surface-subtle)] transition-colors flex flex-col justify-between min-h-[88px] sm:min-h-[96px]`}
+            >
+              <span className="text-xs font-medium text-[var(--lg-text-secondary)]">
+                {lang === 'uz' ? 'Seriya' : 'Streak'}
+              </span>
+              <div className="mt-2 space-y-1">
+                <p className="text-2xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-none tabular-nums text-[var(--lg-accent-text)]">
+                  <GlassAnimatedNumber value={streak} />{' '}
+                  <span className="text-sm font-medium text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'kun' : 'd'}</span>
                 </p>
-              </button>
-            </Card>
-          </div>
+                <p className="text-[11px] text-[var(--lg-text-secondary)]">
+                  {lang === 'uz' ? 'Uzluksiz marom' : 'Active rhythm'}
+                </p>
+              </div>
+            </button>
+          </Card>
         );
 
       case 'disciplineSummary': {
@@ -439,22 +511,25 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
         const activeReminders = state.reminders.filter((r) => r.enabled).length;
 
         return (
-          <Card key={id} className={`${isCompact ? 'p-3.5' : 'p-4'} space-y-3`}>
-            <h2 className="os-eyebrow">
-              {lang === 'uz' ? 'Raqamli intizom va qazo' : 'Digital Discipline & Qaza'}
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <Card key={id} className="rounded-[20px] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[var(--lg-border)] flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+                {lang === 'uz' ? 'Raqamli intizom va qazo' : 'Digital discipline & qaza'}
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4">
               <button
                 type="button"
                 onClick={() => onNavigate('wellbeing')}
-                className="p-3 rounded-2xl glass-surface-subtle hover:border-[var(--lg-border-strong)] text-left cursor-pointer transition-all active:scale-[0.98]"
+                className="p-4 sm:p-5 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer border-b sm:border-b-0 border-r border-[var(--lg-border)]"
               >
-                <p className="text-[11px] text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Telefon (bugun)' : 'Phone today'}</p>
-                <p className="text-sm font-semibold tabular-nums text-[var(--lg-text)] mt-0.5">
-                  {phoneToday}/{state.digitalWellbeing.dailyPhoneLimitMin} {t.minutesShort}
+                <p className="text-xs text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Telefon (bugun)' : 'Phone today'}</p>
+                <p className="text-lg sm:text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--lg-text)] mt-1">
+                  {phoneToday}
+                  <span className="text-xs font-normal text-[var(--lg-text-secondary)]">/{state.digitalWellbeing.dailyPhoneLimitMin} {t.minutesShort}</span>
                 </p>
                 {limitedApps.length > 0 && (
-                  <p className="text-[11px] text-[var(--lg-text-muted)] tabular-nums mt-0.5">
+                  <p className="text-[11px] text-[var(--lg-text-secondary)] tabular-nums mt-0.5">
                     {lang === 'uz' ? `Limit: ${remainingLimitApps}/${limitedApps.length} qolgan` : `${remainingLimitApps}/${limitedApps.length} limits left`}
                   </p>
                 )}
@@ -462,28 +537,33 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
               <button
                 type="button"
                 onClick={() => onNavigate('safeMode')}
-                className="p-3 rounded-2xl glass-surface-subtle hover:border-[var(--lg-border-strong)] text-left cursor-pointer transition-all active:scale-[0.98]"
+                className="p-4 sm:p-5 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer border-b sm:border-b-0 sm:border-r border-[var(--lg-border)]"
               >
-                <p className="text-[11px] text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Xavfsiz rejim' : 'Safe Mode'}</p>
-                <p className={`text-sm font-semibold mt-0.5 ${state.safeMode.enabled ? 'text-[var(--lg-accent)]' : 'text-[var(--lg-text-muted)]'}`}>
-                  {state.safeMode.enabled ? (lang === 'uz' ? 'Faol' : 'On') : (lang === 'uz' ? 'Oʻchiq' : 'Off')}
+                <p className="text-xs text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Xavfsiz rejim' : 'Safe Mode'}</p>
+                <p className={`text-lg sm:text-[20px] font-semibold tracking-[-0.02em] mt-1 inline-flex items-center gap-1.5 ${state.safeMode.enabled ? 'text-[var(--lg-accent-text)]' : 'text-[var(--lg-text-secondary)]'}`}>
+                  {state.safeMode.enabled ? (
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{state.safeMode.enabled ? (lang === 'uz' ? 'Faol' : 'On') : (lang === 'uz' ? 'Oʻchiq' : 'Off')}</span>
                 </p>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('qaza')}
-                className="p-3 rounded-2xl glass-surface-subtle hover:border-[var(--lg-border-strong)] text-left cursor-pointer transition-all active:scale-[0.98]"
+                className="p-4 sm:p-5 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer border-r border-[var(--lg-border)]"
               >
-                <p className="text-[11px] text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Qazo (bugun)' : 'Qaza today'}</p>
-                <p className="text-sm font-semibold tabular-nums text-[var(--lg-text)] mt-0.5">{qazaToday}</p>
+                <p className="text-xs text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Qazo (bugun)' : 'Qaza today'}</p>
+                <p className="text-lg sm:text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--lg-text)] mt-1">{qazaToday}</p>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('reminders')}
-                className="p-3 rounded-2xl glass-surface-subtle hover:border-[var(--lg-border-strong)] text-left cursor-pointer transition-all active:scale-[0.98]"
+                className="p-4 sm:p-5 text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer"
               >
-                <p className="text-[11px] text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Faol eslatmalar' : 'Upcoming alerts'}</p>
-                <p className="text-sm font-semibold tabular-nums text-[var(--lg-text)] mt-0.5">{activeReminders}</p>
+                <p className="text-xs text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? 'Faol eslatmalar' : 'Upcoming alerts'}</p>
+                <p className="text-lg sm:text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-[var(--lg-text)] mt-1">{activeReminders}</p>
               </button>
             </div>
           </Card>
@@ -493,76 +573,151 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
       case 'smartInsights':
         if (smartInsights.length === 0) return null;
         return (
-          <Card key={id} className="p-4 space-y-2.5">
-            <h2 className="os-eyebrow">
-              {lang === 'uz' ? 'Maʼlumotlarga asoslangan kuzatuvlar' : 'Smart Insights (Recorded Data Only)'}
+          <Card key={id} className="rounded-[20px] p-5 space-y-3">
+            <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+              {lang === 'uz' ? 'Aqlli kuzatuvlar' : 'Smart insights'}
             </h2>
-            <ul className="space-y-1.5 text-sm text-[var(--lg-text)]">
+            <ul className="space-y-2 text-sm text-[var(--lg-text)]">
               {smartInsights.map((m, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="text-[var(--lg-accent)] font-bold">·</span>
-                  <span>{m}</span>
+                <li key={i} className="flex items-start gap-2.5 leading-snug">
+                  <span className="text-[var(--lg-accent-text)] font-bold shrink-0" aria-hidden="true">·</span>
+                  <span className="text-[13px] text-[var(--lg-text-secondary)]">{m}</span>
                 </li>
               ))}
             </ul>
           </Card>
         );
 
-      case 'priorityOverview':
-        return (
-          <div key={id} className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[
-              {title: lang === 'uz' ? 'Eʼtibor talab qiladi' : 'Needs attention', items: priorityOverview.needsAttention},
-              {title: lang === 'uz' ? 'Yaqin ustuvorliklar' : 'Upcoming priorities', items: priorityOverview.upcoming},
-              {title: lang === 'uz' ? 'Yaqinda bajarilgan' : 'Completed recently', items: priorityOverview.completedRecently},
-            ].map((col) => (
-              <Card key={col.title} className="p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-[var(--lg-text)]">{col.title}</h3>
-                  <span className="text-xs text-[var(--lg-text-muted)] tabular-nums">{col.items.length}</span>
+      case 'priorityOverview': {
+        const groups: {id: PriorityTab; label: string; items: typeof priorityOverview.needsAttention}[] = [
+          {id: 'attention', label: lang === 'uz' ? 'Eʼtibor' : 'Attention', items: priorityOverview.needsAttention},
+          {id: 'upcoming', label: lang === 'uz' ? 'Yaqin' : 'Upcoming', items: priorityOverview.upcoming},
+          {id: 'completed', label: lang === 'uz' ? 'Bajarilgan' : 'Done', items: priorityOverview.completedRecently},
+        ];
+
+        if (inRail) {
+          const activeGroup = groups.find((g) => g.id === priorityTab) ?? groups[0];
+          return (
+            <Card key={id} className="rounded-[20px] overflow-hidden">
+              <div className="px-4 pt-4 pb-3 border-b border-[var(--lg-border)] space-y-3">
+                <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+                  {lang === 'uz' ? 'Ustuvorlik sharhi' : 'Priority focus'}
+                </h2>
+                <div
+                  role="tablist"
+                  aria-label={lang === 'uz' ? 'Ustuvorlik boʻlimlari' : 'Priority sections'}
+                  className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[var(--lg-surface-subtle)]"
+                >
+                  {groups.map((g) => {
+                    const active = g.id === priorityTab;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setPriorityTab(g.id)}
+                        className={`min-h-[34px] px-2 rounded-[9px] text-xs font-medium transition-all cursor-pointer whitespace-nowrap truncate flex items-center justify-center gap-1 ${
+                          active
+                            ? 'bg-[var(--lg-surface-base)] dark:bg-[var(--lg-surface-elevated-base)] text-[var(--lg-text)] shadow-sm'
+                            : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
+                        }`}
+                      >
+                        <span className="truncate">{g.label}</span>
+                        <span className={`tabular-nums text-[11px] ${active ? 'text-[var(--lg-text-secondary)]' : 'text-[var(--lg-text-secondary)]/85'}`}>{g.items.length}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                {col.items.length === 0 ? (
-                  <p className="text-xs text-[var(--lg-text-muted)]">—</p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {col.items.map((it, idx) => (
-                      <li key={idx}>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(it.target)}
-                          className="w-full text-left text-xs py-1 text-[var(--lg-text)] hover:text-[var(--lg-accent)] transition-colors cursor-pointer flex items-center justify-between gap-2"
-                        >
-                          <span className="truncate font-medium">{it.label}</span>
-                          <span className="text-[11px] text-[var(--lg-text-muted)] tabular-nums shrink-0">{it.sub}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            ))}
-          </div>
+              </div>
+              {activeGroup.items.length === 0 ? (
+                <p className="px-4 py-5 text-xs text-center text-[var(--lg-text-secondary)]">
+                  {lang === 'uz' ? 'Hozircha yozuv yoʻq' : 'Nothing here right now'}
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--lg-border)]">
+                  {activeGroup.items.map((it, idx) => (
+                    <li key={idx}>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(it.target)}
+                        className="w-full px-4 py-2.5 min-h-[44px] text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+                      >
+                        <span className="text-[13px] font-medium text-[var(--lg-text)] truncate">{it.label}</span>
+                        <span className="text-[11px] text-[var(--lg-text-secondary)] tabular-nums shrink-0">{it.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          );
+        }
+
+        // Full-width standalone rendering: open 3-column hairline ledger (zero nested boxes)
+        return (
+          <Card key={id} className="rounded-[20px] overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--lg-border)]">
+              {[
+                {title: lang === 'uz' ? 'Eʼtibor talab qiladi' : 'Needs attention', items: priorityOverview.needsAttention},
+                {title: lang === 'uz' ? 'Yaqin ustuvorliklar' : 'Upcoming priorities', items: priorityOverview.upcoming},
+                {title: lang === 'uz' ? 'Yaqinda bajarilgan' : 'Completed recently', items: priorityOverview.completedRecently},
+              ].map((col) => (
+                <div key={col.title} className="p-5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-[var(--lg-text)]">{col.title}</h3>
+                    <span className="text-xs text-[var(--lg-text-secondary)] tabular-nums">{col.items.length}</span>
+                  </div>
+                  {col.items.length === 0 ? (
+                    <p className="text-xs text-[var(--lg-text-secondary)]">—</p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {col.items.map((it, idx) => (
+                        <li key={idx}>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(it.target)}
+                            className="w-full text-left text-[13px] py-1.5 text-[var(--lg-text)] hover:text-[var(--lg-accent-text)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate font-medium">{it.label}</span>
+                            <span className="text-[11px] text-[var(--lg-text-secondary)] tabular-nums shrink-0">{it.sub}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
         );
+      }
 
       case 'lifeAreas': {
         const shown = areaMetrics.filter((a) => prefs.visibleAreas.includes(a.id));
         if (shown.length === 0) return null;
         return (
-          <Card key={id} className="p-4 space-y-3">
-            <GlassSectionHeader
-              title={lang === 'uz' ? 'Hayot sohalari holati' : 'Life Overview'}
-              count={shown.length}
-            />
-            <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 ${isCompact ? 'gap-2' : 'gap-2.5'}`}>
+          <Card key={id} className="rounded-[20px] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[var(--lg-border)] flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+                {lang === 'uz' ? 'Hayot sohalari holati' : 'Life areas overview'}
+              </h2>
+              <span className="text-xs font-medium text-[var(--lg-text-secondary)] tabular-nums">{shown.length}</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
               {shown.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   onClick={() => onNavigate(a.target)}
-                  className="p-3 rounded-2xl glass-surface-subtle hover:border-[var(--lg-border-strong)] text-left transition-all active:scale-[0.98] cursor-pointer"
+                  className={`${
+                    isCompact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'
+                  } text-left hover:bg-[var(--lg-surface-subtle)] transition-colors cursor-pointer border-b border-r border-[var(--lg-border)] -mr-px -mb-px flex flex-col justify-between min-w-0`}
                 >
-                  <p className="text-[11px] text-[var(--lg-text-secondary)] truncate">{lang === 'uz' ? a.uz : a.en}</p>
-                  <p className="text-sm font-semibold tabular-nums text-[var(--lg-text)] mt-0.5 truncate">{a.value}</p>
+                  <p className="text-xs leading-snug text-[var(--lg-text-secondary)] line-clamp-2">{lang === 'uz' ? a.uz : a.en}</p>
+                  <p className="text-[15px] sm:text-[17px] font-semibold tracking-[-0.015em] tabular-nums text-[var(--lg-text)] mt-1 truncate">
+                    {a.value}
+                  </p>
                 </button>
               ))}
             </div>
@@ -572,51 +727,92 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
 
       case 'weeklyChart':
         return (
-          <Card key={id} className="p-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="text-xs font-medium text-[var(--lg-text-secondary)]">
-                {lang === 'uz' ? 'Haftalik samaradorlik' : 'Weekly productivity'}
-              </span>
+          <Card key={id} className="rounded-[20px] p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+                {lang === 'uz' ? 'Haftalik marom' : 'Weekly momentum'}
+              </h2>
               <span className="text-xs font-semibold tabular-nums text-[var(--lg-text)]">
-                <GlassAnimatedNumber value={weeklyAvg} format={(v) => `${Math.round(v)}%`} /> {lang === 'uz' ? 'oʻrtacha' : 'avg'}
+                <GlassAnimatedNumber value={weeklyAvg} format={(v) => `${Math.round(v)}%`} />{' '}
+                <span className="font-normal text-[var(--lg-text-secondary)]">{lang === 'uz' ? 'oʻrtacha' : 'avg'}</span>
               </span>
             </div>
-            <div className="grid grid-cols-7 gap-2 items-end h-20">
-              {weeklyChart.map((bar, idx) => (
-                <div key={bar.iso} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                  <div className="w-full max-w-[24px] h-14 bg-[var(--lg-surface-hover)] rounded-md overflow-hidden flex items-end">
-                    <div
-                      className={`w-full rounded-md animate-bar-grow ${
-                        bar.iso === selectedDate ? 'bg-[var(--lg-accent)]' : 'bg-[var(--lg-text-muted)]/55'
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 items-end pt-1">
+              {weeklyChart.map((bar, idx) => {
+                const isSelected = bar.iso === selectedDate;
+                const showValue = isSelected || hoveredBarIso === bar.iso;
+                return (
+                  <button
+                    key={bar.iso}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedDate(bar.iso)}
+                    onMouseEnter={() => setHoveredBarIso(bar.iso)}
+                    onMouseLeave={() => setHoveredBarIso((prev) => (prev === bar.iso ? null : prev))}
+                    aria-label={`${bar.label}: ${bar.percent}%`}
+                    className={`min-w-0 w-full flex flex-col items-center gap-1.5 py-1 px-0.5 rounded-[10px] justify-end cursor-pointer group transition-colors ${
+                      isSelected ? 'bg-[var(--lg-accent-soft)]/70 ring-1 ring-[var(--lg-accent-border)]' : 'hover:bg-[var(--lg-surface-subtle)]'
+                    }`}
+                  >
+                    <span
+                      className={`text-[11px] leading-none tabular-nums transition-opacity duration-150 ${
+                        showValue ? 'opacity-100 text-[var(--lg-text)] font-medium' : 'opacity-0'
                       }`}
-                      style={{
-                        height: `${Math.max(bar.percent > 0 ? 12 : 4, bar.percent)}%`,
-                        animationDelay: `${idx * 35}ms`,
-                      }}
-                    />
-                  </div>
-                  <span className={`text-[11px] tabular-nums ${bar.iso === selectedDate ? 'text-[var(--lg-accent)] font-semibold' : 'text-[var(--lg-text-secondary)]'}`}>
-                    {bar.label}
-                  </span>
-                </div>
-              ))}
+                    >
+                      {bar.percent}%
+                    </span>
+                    <div className="w-full max-w-[28px] h-28 bg-[var(--lg-surface-subtle)] rounded-md overflow-hidden flex items-end">
+                      <div
+                        className={`w-full rounded-t-[6px] animate-bar-grow transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--lg-accent-hover)] dark:bg-[var(--lg-accent)]'
+                            : bar.percent > 0
+                            ? 'bg-[var(--lg-accent)]/45 group-hover:bg-[var(--lg-accent)]/65'
+                            : 'bg-[var(--lg-border-strong)]'
+                        }`}
+                        style={{
+                          height: `${Math.max(bar.percent > 0 ? 10 : 4, bar.percent)}%`,
+                          animationDelay: `${idx * 30}ms`,
+                        }}
+                      />
+                    </div>
+                    <span
+                      className={`text-[11px] leading-none tabular-nums truncate max-w-full ${
+                        isSelected ? 'text-[var(--lg-accent-text)] font-semibold' : 'text-[var(--lg-text-secondary)]'
+                      }`}
+                    >
+                      {bar.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </Card>
         );
 
       case 'checklist':
         return (
-          <Card key={id} className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-[var(--lg-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="os-section-title">
-                  {lang === 'uz' ? 'Kunlik vazifalar roʻyxati' : 'Daily Checklist'}
-                </h2>
-                <p className="os-meta mt-0.5 tabular-nums">
-                  {dayProgress.tasksDone}/{dayProgress.tasksTotal} {lang === 'uz' ? 'bajarilgan' : 'done'} · {lang === 'uz' ? 'Suv' : 'Water'}: {waterToday}/{state.settings.dailyWaterGoalMl} ml
-                </p>
+          <Card key={id} className="rounded-[22px] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--lg-border)] space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[var(--lg-text)]">
+                    {lang === 'uz' ? 'Kunlik vazifalar roʻyxati' : 'Daily checklist'}
+                  </h2>
+                  <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5 tabular-nums">
+                    {dayProgress.tasksDone}/{dayProgress.tasksTotal} {lang === 'uz' ? 'bajarilgan' : 'done'} · {lang === 'uz' ? 'Suv' : 'Water'}: {waterToday}/{state.settings.dailyWaterGoalMl} ml
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className="min-h-[38px] px-3 rounded-[12px] glass-btn-secondary text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{lang === 'uz' ? 'Vazifa' : 'Task'}</span>
+                </button>
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setCategoryFilter('all')}
@@ -637,21 +833,31 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
               </div>
             </div>
             {filteredTasks.length === 0 ? (
-              <EmptyState
-                illustration="tasks"
-                title={lang === 'uz' ? 'Bu kunga vazifalar kiritilmagan' : 'No tasks scheduled for this day'}
-                description={lang === 'uz' ? 'Kam rejalang, koʻproq bajaring.' : 'Plan less, execute more.'}
-                action={
-                  <button type="button" onClick={openNew} className={secondaryBtnCls}>
-                    <Plus className="w-4 h-4" />
-                    {lang === 'uz' ? 'Birinchi vazifani qoʻshish' : 'Add first task'}
-                  </button>
-                }
-              />
+              <div className="px-4 sm:px-5 py-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-center xl:items-center justify-between gap-3.5 sm:gap-4 text-center sm:text-left lg:text-center xl:text-left animate-empty-rise">
+                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <EmptyStateIllustration kind="tasks" size="xs" />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-semibold text-[var(--lg-text)]">
+                      {lang === 'uz' ? 'Bu kunga vazifalar kiritilmagan' : 'No tasks scheduled for this day'}
+                    </p>
+                    <p className="text-xs text-[var(--lg-text-secondary)] leading-relaxed">
+                      {lang === 'uz' ? 'Kam rejalang, koʻproq bajaring.' : 'Plan less, execute more.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className={`${secondaryBtnCls} w-full sm:w-auto lg:w-full xl:w-auto px-4`}
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'uz' ? 'Birinchi vazifani qoʻshish' : 'Add first task'}</span>
+                </button>
+              </div>
             ) : (
               <ul className="divide-y divide-[var(--lg-border)]">
                 {filteredTasks.map((task) => (
-                  <li key={task.id} className="px-4 py-3 flex items-start gap-3 hover:bg-[var(--lg-surface-subtle)] transition-colors">
+                  <li key={task.id} className="px-5 py-3.5 flex items-start gap-2 hover:bg-[var(--lg-surface-subtle)] transition-colors">
                     <button
                       type="button"
                       onClick={() => toggleTask(task.id)}
@@ -660,31 +866,54 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
                           ? lang === 'uz' ? 'Bajarilmagan deb belgilash' : 'Mark incomplete'
                           : lang === 'uz' ? 'Bajarildi deb belgilash' : 'Mark complete'
                       }
-                      className={`mt-0.5 min-w-[28px] min-h-[28px] w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-all duration-150 active:scale-90 cursor-pointer ${
-                        task.completed
-                          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_2px_8px_-2px_var(--lg-accent)]'
-                          : 'border-[var(--lg-border-strong)] hover:border-[var(--lg-accent-border)]'
-                      }`}
+                      className="-ml-2 -mt-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 cursor-pointer group"
                     >
-                      {task.completed && <Check className="w-4 h-4 stroke-[2.5] animate-pop-in" />}
+                      <span
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-all duration-150 group-active:scale-90 ${
+                          task.completed
+                            ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_2px_8px_-2px_var(--lg-accent)]'
+                            : 'border-[var(--lg-border-strong)] group-hover:border-[var(--lg-accent-border)]'
+                        }`}
+                      >
+                        {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.5] animate-pop-in" />}
+                      </span>
                     </button>
                     <div className="min-w-0 flex-1 pt-0.5">
-                      <p className={`text-sm font-medium leading-snug ${task.completed ? 'line-through text-[var(--lg-text-muted)]' : 'text-[var(--lg-text)]'}`}>
+                      <p className={`text-[15px] font-medium leading-snug ${task.completed ? 'line-through text-[var(--lg-text-muted)]' : 'text-[var(--lg-text)]'}`}>
                         {task.title}
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-2 mt-0.5 text-xs text-[var(--lg-text-secondary)]">
+                      <div className="flex flex-wrap items-center gap-x-2 mt-1 text-xs text-[var(--lg-text-secondary)]">
                         <span>{taskCategoryLabels[lang][task.category]}</span>
-                        <span>·</span>
-                        <span className={task.priority === 'high' && !task.completed ? 'text-red-700 dark:text-red-400 font-medium' : ''}>
+                        <span aria-hidden="true">·</span>
+                        <span className={task.priority === 'high' && !task.completed ? 'text-[var(--lg-danger)] font-medium' : ''}>
                           {priorityLabels[lang][task.priority]}
                         </span>
-                        {task.time && (<><span>·</span><span className="tabular-nums">{task.time}</span></>)}
+                        {task.time && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">{task.time}</span>
+                          </>
+                        )}
                       </div>
-                      {task.notes && <p className="text-xs text-[var(--lg-text-secondary)] mt-1 whitespace-pre-wrap">{task.notes}</p>}
+                      {task.notes && <p className="text-xs text-[var(--lg-text-secondary)] mt-1.5 whitespace-pre-wrap max-w-[65ch]">{task.notes}</p>}
                     </div>
-                    <div className="flex items-center shrink-0">
-                      <button type="button" onClick={() => openEdit(task)} aria-label={t.edit} className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[var(--lg-text-muted)] hover:text-[var(--lg-text)] cursor-pointer"><Pencil className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => setDeleteId(task.id)} aria-label={t.delete} className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[var(--lg-text-muted)] hover:text-red-600 dark:hover:text-red-400 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                    <div className="flex items-center shrink-0 -mr-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(task)}
+                        aria-label={t.edit}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)] hover:bg-[var(--lg-surface-hover)] cursor-pointer transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteId(task.id)}
+                        aria-label={t.delete}
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[var(--lg-text-secondary)] hover:text-[var(--lg-danger)] hover:bg-[var(--lg-danger-soft)] cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </li>
                 ))}
@@ -696,72 +925,258 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
       case 'quickNotes':
         return <QuickNotesStrip key={id} state={state} onUpdate={onUpdate} />;
 
-      case 'shortcuts':
+      case 'shortcuts': {
+        const portalItems: {
+          key: NavSection;
+          title: string;
+          sub: string;
+          icon: React.ComponentType<{className?: string}>;
+          asset: VisualAssetKey;
+        }[] = [
+          {
+            key: 'brain',
+            title: lang === 'uz' ? 'Ikkinchi miya' : 'Second Brain',
+            sub: `${state.brainNotes.length} ${lang === 'uz' ? 'ta qayd' : 'notes'}`,
+            icon: Brain,
+            asset: 'education',
+          },
+          {
+            key: 'projects',
+            title: lang === 'uz' ? 'Loyihalar' : 'Projects',
+            sub: `${state.projects.filter((p) => p.status === 'in_progress').length} ${lang === 'uz' ? 'faol' : 'active'}`,
+            icon: FolderKanban,
+            asset: 'dashboard',
+          },
+          {
+            key: 'antiProcrastination',
+            title: lang === 'uz' ? 'Boshlash rejimi' : 'Anti-Procrastination',
+            sub: lang === 'uz' ? 'Kichik qadamdan boshlang' : 'Start with smallest step',
+            icon: Zap,
+            asset: 'goals',
+          },
+          {
+            key: 'reading',
+            title: lang === 'uz' ? 'Kitoblar va mutolaa' : 'Reading Tracker',
+            sub: `${state.books.length} ${lang === 'uz' ? 'kitob' : 'books'}`,
+            icon: BookOpen,
+            asset: 'library',
+          },
+          {
+            key: 'timeAudit',
+            title: lang === 'uz' ? 'Vaqt auditi' : 'Time Audit',
+            sub: lang === 'uz' ? 'Kunlik vaqt taqsimoti' : 'Track daily hours',
+            icon: Clock,
+            asset: 'dashboard',
+          },
+          {
+            key: 'goals',
+            title: lang === 'uz' ? 'Maqsadlar' : 'Goals',
+            sub: `${state.goals.length} ${lang === 'uz' ? 'ta maqsad' : 'goals'}`,
+            icon: Target,
+            asset: 'goals',
+          },
+        ];
+
         return (
-          <div key={id} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[
-              {key: 'brain' as NavSection, title: lang === 'uz' ? 'Ikkinchi miya' : 'Second Brain', sub: `${state.brainNotes.length} ${lang === 'uz' ? 'ta qayd' : 'notes'}`},
-              {key: 'projects' as NavSection, title: lang === 'uz' ? 'Loyihalar' : 'Projects', sub: `${state.projects.filter((p) => p.status === 'in_progress').length} ${lang === 'uz' ? 'faol' : 'active'}`},
-              {key: 'antiProcrastination' as NavSection, title: lang === 'uz' ? 'Boshlash rejimi' : 'Anti-Procrastination', sub: lang === 'uz' ? 'Kichik qadamdan boshlang' : 'Start with smallest step'},
-              {key: 'reading' as NavSection, title: lang === 'uz' ? 'Kitoblar va mutolaa' : 'Reading Tracker', sub: `${state.books.length} ${lang === 'uz' ? 'kitob' : 'books'}`},
-              {key: 'timeAudit' as NavSection, title: lang === 'uz' ? 'Vaqt auditi' : 'Time Audit', sub: lang === 'uz' ? 'Kunlik vaqt taqsimoti' : 'Track daily hours'},
-              {key: 'goals' as NavSection, title: lang === 'uz' ? 'Maqsadlar' : 'Goals', sub: `${state.goals.length} ${lang === 'uz' ? 'ta maqsad' : 'goals'}`},
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => onNavigate(item.key)}
-                className="p-4 glass-card flex items-center justify-between gap-3 text-left hover:border-[var(--lg-border-strong)] active:scale-[0.99] transition-all cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--lg-text)] truncate">{item.title}</p>
-                  <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5 tabular-nums">{item.sub}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[var(--lg-accent)] shrink-0" />
-              </button>
-            ))}
+          <div key={id} className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {portalItems.map((item) => {
+              const Icon = item.icon;
+              const assetMeta = VISUAL_ASSETS[item.asset];
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigate(item.key)}
+                  className="group relative overflow-hidden min-h-[104px] rounded-[20px] p-4 glass-card glass-card-interactive flex flex-col justify-between text-left hover:-translate-y-[1px] transition-all cursor-pointer"
+                >
+                  {/* Subtle right-anchored architectural photo peek reusing existing bundled assets */}
+                  <img
+                    src={assetMeta.src}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="pointer-events-none select-none absolute inset-y-0 right-0 w-[56%] h-full object-cover opacity-[0.14] dark:opacity-[0.26] transition-opacity duration-200 group-hover:opacity-[0.22] dark:group-hover:opacity-[0.34]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--lg-surface-base)] via-[var(--lg-surface-base)]/88 to-transparent"
+                  />
+                  <div className="relative z-10 w-full flex items-center justify-between gap-2">
+                    <span className="w-8 h-8 rounded-[10px] bg-[var(--lg-accent-soft)] text-[var(--lg-accent-text)] flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px] stroke-[1.75]" aria-hidden="true" />
+                    </span>
+                    <ArrowUpRight
+                      className="w-4 h-4 text-[var(--lg-text-secondary)] group-hover:text-[var(--lg-accent-text)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="relative z-10 min-w-0 pt-3">
+                    <p className="text-[14px] sm:text-[15px] font-semibold tracking-[-0.01em] leading-snug text-[var(--lg-text)] line-clamp-2">{item.title}</p>
+                    <p className="text-xs leading-snug text-[var(--lg-text-secondary)] mt-0.5 tabular-nums line-clamp-2">{item.sub}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         );
+      }
 
       default:
         return null;
     }
   };
 
+  // Preserve exact user-chosen widget order while forming the 12-col Bento split
+  // whenever checklist is immediately followed by one or more right-rail widgets.
+  const orderedSections = useMemo(() => {
+    const visible = prefs.widgetOrder.filter((id) => !prefs.hiddenWidgets.includes(id));
+    const blocks: React.ReactNode[] = [];
+    let i = 0;
+
+    while (i < visible.length) {
+      const id = visible[i];
+      if (id === 'checklist') {
+        const railIds: DashboardWidgetId[] = [];
+        let j = i + 1;
+        while (j < visible.length && RIGHT_RAIL_WIDGETS.has(visible[j])) {
+          const candidate = visible[j];
+          if (candidate !== 'smartInsights' || smartInsights.length > 0) {
+            railIds.push(candidate);
+          }
+          j += 1;
+        }
+        if (railIds.length > 0) {
+          blocks.push(
+            <div key="bento-workspace" className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+              <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+                {renderWidget('checklist')}
+              </div>
+              <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-4">
+                {railIds.map((rid) => renderWidget(rid, {inRail: true}))}
+              </div>
+            </div>,
+          );
+          i = j;
+          continue;
+        }
+      }
+      blocks.push(renderWidget(id));
+      i += 1;
+    }
+
+    return blocks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    prefs.widgetOrder,
+    prefs.hiddenWidgets,
+    prefs.visibleAreas,
+    prefs.layout,
+    dayProgress,
+    streak,
+    weeklyChart,
+    weeklyAvg,
+    filteredTasks,
+    categoryFilter,
+    priorityTab,
+    hoveredBarIso,
+    smartInsights,
+    priorityOverview,
+    areaMetrics,
+    waterToday,
+    selectedDate,
+    lang,
+    state,
+  ]);
+
+  const heroDesktopAside = (
+    <div className="hidden sm:flex items-center gap-3 lg:gap-4 rounded-[22px] p-3.5 lg:p-4 bg-[#080B0A]/62 backdrop-blur-xl border border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_40px_-20px_rgba(0,0,0,0.65)]">
+      <ProgressRing percent={dayProgress.percent} size={76} stroke={7} tone="onDark" />
+      <div className="min-w-[84px] lg:min-w-[96px] space-y-1">
+        <p className="text-[20px] font-semibold tracking-[-0.02em] leading-none tabular-nums text-[#F5F7F5]">
+          <GlassAnimatedNumber value={dayProgress.tasksDone} />
+          <span className="text-sm font-medium text-[#DCE5DF]/82">/{dayProgress.tasksTotal}</span>
+        </p>
+        <p className="text-xs text-[#DCE5DF]/88 tabular-nums">
+          {remainingTasks > 0
+            ? lang === 'uz'
+              ? `${remainingTasks} ta qoldi`
+              : `${remainingTasks} left`
+            : lang === 'uz'
+            ? 'Tugallandi'
+            : 'All done'}
+        </p>
+        <p className="text-xs font-medium text-[#6EE7B7] tabular-nums inline-flex items-center gap-1 pt-0.5">
+          <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{streak} {lang === 'uz' ? 'kunlik seriya' : 'day streak'}</span>
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="os-page">
+      {/* Tier 1: Quiet Command Editorial Hero */}
       <GlassVisualHero
         asset="dashboard"
+        variant="command"
         lang={lang}
-        compact
+        compact={isCompact}
         eyebrow={formatDateReadable(selectedDate, lang)}
         title={selectedDate === today ? greeting : (lang === 'uz' ? 'Kunlik koʻrinish' : 'Daily View')}
-        description={
-          lang === 'uz'
-            ? `Bugungi bajarilish: ${dayProgress.percent}% · ${dayProgress.tasksDone}/${dayProgress.tasksTotal} vazifa · ${streak} kunlik seriya`
-            : `Today: ${dayProgress.percent}% · ${dayProgress.tasksDone}/${dayProgress.tasksTotal} tasks · ${streak}-day streak`
-        }
+        description={heroSubtitle}
+        aside={heroDesktopAside}
         actions={
           <>
             <button
               type="button"
+              onClick={openNew}
+              className={`${primaryBtnCls} flex-1 sm:flex-none px-5 font-semibold`}
+            >
+              <Plus className="w-4 h-4" />
+              <span>{lang === 'uz' ? 'Vazifa qoʻshish' : 'Add task'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setCustomizeOpen(true)}
-              className="min-h-[42px] px-3.5 rounded-[14px] bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-[#F5F7F5] text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[44px] w-[44px] sm:w-auto sm:px-4 rounded-[14px] bg-[#080B0A]/44 hover:bg-[#080B0A]/58 backdrop-blur-md border border-white/[0.20] text-[#F5F7F5] text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               aria-label={lang === 'uz' ? 'Bosh sahifani moslashtirish' : 'Customize dashboard'}
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">{lang === 'uz' ? 'Moslash' : 'Customize'}</span>
-            </button>
-            <button type="button" onClick={openNew} className={primaryBtnCls}>
-              <Plus className="w-4 h-4" />
-              {lang === 'uz' ? 'Vazifa' : 'Add task'}
             </button>
           </>
         }
-      />
+      >
+        {/* Mobile compact frosted completion summary inside hero */}
+        <div className="flex sm:hidden items-center gap-3.5 rounded-[18px] px-3.5 py-2.5 bg-[#080B0A]/62 backdrop-blur-xl border border-white/[0.16]">
+          <ProgressRing percent={dayProgress.percent} size={52} stroke={6} tone="onDark" />
+          <div className="min-w-0 flex-1 flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <p className="text-base font-semibold tabular-nums text-[#F5F7F5] leading-tight">
+                <GlassAnimatedNumber value={dayProgress.tasksDone} />
+                <span className="text-xs font-medium text-[#DCE5DF]/82">/{dayProgress.tasksTotal}</span>
+              </p>
+              <p className="text-[11px] text-[#DCE5DF]/88 truncate">
+                {remainingTasks > 0
+                  ? lang === 'uz'
+                    ? `${remainingTasks} ta qoldi`
+                    : `${remainingTasks} left`
+                  : lang === 'uz'
+                  ? 'Hammasi bajarildi'
+                  : 'All done'}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#6EE7B7] tabular-nums shrink-0">
+              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {streak}{lang === 'uz' ? 'k' : 'd'}
+            </span>
+          </div>
+        </div>
+      </GlassVisualHero>
 
-      {/* Horizontal Glass Week Selector */}
-      <div className="grid grid-cols-7 gap-1.5">
+      {/* Unified 1-Bar Horizontal Week Selector */}
+      <div className="rounded-[18px] glass-surface-subtle p-1 sm:p-1.5 grid grid-cols-7 gap-0.5 sm:gap-1 -mt-1">
         {weekDates.map((iso) => {
           const dNum = Number(iso.slice(8, 10));
           const isSelected = iso === selectedDate;
@@ -771,18 +1186,19 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
               key={iso}
               type="button"
               onClick={() => setSelectedDate(iso)}
-              className={`min-h-[56px] rounded-[16px] flex flex-col items-center justify-center gap-0.5 transition-all duration-150 cursor-pointer active:scale-[0.97] ${
+              aria-pressed={isSelected}
+              className={`min-h-[46px] sm:min-h-[48px] rounded-[13px] flex flex-col items-center justify-center gap-0.5 transition-all duration-150 cursor-pointer active:scale-[0.97] ${
                 isSelected
-                  ? 'glass-btn-primary border border-[var(--lg-accent-border)]'
-                  : 'glass-card text-[var(--lg-text)] hover:border-[var(--lg-border-strong)]'
+                  ? 'bg-[var(--lg-accent-hover)] dark:bg-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_6px_18px_-8px_var(--lg-accent)]'
+                  : isToday
+                  ? 'ring-1 ring-[var(--lg-accent-border)] bg-[var(--lg-accent-soft)]/50 text-[var(--lg-accent-text)] hover:bg-[var(--lg-accent-soft)]'
+                  : 'text-[var(--lg-text)] hover:bg-[var(--lg-surface-hover)]'
               }`}
             >
-              <span className={`text-[11px] font-medium ${isSelected ? 'opacity-90' : 'text-[var(--lg-text-secondary)]'}`}>
+              <span className={`text-[11px] font-medium ${isSelected ? 'opacity-95' : isToday ? 'text-[var(--lg-accent-text)]' : 'text-[var(--lg-text-secondary)]'}`}>
                 {shortDayLabel(iso, lang)}
               </span>
-              <span className="text-sm font-semibold tabular-nums">
-                {dNum}{isToday && !isSelected ? '·' : ''}
-              </span>
+              <span className="text-sm font-semibold tabular-nums leading-none">{dNum}</span>
             </button>
           );
         })}
@@ -790,12 +1206,12 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
 
       {/* Sunday Review Banner */}
       {isSunday && !weeklyReviewDone && (
-        <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60">
+        <Card className="rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--lg-accent-soft)] border-[var(--lg-accent-border)]">
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-semibold text-[var(--lg-text)]">
               {lang === 'uz' ? 'Yakshanba — haftalik tahlil vaqti' : 'Sunday — time for your weekly review'}
             </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            <p className="text-xs text-[var(--lg-text-secondary)] mt-0.5">
               {lang === 'uz' ? 'Haftadagi haqiqiy natijalarni tahlil qiling.' : 'Review this week’s actual progress.'}
             </p>
           </div>
@@ -806,8 +1222,8 @@ export const DashboardView: React.FC<Props> = ({state, onUpdate, onNavigate}) =>
         </Card>
       )}
 
-      {/* Customizable Widgets */}
-      {prefs.widgetOrder.map((wId) => renderWidget(wId))}
+      {/* Customizable Widgets (with dynamic 12-col Bento pairing) */}
+      {orderedSections}
 
       {/* Customize Sheet */}
       <Sheet open={customizeOpen} title={lang === 'uz' ? 'Bosh sahifani moslashtirish' : 'Customize Dashboard'} onClose={() => setCustomizeOpen(false)}>

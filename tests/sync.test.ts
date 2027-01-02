@@ -201,7 +201,9 @@ let getLocalStateRevision: typeof import('../src/lib/db').getLocalStateRevision;
 let createSyncCoordinator: typeof import('../src/lib/syncCoordinator').createSyncCoordinator;
 let getSyncCoordinator: typeof import('../src/lib/syncCoordinator').getSyncCoordinator;
 let setSyncCoordinatorForTests: typeof import('../src/lib/syncCoordinator').setSyncCoordinatorForTests;
-let SyncLockBusyError: typeof import('../src/lib/syncCoordinator').SyncLockBusyError;
+let SyncLockBusyError: typeof import('../src/lib/syncEngine').SyncLockBusyError;
+let getReducedMotionPreference: typeof import('../src/lib/motion').getReducedMotionPreference;
+let getDocumentVisibility: typeof import('../src/lib/motion').getDocumentVisibility;
 
 before(async () => {
   const syncMod = await import('../src/lib/syncEngine');
@@ -265,6 +267,9 @@ before(async () => {
   getSyncCoordinator = coordMod.getSyncCoordinator;
   setSyncCoordinatorForTests = coordMod.setSyncCoordinatorForTests;
   SyncLockBusyError = coordMod.SyncLockBusyError;
+  const motionMod = await import('../src/lib/motion');
+  getReducedMotionPreference = motionMod.getReducedMotionPreference;
+  getDocumentVisibility = motionMod.getDocumentVisibility;
 });
 
 beforeEach(() => {
@@ -4154,3 +4159,23 @@ test('73. Phase 2: Auth feedback sanitization covers SyncLockBusyError, unknown 
   assert.ok(accountViewSrc.includes('sanitizeErrorForDisplay(deleteError, lang)'));
 });
 
+test('74. testConnection aborts stalled backend probes cleanly before 10s timeout and invokes onTimeout cleanup', async () => {
+  let cleanedUp = false;
+  const res = await testConnection({
+    navigator: {onLine: true},
+    timeoutMs: 25,
+    probe: () => new Promise(() => {}),
+    onTimeout: async () => {
+      cleanedUp = true;
+    },
+  });
+  assert.equal(cleanedUp, true);
+  assert.equal(res.status, 'offline');
+});
+
+test('75. Phase 2.1 motion utilities (getReducedMotionPreference and getDocumentVisibility) return safe default states', () => {
+  const reduced = getReducedMotionPreference();
+  assert.equal(typeof reduced, 'boolean');
+  const vis = getDocumentVisibility();
+  assert.equal(vis === 'visible' || vis === 'hidden', true);
+});

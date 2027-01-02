@@ -216,12 +216,14 @@ function useSlidingIndicator<T extends HTMLElement>(activeKey: string | number) 
 
 export interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'elevated' | 'subtle';
+  material?: 'l1' | 'l2' | 'l3';
   interactive?: boolean;
   blur?: boolean;
 }
 
 export const GlassCard: React.FC<GlassCardProps> = ({
   variant = 'default',
+  material,
   interactive = false,
   blur = false,
   className = '',
@@ -229,12 +231,18 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   ...rest
 }) => {
   const variantCls =
-    variant === 'elevated'
+    material === 'l3'
+      ? 'celg-l3-hero rounded-[22px]'
+      : material === 'l1'
+      ? 'celg-l1-satin rounded-[18px]'
+      : material === 'l2'
+      ? 'celg-l2-optical'
+      : variant === 'elevated'
       ? 'glass-elevated rounded-[20px]'
       : variant === 'subtle'
       ? 'glass-surface-subtle rounded-[18px]'
       : 'glass-card';
-  const blurCls = blur && variant === 'default' ? 'glass-blur-subtle' : '';
+  const blurCls = blur && variant === 'default' && !material ? 'glass-blur-subtle' : '';
   const interactiveCls = interactive ? 'glass-card-interactive cursor-pointer' : '';
   return (
     <div className={`${variantCls} ${blurCls} ${interactiveCls} ${className}`} {...rest}>
@@ -353,14 +361,14 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
 }) => {
   const sz =
     size === 'sm'
-      ? 'w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl'
-      : 'w-11 h-11 min-w-[44px] min-h-[44px] rounded-[14px]';
+      ? 'w-9 h-9 min-w-[36px] min-h-[36px] rounded-full'
+      : 'w-11 h-11 min-w-[44px] min-h-[44px] rounded-full';
   const varCls =
     variant === 'primary'
       ? 'glass-btn-primary'
       : variant === 'secondary'
-      ? 'glass-btn-secondary'
-      : 'glass-btn-ghost';
+      ? 'glass-btn-secondary lg-droplet'
+      : 'glass-btn-ghost hover:border-[var(--lg-border-strong)]';
   return (
     <button
       type={type}
@@ -393,16 +401,16 @@ export const GlassNavigationBar: React.FC<{
   const {containerRef, rect, register} = useSlidingIndicator<HTMLDivElement>(activeItem);
 
   return (
-    <nav aria-label={resolvedLabel} className={`glass-chrome rounded-[26px] p-1.5 ${className}`}>
+    <nav aria-label={resolvedLabel} className={`glass-chrome rounded-full p-1.5 ${className}`}>
       <div
         ref={containerRef}
-        className="relative grid gap-1"
+        className="relative grid gap-0.5 min-[360px]:gap-1"
         style={{gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`}}
       >
         {rect && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 rounded-[18px] bg-[var(--lg-accent-soft)] border border-[var(--lg-accent-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform duration-250 ease-[var(--lg-ease)]"
+            className="lg-droplet pointer-events-none absolute top-0 left-0 rounded-full transition-transform duration-280 ease-[var(--lg-ease-spring)]"
             style={{
               width: rect.w,
               height: rect.h,
@@ -419,18 +427,18 @@ export const GlassNavigationBar: React.FC<{
               type="button"
               onClick={() => onSelect(item.id)}
               aria-current={item.active ? 'page' : undefined}
-              className={`relative z-10 min-h-[50px] px-1 rounded-[18px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors duration-150 active:scale-95 cursor-pointer ${
+              className={`relative z-10 min-h-[50px] px-0.5 min-[360px]:px-1 rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] min-[400px]:text-[12px] font-medium transition-colors duration-150 active:scale-95 cursor-pointer ${
                 item.active
-                  ? 'text-[var(--lg-accent)]'
+                  ? 'text-[var(--lg-accent-nav-text)] font-semibold'
                   : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
               }`}
             >
               <Icon
-                className={`w-[19px] h-[19px] transition-transform duration-200 ease-[var(--lg-ease-spring)] ${
+                className={`w-[19px] h-[19px] transition-transform duration-220 ease-[var(--lg-ease-spring)] ${
                   item.active ? 'scale-110 -translate-y-[0.5px]' : ''
                 }`}
               />
-              <span className="truncate max-w-full px-0.5">{item.label}</span>
+              <span className="truncate max-w-full">{item.label}</span>
             </button>
           );
         })}
@@ -459,12 +467,12 @@ export const GlassTabBar: React.FC<{
     <div
       ref={containerRef}
       role="tablist"
-      className={`relative inline-flex items-center gap-1 p-1 rounded-[16px] glass-surface-subtle overflow-x-auto max-w-full no-scrollbar ${className}`}
+      className={`relative inline-flex items-center gap-1 p-1 rounded-full glass-surface-subtle overflow-x-auto max-w-full no-scrollbar ${className}`}
     >
       {rect && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 rounded-[12px] bg-[var(--lg-bg-secondary)] border border-[var(--lg-border)] shadow-[0_1px_0_var(--lg-highlight)_inset,0_3px_10px_-3px_rgba(0,0,0,0.22)] transition-transform duration-250 ease-[var(--lg-ease)]"
+          className="lg-droplet pointer-events-none absolute top-0 left-0 rounded-full transition-transform duration-260 ease-[var(--lg-ease-spring)]"
           style={{
             width: rect.w,
             height: rect.h,
@@ -483,8 +491,8 @@ export const GlassTabBar: React.FC<{
             aria-selected={active}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`relative z-10 min-h-[38px] px-3.5 rounded-[12px] inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 active:scale-[0.97] cursor-pointer ${
-              active ? 'text-[var(--lg-text)]' : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
+            className={`relative z-10 min-h-[38px] px-3.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 active:scale-[0.97] cursor-pointer ${
+              active ? 'text-[var(--lg-text)] font-semibold' : 'text-[var(--lg-text-secondary)] hover:text-[var(--lg-text)]'
             }`}
           >
             {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
@@ -736,26 +744,32 @@ export const GlassSlider: React.FC<{
   valueLabel?: string;
   disabled?: boolean;
   className?: string;
-}> = ({value, min = 0, max = 100, step = 1, onChange, label, valueLabel, disabled, className = ''}) => (
-  <div className={`w-full space-y-1.5 ${className}`}>
-    {(label || valueLabel) && (
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-[var(--lg-text-secondary)]">{label}</span>
-        {valueLabel && <span className="font-semibold tabular-nums text-[var(--lg-accent)]">{valueLabel}</span>}
-      </div>
-    )}
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full glass-range accent-[var(--lg-accent)] disabled:opacity-40 cursor-pointer"
-    />
-  </div>
-);
+}> = ({value, min = 0, max = 100, step = 1, onChange, label, valueLabel, disabled, className = ''}) => {
+  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0;
+  return (
+    <div className={`w-full space-y-2 ${className}`}>
+      {(label || valueLabel) && (
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-[var(--lg-text-secondary)]">{label}</span>
+          {valueLabel && <span className="font-semibold tabular-nums text-[var(--lg-accent-text)]">{valueLabel}</span>}
+        </div>
+      )}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{
+          background: `linear-gradient(90deg, var(--lg-accent) 0%, var(--lg-accent-secondary) ${pct}%, var(--lg-bg-recess) ${pct}%)`,
+        }}
+        className="w-full glass-range disabled:opacity-40 cursor-pointer"
+      />
+    </div>
+  );
+};
 
 export const GlassSwitch: React.FC<{
   checked: boolean;
@@ -779,15 +793,15 @@ export const GlassSwitch: React.FC<{
       </span>
     )}
     <span
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ${
+      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-all duration-220 ${
         checked
-          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] shadow-[0_0_12px_-3px_var(--lg-accent-glow)]'
-          : 'bg-[var(--lg-surface-hover)] border-[var(--lg-border-strong)]'
+          ? 'bg-gradient-to-r from-[var(--lg-accent)] to-[var(--lg-accent-secondary)] border-white/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.52),0_4px_14px_-2px_var(--lg-accent-glow)]'
+          : 'bg-[var(--lg-bg-recess)] border-[var(--lg-border-strong)] shadow-[inset_0_2px_6px_rgba(15,23,42,0.18)]'
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-[var(--lg-ease-spring)] ${
-          checked ? 'translate-x-6 scale-105' : 'translate-x-1'
+        className={`lg-droplet inline-block h-6 w-8 transform rounded-full transition-transform duration-220 ease-[var(--lg-ease-spring)] ${
+          checked ? 'translate-x-[21px] scale-105' : 'translate-x-[3px]'
         }`}
       />
     </span>
@@ -807,16 +821,16 @@ export const GlassCheckbox: React.FC<{
     aria-checked={checked}
     aria-label={ariaLabel || label}
     onClick={() => onChange(!checked)}
-    className={`inline-flex items-center gap-2.5 text-left active:scale-[0.98] transition-transform cursor-pointer ${className}`}
+    className={`inline-flex items-center gap-2.5 text-left active:scale-[0.97] transition-transform cursor-pointer ${className}`}
   >
     <span
-      className={`w-6 h-6 min-w-[24px] min-h-[24px] rounded-lg border flex items-center justify-center transition-all duration-180 ${
+      className={`w-6 h-6 min-w-[24px] min-h-[24px] rounded-[9px] border flex items-center justify-center transition-all duration-180 ${
         checked
-          ? 'bg-[var(--lg-accent)] border-[var(--lg-accent)] text-[var(--lg-accent-contrast)] shadow-[0_3px_10px_-3px_var(--lg-accent)]'
-          : 'glass-surface-subtle border-[var(--lg-border-strong)] hover:border-[var(--lg-accent-border)]'
+          ? 'bg-[linear-gradient(180deg,var(--lg-accent-hover)_0%,var(--lg-accent)_100%)] border-white/55 text-[var(--lg-accent-contrast)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_12px_-3px_var(--lg-accent-glow)]'
+          : 'lg-droplet hover:border-[var(--lg-accent-border)]'
       }`}
     >
-      {checked && <Check className="w-3.5 h-3.5 stroke-[2.5] animate-pop-in" />}
+      {checked && <Check className="w-3.5 h-3.5 stroke-[2.8] animate-pop-in" />}
     </span>
     {label && (
       <span className={`text-sm transition-colors ${checked ? 'text-[var(--lg-text)]' : 'text-[var(--lg-text)]'}`}>
@@ -890,14 +904,14 @@ export const GlassProgressBar: React.FC<{
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={`w-full rounded-full bg-[var(--lg-surface-hover)] overflow-hidden ${className}`}
+      className={`w-full rounded-full bg-[var(--lg-bg-recess)] border border-[var(--lg-border)] shadow-[inset_0_1px_4px_rgba(15,23,42,0.14)] overflow-hidden ${className}`}
       style={{height}}
     >
       <div
-        className="h-full w-full origin-left rounded-full transition-transform duration-350 ease-[var(--lg-ease)]"
+        className="h-full w-full origin-left rounded-full transition-transform duration-350 ease-[var(--lg-ease)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]"
         style={{
           transform: `scaleX(${pct / 100})`,
-          backgroundColor: color || 'var(--lg-accent)',
+          background: color || 'linear-gradient(90deg, var(--lg-accent) 0%, var(--lg-accent-secondary) 100%)',
         }}
       />
     </div>
@@ -1328,7 +1342,7 @@ export const GlassStatTile: React.FC<{
       <p className="os-meta truncate">{label}</p>
       <p
         className={`text-xl font-bold tabular-nums tracking-tight mt-1 ${
-          accent ? 'text-[var(--lg-accent)]' : 'text-[var(--lg-text)]'
+          accent ? 'text-[var(--lg-accent-text)]' : 'text-[var(--lg-text)]'
         }`}
       >
         {value}
